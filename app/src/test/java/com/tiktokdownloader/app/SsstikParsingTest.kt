@@ -1,6 +1,7 @@
 package com.tiktokdownloader.app
 
 import com.tiktokdownloader.app.data.extractTikTokUrl
+import com.tiktokdownloader.app.data.isCdnHost
 import com.tiktokdownloader.app.data.isTikTokHost
 import com.tiktokdownloader.app.data.parseDownloadMedia
 import com.tiktokdownloader.app.data.parseHdImageUrls
@@ -142,6 +143,15 @@ class SsstikParsingTest {
         assertFalse(isTikTokHost("tiktok.com.evil.test"))
         assertFalse(isTikTokHost("169.254.169.254"))
         assertFalse(isTikTokHost(""))
+    }
+
+    @Test
+    fun validaElHostDelCdnSinConfiarEnElTextoDeLaUrl() {
+        assertTrue(isCdnHost("tiktokcdn.com"))
+        assertTrue(isCdnHost("p16.tiktokcdn.com"))
+        assertTrue(isCdnHost("P16.TIKTOKCDN.COM"))
+        assertFalse(isCdnHost("tiktokcdn.com.evil.test"))
+        assertFalse(isCdnHost("evil.test"))
     }
 
     @Test

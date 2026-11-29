@@ -13,7 +13,7 @@ object DownloadLauncher {
         url: String,
         fileName: String,
         description: String
-    ): Long {
+    ): Result<Long> = runCatching {
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             setTitle(fileName)
             setDescription(description)
@@ -21,6 +21,6 @@ object DownloadLauncher {
             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, downloadRelativePath(fileName))
         }
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        return manager.enqueue(request)
+        manager.enqueue(request)
     }
 }

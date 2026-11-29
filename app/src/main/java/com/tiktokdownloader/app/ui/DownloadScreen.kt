@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import android.widget.VideoView
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,8 +48,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,8 +65,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
+import com.tiktokdownloader.app.data.DOWNLOAD_NOT_FOUND
 import com.tiktokdownloader.app.data.DownloadFormat
+import com.tiktokdownloader.app.data.DownloadOutcome
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.DownloadSnapshot
+import com.tiktokdownloader.app.data.aggregateOutcome
+import com.tiktokdownloader.app.data.mergeSnapshots
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokCyan
 import com.tiktokdownloader.app.ui.theme.TikTokGray
@@ -77,55 +81,46 @@ import com.tiktokdownloader.app.ui.theme.TikTokSurface
 import com.tiktokdownloader.app.ui.theme.TikTokSuccess
 import com.tiktokdownloader.app.ui.theme.TikTokWarning
 import com.tiktokdownloader.app.ui.theme.TikTokWhite
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DownloadScreen(
-    downloadId: Long,
+    downloadIds: List<Long>,
     label: String,
     preview: DownloadPreview,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    var status by remember { mutableIntStateOf(DownloadManager.STATUS_PENDING) }
-    var progress by remember { mutableIntStateOf(0) }
-    var bytes by remember { mutableLongStateOf(0L) }
-    var total by remember { mutableLongStateOf(0L) }
-    var fileName by remember { mutableStateOf(label) }
-    var localUri by remember { mutableStateOf<String?>(null) }
+    var snapshots by remember { mutableStateOf<List<DownloadSnapshot>>(emptyList()) }
+    var outcome by remember { mutableStateOf(DownloadOutcome.PENDING) }
     var cancelled by remember { mutableStateOf(false) }
 
-    LaunchedEffect(downloadId) {
+    BackHandler(onBack = onBack)
+
+    LaunchedEffect(downloadIds) {
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         while (true) {
-            val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
-            var finished = false
-            if (cursor == null) {
-                finished = true
-            } else {
-                cursor.use { c ->
-                    if (!c.moveToFirst()) {
-                        finished = true
-                    } else {
-                        fun column(name: String): Int = c.getColumnIndex(name)
-
-                        status = c.getInt(column(DownloadManager.COLUMN_STATUS))
-                        bytes = c.getLong(column(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                        total = c.getLong(column(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                        val titleIndex = column(DownloadManager.COLUMN_TITLE)
-                        if (titleIndex >= 0) fileName = c.getString(titleIndex)
-                        val uriIndex = column(DownloadManager.COLUMN_LOCAL_URI)
-                        if (uriIndex >= 0) localUri = c.getString(uriIndex)
-                        progress = if (total > 0) (bytes * 100 / total).toInt().coerceIn(0, 100) else 0
-                        finished = status == DownloadManager.STATUS_SUCCESSFUL ||
-                            status == DownloadManager.STATUS_FAILED
-                    }
-                }
+            // Binder + cursor van en IO: la UI sólo publica el estado resultante.
+            val next = withContext(Dispatchers.IO) {
+                downloadIds.map { id -> querySnapshot(manager, id) }
             }
-            if (finished) break
+            snapshots = next
+            val nextOutcome = aggregateOutcome(next)
+            outcome = nextOutcome
+            if (nextOutcome != DownloadOutcome.PENDING) break
             delay(500)
         }
     }
+
+    val state = mergeSnapshots(snapshots)
+    val status = state.status
+    val progress = state.progress
+    val bytes = state.bytes
+    val total = state.total
+    val fileName = state.fileName ?: label
+    val localUri = state.localUri
 
     val infinite = rememberInfiniteTransition(label = "download-glow")
     val glow by infinite.animateFloat(
@@ -178,8 +173,9 @@ fun DownloadScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 val stateColor = when {
-                    cancelled || status == DownloadManager.STATUS_FAILED -> TikTokWarning
-                    status == DownloadManager.STATUS_SUCCESSFUL -> TikTokSuccess
+                    cancelled || outcome == DownloadOutcome.FAILED ||
+                        outcome == DownloadOutcome.NOT_FOUND -> TikTokWarning
+                    outcome == DownloadOutcome.DONE -> TikTokSuccess
                     else -> TikTokCyan
                 }
 
@@ -188,7 +184,7 @@ fun DownloadScreen(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
-                    text = statusLabel(status, cancelled),
+                    text = statusLabel(outcome, status, cancelled),
                     color = TikTokWhite,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold,
@@ -206,9 +202,9 @@ fun DownloadScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                val isDone = status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED
+                val isDone = outcome == DownloadOutcome.DONE || outcome == DownloadOutcome.FAILED
                 LinearProgressIndicator(
-                    progress = { if (isDone && status == DownloadManager.STATUS_SUCCESSFUL) 1f else progress / 100f },
+                    progress = { if (outcome == DownloadOutcome.DONE) 1f else progress / 100f },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(9.dp)
@@ -262,7 +258,7 @@ fun DownloadScreen(
                         }
                     }
                 },
-                enabled = status == DownloadManager.STATUS_SUCCESSFUL,
+                enabled = outcome == DownloadOutcome.DONE,
                 modifier = Modifier
                     .weight(1f)
                     .height(52.dp),
@@ -279,7 +275,7 @@ fun DownloadScreen(
             OutlinedButton(
                 onClick = {
                     val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                    manager.remove(downloadId)
+                    downloadIds.forEach(manager::remove)
                     cancelled = true
                     Toast.makeText(context, "Descarga cancelada", Toast.LENGTH_SHORT).show()
                     onBack()
@@ -445,10 +441,52 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
     }
 }
 
-private fun statusLabel(status: Int, cancelled: Boolean): String = when {
+private fun querySnapshot(manager: DownloadManager, id: Long): DownloadSnapshot {
+    val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+        ?: return DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
+    return cursor.use { c ->
+        if (!c.moveToFirst()) {
+            DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
+        } else {
+            fun intValue(name: String): Int? {
+                val index = c.getColumnIndex(name)
+                return if (index >= 0) c.getInt(index) else null
+            }
+
+            fun longValue(name: String): Long? {
+                val index = c.getColumnIndex(name)
+                return if (index >= 0) c.getLong(index) else null
+            }
+
+            fun textValue(name: String): String? {
+                val index = c.getColumnIndex(name)
+                return if (index >= 0) c.getString(index) else null
+            }
+
+            val downloaded = longValue(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR) ?: 0L
+            val total = longValue(DownloadManager.COLUMN_TOTAL_SIZE_BYTES) ?: 0L
+            val rawStatus = intValue(DownloadManager.COLUMN_STATUS) ?: DOWNLOAD_NOT_FOUND
+            DownloadSnapshot(
+                status = rawStatus,
+                progress = if (rawStatus == DownloadManager.STATUS_SUCCESSFUL) {
+                    100
+                } else if (total > 0) {
+                    (downloaded * 100 / total).toInt().coerceIn(0, 100)
+                } else 0,
+                bytes = downloaded,
+                total = total,
+                fileName = textValue(DownloadManager.COLUMN_TITLE),
+                localUri = textValue(DownloadManager.COLUMN_LOCAL_URI)
+            )
+        }
+    }
+}
+
+private fun statusLabel(outcome: DownloadOutcome, status: Int, cancelled: Boolean): String = when {
     cancelled -> "Descarga cancelada"
-    status == DownloadManager.STATUS_SUCCESSFUL -> "¡Descarga completada!"
-    status == DownloadManager.STATUS_FAILED -> "Error en la descarga"
+    outcome == DownloadOutcome.NOT_FOUND -> "Descarga no encontrada"
+    outcome == DownloadOutcome.FAILED -> "Error en la descarga"
+    outcome == DownloadOutcome.DONE -> "¡Descarga completada!"
     status == DownloadManager.STATUS_PAUSED -> "Descarga en pausa"
     status == DownloadManager.STATUS_PENDING -> "Preparando descarga..."
     else -> "Descargando..."

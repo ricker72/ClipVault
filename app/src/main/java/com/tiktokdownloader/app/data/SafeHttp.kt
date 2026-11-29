@@ -1,0 +1,82 @@
+package com.tiktokdownloader.app.data
+
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+
+internal const val MAX_RESPONSE_BYTES = 2_000_000
+
+private val REDIRECT_CODES = setOf(
+    HttpURLConnection.HTTP_MOVED_PERM,
+    HttpURLConnection.HTTP_MOVED_TEMP,
+    HttpURLConnection.HTTP_SEE_OTHER,
+    307,
+    308
+)
+
+/**
+ * Abre una conexión HTTP respetando una lista de hosts permitidos.
+ *
+ * Las redirecciones NO se siguen automáticamente: cada destino se valida antes
+ * de lanzar la siguiente petición. Así una URL inicial permitida no puede
+ * convertirse en una petición a una IP interna o a otro dominio.
+ */
+internal fun openTrustedConnection(
+    initialUrl: String,
+    allowHost: (String) -> Boolean,
+    configure: HttpURLConnection.() -> Unit = {},
+    maxRedirects: Int = 3
+): HttpURLConnection {
+    var current = initialUrl
+
+    for (attempt in 0..maxRedirects) {
+        val uri = runCatching { URI(current) }.getOrNull() ?: throw IOException("URL no válida: $current")
+        val host = uri.host.orEmpty()
+        if (host.isBlank() || !allowHost(host)) {
+            throw IOException("Host no permitido: $host")
+        }
+
+        val connection = URL(current).openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 20_000
+        connection.configure()
+
+        val code = connection.responseCode
+        if (code in REDIRECT_CODES) {
+            val location = connection.getHeaderField("Location")
+            connection.disconnect()
+            if (location.isNullOrBlank()) throw IOException("Redirección sin destino")
+            if (attempt == maxRedirects) throw IOException("Demasiadas redirecciones")
+            current = uri.resolve(location).toString()
+            continue
+        }
+        if (code != HttpURLConnection.HTTP_OK) {
+            connection.disconnect()
+            throw IOException("El servicio respondió $code")
+        }
+        return connection
+    }
+
+    throw IOException("Demasiadas redirecciones")
+}
+
+/** Lee como UTF-8 como máximo [maxBytes], para evitar OOM con respuestas enormes. */
+internal fun readTextLimited(
+    connection: HttpURLConnection,
+    maxBytes: Int = MAX_RESPONSE_BYTES
+): String {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8_192)
+    connection.inputStream.use { input ->
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            if (output.size() + read > maxBytes) throw IOException("Respuesta demasiado grande")
+            output.write(buffer, 0, read)
+        }
+    }
+    return output.toString(Charsets.UTF_8.name())
+}

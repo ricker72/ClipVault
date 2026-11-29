@@ -25,6 +25,14 @@ class SsstikException(message: String) : IOException(message)
 internal fun isTikTokHost(host: String): Boolean =
     host.equals("tiktok.com", ignoreCase = true) || host.endsWith(".tiktok.com", ignoreCase = true)
 
+internal fun isCdnHost(host: String): Boolean =
+    host.equals("tiktokcdn.com", ignoreCase = true) || host.endsWith(".tiktokcdn.com", ignoreCase = true)
+
+private fun isCdnUrl(url: String): Boolean {
+    val host = runCatching { URI(url).host }.getOrNull() ?: return false
+    return isCdnHost(host)
+}
+
 internal fun extractTikTokUrl(text: String): String? {
     val match = Regex("https?://[^\\s]+").find(text.trim()) ?: return null
     val candidate = match.value.trimEnd(',', '.', ';', '!', '?', ')', ']', '}', '"', '\'')
@@ -71,10 +79,10 @@ internal fun parseHdImageUrls(pageHtml: String): List<String> {
         val lists = URL_LIST_PATTERN.matcher(imagesArray)
         while (lists.find()) {
             // urlList trae CDNs alternativos de la misma imagen; se toma el primero.
-            val urls = JSON_URL_PATTERN.matcher(lists.group(1))
+            val urls = JSON_URL_PATTERN.matcher(lists.group(1).orEmpty())
             while (urls.find()) {
-                val url = decodeJsonEscapes(urls.group(1))
-                if (url.startsWith("https://") && url.contains("tiktokcdn")) {
+                val url = decodeJsonEscapes(urls.group(1).orEmpty())
+                if (url.startsWith("https://") && isCdnUrl(url)) {
                     if (url !in result) result += url
                     break
                 }
@@ -192,7 +200,7 @@ object SsstikRepository {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 throw SsstikException("El servicio respondió ${connection.responseCode}")
             }
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            readTextLimited(connection)
         } finally {
             connection.disconnect()
         }
@@ -220,27 +228,24 @@ object SsstikRepository {
             ?: throw SsstikException("El servicio no devolvió un enlace de video. Prueba con otro enlace público.")
 
     /** Mejora best-effort: si falla, seguimos con las miniaturas del servicio. */
-    private fun fetchHdImages(videoUrl: String): List<String> {
-        val connection = URL(videoUrl).openConnection() as HttpURLConnection
-        return try {
-            connection.apply {
-                requestMethod = "GET"
-                connectTimeout = 15_000
-                readTimeout = 20_000
-                instanceFollowRedirects = true
+    private fun fetchHdImages(videoUrl: String): List<String> = try {
+        // Cada salto se valida ANTES de hacerse; las redirecciones automáticas
+        // permitirían alcanzar hosts internos aunque la URL inicial sea de TikTok.
+        val connection = openTrustedConnection(
+            videoUrl,
+            allowHost = { isTikTokHost(it) || isCdnHost(it) },
+            configure = {
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept-Language", "en-US,en;q=0.9")
             }
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) return emptyList()
-            // La URL inicial ya se validó; una redirección no puede salir del dominio de TikTok.
-            if (!isTikTokHost(connection.url.host)) return emptyList()
-            val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            parseHdImageUrls(html)
-        } catch (_: Exception) {
-            emptyList()
+        )
+        try {
+            parseHdImageUrls(readTextLimited(connection))
         } finally {
             connection.disconnect()
         }
+    } catch (_: Exception) {
+        emptyList()
     }
 
     private fun fetchToken(): Pair<String, String> {
@@ -260,7 +265,7 @@ object SsstikRepository {
                 ?.joinToString("; ")
                 .orEmpty()
 
-            val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val html = readTextLimited(connection)
             val matcher = TOKEN_PATTERN.matcher(html)
             val token = if (matcher.find()) matcher.group(1) else null
             if (token.isNullOrBlank()) {

@@ -2,6 +2,7 @@ package com.tiktokdownloader.app
 
 import android.Manifest
 import android.os.Build
+import android.os.Parcelable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,7 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.tiktokdownloader.app.data.DownloadPreview
@@ -21,11 +22,15 @@ import com.tiktokdownloader.app.ui.HomeScreen
 import com.tiktokdownloader.app.ui.IntroScreen
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokDownloaderTheme
+import kotlinx.parcelize.Parcelize
 
-private sealed interface Screen {
-    object Intro : Screen
-    object Home : Screen
-    data class Download(val id: Long, val label: String, val preview: DownloadPreview) : Screen
+@Parcelize
+internal sealed interface Screen : Parcelable {
+    @Parcelize object Intro : Screen
+    @Parcelize object Home : Screen
+
+    @Parcelize
+    data class Download(val ids: List<Long>, val label: String, val preview: DownloadPreview) : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -50,18 +55,18 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppNavigation() {
-    var screen by remember { mutableStateOf<Screen>(Screen.Intro) }
+internal fun AppNavigation(initialScreen: Screen = Screen.Intro) {
+    var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
 
     when (val current = screen) {
         Screen.Intro -> IntroScreen(onFinished = { screen = Screen.Home })
         Screen.Home -> HomeScreen(
-            onDownloadStarted = { id, label, preview ->
-                screen = Screen.Download(id, label, preview)
+            onDownloadStarted = { ids, label, preview ->
+                screen = Screen.Download(ids, label, preview)
             }
         )
         is Screen.Download -> DownloadScreen(
-            downloadId = current.id,
+            downloadIds = current.ids,
             label = current.label,
             preview = current.preview,
             onBack = { screen = Screen.Home }

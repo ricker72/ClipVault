@@ -99,7 +99,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
+fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit) {
     var url by remember { mutableStateOf("") }
     var isResolving by remember { mutableStateOf(false) }
     var media by remember { mutableStateOf<DownloadMedia?>(null) }
@@ -133,17 +133,26 @@ fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
         }
     }
 
+    fun notifyEnqueueError(error: Throwable) {
+        Toast.makeText(
+            context,
+            error.message ?: "No se pudo iniciar la descarga",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
     fun enqueueVideo() {
         val current = media ?: return
         val videoUrl = current.videoUrl ?: return
-        val id = DownloadLauncher.enqueue(
+        DownloadLauncher.enqueue(
             context, videoUrl, "TikTok_${System.currentTimeMillis()}.mp4", "Video sin marca de agua"
-        )
-        onDownloadStarted(
-            id,
-            "Video MP4",
-            buildDownloadPreview(current, DownloadFormat.VIDEO)
-        )
+        ).onSuccess { id ->
+            onDownloadStarted(
+                listOf(id),
+                "Video MP4",
+                buildDownloadPreview(current, DownloadFormat.VIDEO)
+            )
+        }.onFailure(::notifyEnqueueError)
     }
 
     fun enqueueImages() {
@@ -151,31 +160,33 @@ fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
         val urls = current.imageUrls.ifEmpty { listOfNotNull(current.posterUrl) }
         if (urls.isEmpty()) return
         val timestamp = System.currentTimeMillis()
-        var firstId = -1L
+        val ids = mutableListOf<Long>()
         urls.forEachIndexed { index, imageUrl ->
-            val id = DownloadLauncher.enqueue(
+            DownloadLauncher.enqueue(
                 context, imageUrl, "TikTok_${timestamp}_${index + 1}.jpg", "Imagen ${index + 1} de ${urls.size}"
-            )
-            if (index == 0) firstId = id
+            ).onSuccess { ids += it }.onFailure(::notifyEnqueueError)
         }
-        onDownloadStarted(
-            firstId,
-            "Imágenes (${urls.size})",
-            buildDownloadPreview(current, DownloadFormat.IMAGE, urls.first())
-        )
+        if (ids.isNotEmpty()) {
+            onDownloadStarted(
+                ids,
+                "Imágenes (${urls.size})",
+                buildDownloadPreview(current, DownloadFormat.IMAGE, urls.first())
+            )
+        }
     }
 
     fun enqueueAudio() {
         val current = media ?: return
         val mp3Url = current.mp3Url ?: return
-        val id = DownloadLauncher.enqueue(
+        DownloadLauncher.enqueue(
             context, mp3Url, "TikTok_${System.currentTimeMillis()}.mp3", "Audio MP3"
-        )
-        onDownloadStarted(
-            id,
-            "Audio MP3",
-            buildDownloadPreview(current, DownloadFormat.AUDIO)
-        )
+        ).onSuccess { id ->
+            onDownloadStarted(
+                listOf(id),
+                "Audio MP3",
+                buildDownloadPreview(current, DownloadFormat.AUDIO)
+            )
+        }.onFailure(::notifyEnqueueError)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -422,6 +433,7 @@ fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
                                     setVideoURI(Uri.parse(previewUrl))
                                     setOnPreparedListener { player ->
                                         player.isLooping = true
+                                        player.setVolume(0f, 0f)
                                         player.start()
                                     }
                                 }
