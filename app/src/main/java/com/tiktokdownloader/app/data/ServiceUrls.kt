@@ -23,9 +23,27 @@ internal fun decodeObfuscated(encoded: String): String {
 }
 
 /** Host del servicio, decodificado en runtime para no dejar la dirección en claro en el código. */
-private val SERVICE_HOST: String by lazy { decodeObfuscated("c3NzdGlrLmlv") }
+internal val SERVICE_HOST: String by lazy { decodeObfuscated("c3NzdGlrLmlv") }
 
-internal val SERVICE_BASE_URL: String by lazy { "https://$SERVICE_HOST/" }
+internal val HTTPS_PREFIX: String by lazy { decodeObfuscated("aHR0cHM6Ly8=") }
+internal val HTTP_PREFIX: String by lazy { decodeObfuscated("aHR0cDovLw==") }
+
+internal const val MOBILE_AGENT =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
+
+internal val SERVICE_BASE_URL: String by lazy { "$HTTPS_PREFIX$SERVICE_HOST/" }
 internal val SERVICE_RESOLVE_URL: String by lazy { "${SERVICE_BASE_URL}abc?url=dl" }
 
-internal fun serviceOrigin(): String = "https://$SERVICE_HOST"
+internal fun serviceOrigin(): String = "$HTTPS_PREFIX$SERVICE_HOST"
+
+internal val YOUTUBE_SITE_HOST: String by lazy { decodeObfuscated("ZXMuc3N5b3V0dWJlLmNvbQ==") }
+internal val YOUTUBE_API_HOST: String by lazy { decodeObfuscated("YXBpLXdoLnNzeW91dHViZS5jb20=") }
+internal val YOUTUBE_CONVERT_PATH: String by lazy { decodeObfuscated("L2FwaS9jb252ZXJ0") }
+
+internal val FACEBOOK_SITE_HOST: String by lazy { decodeObfuscated("ZmRvd25sb2FkZXIubmV0") }
+internal val FACEBOOK_SITE_PATH: String by lazy { decodeObfuscated("L2Vz") }
+internal val FACEBOOK_VERIFY_PATH: String by lazy { decodeObfuscated("L2FwaS91c2VydmVyaWZ5") }
+internal val FACEBOOK_SEARCH_HOST: String by lazy { decodeObfuscated("djMuZmRvd25sb2FkZXIubmV0") }
+internal val FACEBOOK_SEARCH_PATH: String by lazy { decodeObfuscated("L2FwaS9hamF4U2VhcmNo") }
+
+internal fun trustedUrl(host: String, path: String = ""): String = "$HTTPS_PREFIX$host$path"

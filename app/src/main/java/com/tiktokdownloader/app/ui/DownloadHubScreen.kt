@@ -1,11 +1,11 @@
 package com.tiktokdownloader.app.ui
 
-import android.app.DownloadManager
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import android.widget.VideoView
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,14 +15,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
@@ -80,13 +81,18 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.tiktokdownloader.app.data.AllowedHosts
 import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadLauncher
 import com.tiktokdownloader.app.data.DownloadMedia
 import com.tiktokdownloader.app.data.DownloadPreview
-import com.tiktokdownloader.app.data.SsstikRepository
+import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.data.buildDownloadPreview
-import com.tiktokdownloader.app.data.extractTikTokUrl
+import com.tiktokdownloader.app.data.extractUrl
+import com.tiktokdownloader.app.data.mediaFileName
+import com.tiktokdownloader.app.data.resolver
+import com.tiktokdownloader.app.ui.theme.FacebookBlue
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokCyan
 import com.tiktokdownloader.app.ui.theme.TikTokGray
@@ -95,31 +101,54 @@ import com.tiktokdownloader.app.ui.theme.TikTokPink
 import com.tiktokdownloader.app.ui.theme.TikTokPurple
 import com.tiktokdownloader.app.ui.theme.TikTokSurface
 import com.tiktokdownloader.app.ui.theme.TikTokWhite
+import com.tiktokdownloader.app.ui.theme.YouTubeRed
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit) {
-    var url by remember { mutableStateOf("") }
-    var isResolving by remember { mutableStateOf(false) }
-    var media by remember { mutableStateOf<DownloadMedia?>(null) }
-    var showPreviewDialog by remember { mutableStateOf(false) }
+internal fun DownloadHubScreen(
+    platform: Platform,
+    youtubeBridge: WebViewSignedRequestBridge,
+    onBack: () -> Unit,
+    onDownloadStarted: (Platform, List<Long>, String, DownloadPreview) -> Unit
+) {
+    var url by remember(platform) { mutableStateOf("") }
+    var isResolving by remember(platform) { mutableStateOf(false) }
+    var media by remember(platform) { mutableStateOf<DownloadMedia?>(null) }
+    var showPreviewDialog by remember(platform) { mutableStateOf(false) }
     var showPrivacy by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
+    val accent = when (platform) {
+        Platform.TIKTOK -> TikTokPink
+        Platform.YOUTUBE -> YouTubeRed
+        Platform.FACEBOOK -> FacebookBlue
+    }
+    val subtitle = when (platform) {
+        Platform.TIKTOK -> "Videos · Imágenes · MP3"
+        Platform.YOUTUBE -> "Videos · MP4 · MP3"
+        Platform.FACEBOOK -> "Videos · HD · MP4"
+    }
+    val resolver = remember(platform, youtubeBridge) {
+        platform.resolver(YouTubeResolver(youtubeBridge))
+    }
+    val allowedHosts = remember(platform) { AllowedHosts.forPlatform(platform) }
+
+    BackHandler(onBack = onBack)
+
     fun resolveMedia(raw: String) {
-        val videoUrl = extractTikTokUrl(raw)
-        if (videoUrl == null) {
-            Toast.makeText(context, "Pega un enlace de TikTok válido", Toast.LENGTH_SHORT).show()
+        val link = platform.extractUrl(raw)
+        if (link == null) {
+            Toast.makeText(context, "Pega un enlace de ${platform.displayName} válido", Toast.LENGTH_SHORT).show()
             return
         }
         keyboardController?.hide()
         isResolving = true
         scope.launch {
             try {
-                val result = SsstikRepository.resolve(videoUrl)
+                val result = resolver.resolve(link)
                 media = result
                 if (!result.hasVideo && !result.hasImages) {
                     Toast.makeText(context, "No se encontraron medios en ese enlace", Toast.LENGTH_LONG).show()
@@ -144,10 +173,12 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
     fun enqueueVideo() {
         val current = media ?: return
         val videoUrl = current.videoUrl ?: return
+        val fileName = mediaFileName(platform, DownloadFormat.VIDEO, "mp4", System.currentTimeMillis())
         DownloadLauncher.enqueue(
-            context, videoUrl, "TikTok_${System.currentTimeMillis()}.mp4", "Video sin marca de agua"
+            context, videoUrl, fileName, "Video HD de ${platform.displayName}", allowedHosts
         ).onSuccess { id ->
             onDownloadStarted(
+                platform,
                 listOf(id),
                 "Video MP4",
                 buildDownloadPreview(current, DownloadFormat.VIDEO)
@@ -163,11 +194,16 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
         val ids = mutableListOf<Long>()
         urls.forEachIndexed { index, imageUrl ->
             DownloadLauncher.enqueue(
-                context, imageUrl, "TikTok_${timestamp}_${index + 1}.jpg", "Imagen ${index + 1} de ${urls.size}"
+                context,
+                imageUrl,
+                mediaFileName(platform, DownloadFormat.IMAGE, "jpg", timestamp, index + 1),
+                "Imagen ${index + 1} de ${urls.size}",
+                allowedHosts
             ).onSuccess { ids += it }.onFailure(::notifyEnqueueError)
         }
         if (ids.isNotEmpty()) {
             onDownloadStarted(
+                platform,
                 ids,
                 "Imágenes (${urls.size})",
                 buildDownloadPreview(current, DownloadFormat.IMAGE, urls.first())
@@ -179,9 +215,14 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
         val current = media ?: return
         val mp3Url = current.mp3Url ?: return
         DownloadLauncher.enqueue(
-            context, mp3Url, "TikTok_${System.currentTimeMillis()}.mp3", "Audio MP3"
+            context,
+            mp3Url,
+            mediaFileName(platform, DownloadFormat.AUDIO, "mp3", System.currentTimeMillis()),
+            "Audio MP3 de ${platform.displayName}",
+            allowedHosts
         ).onSuccess { id ->
             onDownloadStarted(
+                platform,
                 listOf(id),
                 "Audio MP3",
                 buildDownloadPreview(current, DownloadFormat.AUDIO)
@@ -199,16 +240,18 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(TikTokPink, Color(0xFFFF0050), TikTokPurple, TikTokCyan)
-                        )
-                    )
+                    .background(Brush.horizontalGradient(listOf(accent, TikTokPurple, TikTokCyan)))
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                AppLogo(size = 46.dp)
-                Spacer(modifier = Modifier.width(12.dp))
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Cambiar plataforma",
+                        tint = TikTokWhite
+                    )
+                }
+                Spacer(modifier = Modifier.width(44.dp))
                 Column {
                     Text(
                         text = "Tiktok Downloader",
@@ -217,7 +260,7 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Videos · Imágenes · MP3",
+                        text = "$subtitle · ${platform.displayName}",
                         color = TikTokWhite.copy(alpha = 0.85f),
                         fontSize = 11.sp
                     )
@@ -243,7 +286,11 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Descarga sin marca de agua",
+                    text = when (platform) {
+                        Platform.TIKTOK -> "Descarga sin marca de agua"
+                        Platform.YOUTUBE -> "Descarga videos y MP3 de YouTube"
+                        Platform.FACEBOOK -> "Descarga videos de Facebook"
+                    },
                     color = TikTokWhite,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold
@@ -264,22 +311,18 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp)),
                     placeholder = {
-                        Text("Pega el enlace de TikTok aquí...", color = TikTokLightGray)
+                        Text("Pega el enlace de ${platform.displayName} aquí...", color = TikTokLightGray)
                     },
-                    label = { Text("Enlace de TikTok", color = TikTokLightGray) },
+                    label = { Text("Enlace de ${platform.displayName}", color = TikTokLightGray) },
                     leadingIcon = {
-                        Icon(
-                            Icons.Rounded.Download,
-                            contentDescription = null,
-                            tint = TikTokPink
-                        )
+                        Icon(Icons.Rounded.Download, contentDescription = null, tint = accent)
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = TikTokPink,
+                        focusedBorderColor = accent,
                         unfocusedBorderColor = TikTokGray,
                         focusedContainerColor = TikTokSurface,
                         unfocusedContainerColor = TikTokSurface,
-                        cursorColor = TikTokPink,
+                        cursorColor = accent,
                         focusedTextColor = TikTokWhite,
                         unfocusedTextColor = TikTokWhite
                     ),
@@ -344,7 +387,7 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
                         shape = RoundedCornerShape(14.dp),
                         enabled = !isResolving
                     ) {
-                        Icon(Icons.Rounded.Search, contentDescription = null, tint = TikTokCyan)
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = accent)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Vista previa", color = TikTokWhite, fontWeight = FontWeight.Medium)
                     }
@@ -356,6 +399,8 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
                 if (current != null) {
                     PreviewCard(
                         media = current,
+                        platform = platform,
+                        accent = accent,
                         onPlay = { showPreviewDialog = true }
                     )
 
@@ -373,42 +418,44 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
                     FormatButton(
                         icon = Icons.Rounded.Download,
                         label = "Video MP4",
-                        detail = "Sin marca de agua",
-                        color = TikTokPink,
+                        detail = "Mejor calidad disponible",
+                        color = accent,
                         enabled = current.hasVideo,
                         onClick = ::enqueueVideo
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    if (platform == Platform.TIKTOK) {
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    FormatButton(
-                        icon = Icons.Rounded.Image,
-                        label = "Imágenes",
-                        detail = "${current.imageUrls.size} disponible(s)",
-                        color = TikTokCyan,
-                        enabled = current.hasImages,
-                        onClick = ::enqueueImages
-                    )
+                        FormatButton(
+                            icon = Icons.Rounded.Image,
+                            label = "Imágenes",
+                            detail = "${current.imageUrls.size} disponible(s)",
+                            color = TikTokCyan,
+                            enabled = current.hasImages,
+                            onClick = ::enqueueImages
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
                     FormatButton(
                         icon = Icons.Rounded.Audiotrack,
                         label = "Audio MP3",
-                        detail = "Extrae la música",
+                        detail = "Extrae el audio",
                         color = TikTokPurple,
                         enabled = current.hasAudio,
                         onClick = ::enqueueAudio
                     )
                 } else {
-                    EmptyState()
+                    EmptyState(accent = accent)
                 }
 
                 Spacer(modifier = Modifier.height(28.dp))
             }
         }
 
-        LoadingOverlay(visible = isResolving)
+        LoadingOverlay(visible = isResolving, accent = accent)
 
         val previewUrl = media?.previewUrl
         if (showPreviewDialog && previewUrl != null) {
@@ -461,11 +508,20 @@ fun HomeScreen(onDownloadStarted: (List<Long>, String, DownloadPreview) -> Unit)
         if (showPrivacy) {
             PrivacyDialog(onDismiss = { showPrivacy = false })
         }
+
+        if (platform == Platform.YOUTUBE) {
+            YouTubeSigningHost(bridge = youtubeBridge)
+        }
     }
 }
 
 @Composable
-private fun PreviewCard(media: DownloadMedia, onPlay: () -> Unit) {
+private fun PreviewCard(
+    media: DownloadMedia,
+    platform: Platform,
+    accent: Color,
+    onPlay: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -488,9 +544,7 @@ private fun PreviewCard(media: DownloadMedia, onPlay: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(listOf(TikTokPink, TikTokPurple, TikTokCyan))
-                        )
+                        .background(Brush.linearGradient(listOf(accent, TikTokPurple, TikTokCyan)))
                 )
             }
 
@@ -510,7 +564,7 @@ private fun PreviewCard(media: DownloadMedia, onPlay: () -> Unit) {
                     .align(Alignment.Center)
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(TikTokPink.copy(alpha = 0.92f))
+                    .background(accent.copy(alpha = 0.92f))
             ) {
                 Icon(
                     Icons.Rounded.PlayArrow,
@@ -534,7 +588,7 @@ private fun PreviewCard(media: DownloadMedia, onPlay: () -> Unit) {
                     )
                 }
                 Text(
-                    text = media.title ?: "Video de TikTok",
+                    text = media.title ?: "Video de ${platform.displayName}",
                     color = TikTokWhite,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -598,7 +652,7 @@ private fun FormatButton(
 }
 
 @Composable
-private fun EmptyState() {
+private fun EmptyState(accent: Color) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -616,7 +670,7 @@ private fun EmptyState() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            FeatureItem(Icons.Rounded.VisibilityOff, "Sin marca de agua", TikTokPink)
+            FeatureItem(Icons.Rounded.VisibilityOff, "Sin marca de agua", accent)
             FeatureItem(Icons.Rounded.FlashOn, "Súper rápido", TikTokCyan)
             FeatureItem(Icons.Rounded.PlayCircleFilled, "HD y MP3", TikTokPurple)
         }
@@ -646,7 +700,7 @@ private fun FeatureItem(icon: ImageVector, label: String, color: Color) {
 }
 
 @Composable
-private fun LoadingOverlay(visible: Boolean) {
+private fun LoadingOverlay(visible: Boolean, accent: Color) {
     AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
         Box(
             modifier = Modifier
@@ -655,7 +709,7 @@ private fun LoadingOverlay(visible: Boolean) {
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = TikTokPink)
+                CircularProgressIndicator(color = accent)
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = "Buscando el video...",

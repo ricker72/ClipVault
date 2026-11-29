@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.ui.WebViewSignedRequestBridge
 import com.tiktokdownloader.app.ui.theme.TikTokDownloaderTheme
 import org.junit.Rule
 import org.junit.Test
@@ -19,15 +21,17 @@ class NavigationTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun atrasDesdeDescargaVuelveAlInicio() {
+    fun atrasDesdeDescargaVuelveAlHubDeLaPlataforma() {
         composeRule.setContent {
             TikTokDownloaderTheme {
                 AppNavigation(
                     initialScreen = Screen.Download(
+                        platform = Platform.TIKTOK,
                         ids = listOf(1L),
                         label = "Video MP4",
                         preview = DownloadPreview(format = DownloadFormat.VIDEO)
-                    )
+                    ),
+                    testBridge = WebViewSignedRequestBridge()
                 )
             }
         }
@@ -36,6 +40,24 @@ class NavigationTest {
         composeRule.activityRule.scenario.onActivity {
             it.onBackPressedDispatcher.onBackPressed()
         }
-        composeRule.onNodeWithText("Videos · Imágenes · MP3").assertIsDisplayed()
+        composeRule.onNodeWithText("Descarga sin marca de agua").assertIsDisplayed()
+    }
+
+    @Test
+    fun atrasDesdeElHubVuelveAlSelector() {
+        composeRule.setContent {
+            TikTokDownloaderTheme {
+                AppNavigation(
+                    initialScreen = Screen.Hub(Platform.YOUTUBE),
+                    testBridge = WebViewSignedRequestBridge()
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Descarga videos y MP3 de YouTube").assertIsDisplayed()
+        composeRule.activityRule.scenario.onActivity {
+            it.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.onNodeWithText("¿Qué quieres descargar?").assertIsDisplayed()
     }
 }

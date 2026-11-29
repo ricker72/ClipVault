@@ -27,6 +27,7 @@ internal fun openTrustedConnection(
     initialUrl: String,
     allowHost: (String) -> Boolean,
     configure: HttpURLConnection.() -> Unit = {},
+    prepare: HttpURLConnection.() -> Unit = {},
     maxRedirects: Int = 3
 ): HttpURLConnection {
     var current = initialUrl
@@ -43,6 +44,7 @@ internal fun openTrustedConnection(
         connection.connectTimeout = 15_000
         connection.readTimeout = 20_000
         connection.configure()
+        connection.prepare()
 
         val code = connection.responseCode
         if (code in REDIRECT_CODES) {
@@ -67,7 +69,13 @@ internal fun openTrustedConnection(
 internal fun readTextLimited(
     connection: HttpURLConnection,
     maxBytes: Int = MAX_RESPONSE_BYTES
-): String {
+): String = String(readBytesLimited(connection, maxBytes), Charsets.UTF_8)
+
+/** Lee bytes con el mismo límite que [readTextLimited]. */
+internal fun readBytesLimited(
+    connection: HttpURLConnection,
+    maxBytes: Int = MAX_RESPONSE_BYTES
+): ByteArray {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(8_192)
     connection.inputStream.use { input ->
@@ -78,5 +86,33 @@ internal fun readTextLimited(
             output.write(buffer, 0, read)
         }
     }
-    return output.toString(Charsets.UTF_8.name())
+    return output.toByteArray()
+}
+
+/**
+ * POST sobre una lista blanca. El cuerpo se escribe antes de leer la respuesta,
+ * por lo que no puede filtrarse a hosts no autorizados mediante redirecciones.
+ */
+internal fun postTrusted(
+    url: String,
+    allowedHosts: Set<String>,
+    body: ByteArray,
+    headers: Map<String, String> = emptyMap()
+): String {
+    val connection = openTrustedConnection(
+        initialUrl = url,
+        allowHost = { host -> AllowedHosts.hostMatches(host, allowedHosts) },
+        configure = {
+            requestMethod = "POST"
+            doOutput = true
+            headers.forEach { (key, value) -> setRequestProperty(key, value) }
+            setFixedLengthStreamingMode(body.size)
+        },
+        prepare = { outputStream.use { it.write(body) } }
+    )
+    return try {
+        readTextLimited(connection)
+    } finally {
+        connection.disconnect()
+    }
 }

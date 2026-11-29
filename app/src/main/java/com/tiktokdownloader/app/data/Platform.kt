@@ -1,0 +1,65 @@
+package com.tiktokdownloader.app.data
+
+import java.net.URI
+
+/** Plataforma seleccionada tras la intro. Cada resolvedor consume enlaces de un dominio distinto. */
+enum class Platform {
+    TIKTOK,
+    YOUTUBE,
+    FACEBOOK;
+
+    val displayName: String
+        get() = when (this) {
+            TIKTOK -> "TikTok"
+            YOUTUBE -> "YouTube"
+            FACEBOOK -> "Facebook"
+        }
+
+    companion object {
+        fun from(name: String): Platform =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: TIKTOK
+    }
+}
+
+private val YOUTUBE_HOSTS: Set<String> by lazy {
+    setOf(
+        decodeObfuscated("eW91dHViZS5jb20="),
+        decodeObfuscated("d3d3LnlvdXR1YmUuY29t"),
+        decodeObfuscated("bS55b3V0dWJlLmNvbQ=="),
+        decodeObfuscated("eW91dHUuYmU=")
+    )
+}
+
+private val FACEBOOK_HOSTS: Set<String> by lazy {
+    setOf(
+        decodeObfuscated("ZmFjZWJvb2suY29t"),
+        decodeObfuscated("d3d3LmZhY2Vib29rLmNvbQ=="),
+        decodeObfuscated("bS5mYWNlYm9vay5jb20="),
+        decodeObfuscated("ZmIud2F0Y2g=")
+    )
+}
+
+private val URL_PATTERN: Regex by lazy {
+    Regex("(?:${Regex.escape(HTTPS_PREFIX)}|${Regex.escape(HTTP_PREFIX)})[^\\s]+")
+}
+
+/** Extrae un único enlace del texto pegado. Nunca acepta esquemas inseguros. */
+internal fun extractSingleUrl(text: String): String? {
+    val candidate = URL_PATTERN.find(text.trim())?.value
+        ?.trimEnd(',', '.', ';', '!', '?', ')', ']', '}', '"', '\'')
+        ?: return null
+    if (!candidate.startsWith(HTTPS_PREFIX, ignoreCase = true)) return null
+    val host = runCatching { URI(candidate).host }.getOrNull() ?: return null
+    return if (host.isBlank()) null else candidate
+}
+
+/** Valida el dominio de entrada según la plataforma activa. */
+internal fun Platform.extractUrl(text: String): String? {
+    val candidate = extractSingleUrl(text) ?: return null
+    val host = runCatching { URI(candidate).host }.getOrNull() ?: return null
+    return when (this) {
+        Platform.TIKTOK -> extractTikTokUrl(text)
+        Platform.YOUTUBE -> candidate.takeIf { host in YOUTUBE_HOSTS }
+        Platform.FACEBOOK -> candidate.takeIf { host in FACEBOOK_HOSTS }
+    }
+}

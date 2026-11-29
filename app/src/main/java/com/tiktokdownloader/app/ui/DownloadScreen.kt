@@ -70,8 +70,10 @@ import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadOutcome
 import com.tiktokdownloader.app.data.DownloadPreview
 import com.tiktokdownloader.app.data.DownloadSnapshot
+import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.aggregateOutcome
 import com.tiktokdownloader.app.data.mergeSnapshots
+import com.tiktokdownloader.app.ui.theme.FacebookBlue
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokCyan
 import com.tiktokdownloader.app.ui.theme.TikTokGray
@@ -81,17 +83,24 @@ import com.tiktokdownloader.app.ui.theme.TikTokSurface
 import com.tiktokdownloader.app.ui.theme.TikTokSuccess
 import com.tiktokdownloader.app.ui.theme.TikTokWarning
 import com.tiktokdownloader.app.ui.theme.TikTokWhite
+import com.tiktokdownloader.app.ui.theme.YouTubeRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
 fun DownloadScreen(
+    platform: Platform,
     downloadIds: List<Long>,
     label: String,
     preview: DownloadPreview,
     onBack: () -> Unit
 ) {
+    val accent = when (platform) {
+        Platform.TIKTOK -> TikTokPink
+        Platform.YOUTUBE -> YouTubeRed
+        Platform.FACEBOOK -> FacebookBlue
+    }
     val context = LocalContext.current
     var snapshots by remember { mutableStateOf<List<DownloadSnapshot>>(emptyList()) }
     var outcome by remember { mutableStateOf(DownloadOutcome.PENDING) }
@@ -130,7 +139,7 @@ fun DownloadScreen(
         label = "glow"
     )
     val background = Brush.linearGradient(
-        colors = listOf(TikTokBlack, Color(0xFF160B22), TikTokPurple.copy(alpha = 0.35f + glow * 0.15f)),
+        colors = listOf(TikTokBlack, Color(0xFF160B22), accent.copy(alpha = 0.35f + glow * 0.15f)),
         start = androidx.compose.ui.geometry.Offset(0f, 0f),
         end = androidx.compose.ui.geometry.Offset(1000f, 1400f)
     )
@@ -176,7 +185,7 @@ fun DownloadScreen(
                     cancelled || outcome == DownloadOutcome.FAILED ||
                         outcome == DownloadOutcome.NOT_FOUND -> TikTokWarning
                     outcome == DownloadOutcome.DONE -> TikTokSuccess
-                    else -> TikTokCyan
+                    else -> accent
                 }
 
                 DownloadPreviewCard(preview = preview)
@@ -263,7 +272,7 @@ fun DownloadScreen(
                     .weight(1f)
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = TikTokPink)
+                colors = ButtonDefaults.buttonColors(containerColor = accent)
             ) {
                 Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = TikTokWhite)
                 Spacer(modifier = Modifier.width(8.dp))

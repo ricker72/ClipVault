@@ -1,0 +1,64 @@
+package com.tiktokdownloader.app.data
+
+import java.net.URI
+
+/**
+ * Lista blanca de hosts por plataforma. Las reglas que empiezan por punto son
+ * sufijos; el resto exige coincidencia exacta. Nunca se acepta texto plano.
+ */
+internal object AllowedHosts {
+
+    private val TIKTOK: Set<String> by lazy {
+        setOf(
+            SERVICE_HOST,
+            decodeObfuscated("dGlrdG9rLmNvbQ=="),
+            decodeObfuscated("LnRpa3Rvay5jb20="),
+            decodeObfuscated("dGlrdG9rY2RuLmNvbQ=="),
+            decodeObfuscated("LnRpa3Rva2Nkbi5jb20="),
+            decodeObfuscated("dGlrY2RuLmlv")
+        )
+    }
+
+    private val YOUTUBE: Set<String> by lazy {
+        setOf(
+            YOUTUBE_SITE_HOST,
+            YOUTUBE_API_HOST,
+            decodeObfuscated("bWVkaWEuc3N5b3V0dWJlLmNvbQ=="),
+            decodeObfuscated("ZHUuc2YtY29udmVydGVyLmNvbQ=="),
+            decodeObfuscated("Lmdvb2dsZXZpZGVvLmNvbQ==")
+        )
+    }
+
+    private val FACEBOOK: Set<String> by lazy {
+        setOf(
+            FACEBOOK_SITE_HOST,
+            FACEBOOK_SEARCH_HOST,
+            decodeObfuscated("ZGwuc25hcGNkbi5hcHA="),
+            decodeObfuscated("LmZiY2RuLm5ldA==")
+        )
+    }
+
+    fun forPlatform(platform: Platform): Set<String> = when (platform) {
+        Platform.TIKTOK -> TIKTOK
+        Platform.YOUTUBE -> YOUTUBE
+        Platform.FACEBOOK -> FACEBOOK
+    }
+
+    internal fun hostMatches(host: String, rules: Set<String>): Boolean =
+        rules.any { rule ->
+            if (rule.startsWith(".")) {
+                host.endsWith(rule, ignoreCase = true)
+            } else {
+                host.equals(rule, ignoreCase = true)
+            }
+        }
+
+    /** Valida esquema y host antes de cualquier petición o encolado. */
+    internal fun isAllowed(url: String, rules: Set<String>): Boolean {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+        val scheme = uri.scheme.orEmpty()
+        if (!scheme.equals("https", ignoreCase = true)) return false
+        val host = uri.host.orEmpty()
+        return host.isNotBlank() && hostMatches(host, rules)
+    }
+}

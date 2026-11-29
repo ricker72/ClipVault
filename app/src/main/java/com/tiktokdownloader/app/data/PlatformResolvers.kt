@@ -1,0 +1,13 @@
+package com.tiktokdownloader.app.data
+
+/** Contrato común: recibe una URL ya validada y devuelve medios descargables. */
+internal interface PlatformResolver {
+    suspend fun resolve(url: String): DownloadMedia
+}
+
+/** Selecciona el resolvedor de la plataforma activa. */
+internal fun Platform.resolver(youtube: YouTubeResolver): PlatformResolver = when (this) {
+    Platform.TIKTOK -> SsstikRepository
+    Platform.YOUTUBE -> youtube
+    Platform.FACEBOOK -> FacebookResolver
+}

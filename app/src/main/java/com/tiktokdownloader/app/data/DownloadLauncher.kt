@@ -4,6 +4,7 @@ import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import java.io.IOException
 
 object DownloadLauncher {
 
@@ -12,8 +13,12 @@ object DownloadLauncher {
         context: Context,
         url: String,
         fileName: String,
-        description: String
+        description: String,
+        allowedHosts: Set<String>
     ): Result<Long> = runCatching {
+        if (!AllowedHosts.isAllowed(url, allowedHosts)) {
+            throw IOException("El enlace de descarga no es de un host permitido")
+        }
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             setTitle(fileName)
             setDescription(description)

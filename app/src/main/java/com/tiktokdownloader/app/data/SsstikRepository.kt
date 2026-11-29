@@ -9,24 +9,36 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.regex.Pattern
 
-private const val USER_AGENT =
-    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
+private const val USER_AGENT = MOBILE_AGENT
+
+private val TIKCDN_HOST: String by lazy { decodeObfuscated("dGlrY2RuLmlv") }
 
 private val TOKEN_PATTERN = Pattern.compile("s_tt\\s*=\\s*'([^']+)'")
-private val VIDEO_URL_PATTERN = Pattern.compile("https://tikcdn\\.io/ssstik/\\d+\\?st=[^\"'&<>\\s]+&e=\\d+")
-private val VARIANT_URL_PATTERN =
-    Pattern.compile("https://tikcdn\\.io/ssstik/(p|v|m|a|s)/[^\"'<>\\s]+", Pattern.CASE_INSENSITIVE)
+private val VIDEO_URL_PATTERN = Pattern.compile(
+    Regex.escape(HTTPS_PREFIX) + Regex.escape(TIKCDN_HOST) + "/ssstik/\\d+\\?st=[^\"'&<>\\s]+&e=\\d+"
+)
+private val VARIANT_URL_PATTERN = Pattern.compile(
+    Regex.escape(HTTPS_PREFIX) + Regex.escape(TIKCDN_HOST) + "/ssstik/(p|v|m|a|s)/[^\"'<>\\s]+",
+    Pattern.CASE_INSENSITIVE
+)
 private val SCRIPT_PATTERN = Pattern.compile("<script[^>]*>(.*?)</script>", Pattern.DOTALL or Pattern.CASE_INSENSITIVE)
 private val URL_LIST_PATTERN = Pattern.compile("\"urlList\"\\s*:\\s*\\[(.*?)\\]", Pattern.DOTALL)
-private val JSON_URL_PATTERN = Pattern.compile("\"(https:[^\"]+)\"")
+private val JSON_URL_PATTERN = Pattern.compile(
+    "\"(" + Regex.escape(HTTPS_PREFIX.dropLast(2)) + "[^\"]+)\""
+)
 
 class SsstikException(message: String) : IOException(message)
 
+private val TIKTOK_HOST: String by lazy { decodeObfuscated("dGlrdG9rLmNvbQ==") }
+private val TIKTOK_SUBDOMAIN: String by lazy { decodeObfuscated("LnRpa3Rvay5jb20=") }
+private val TIKTOK_CDN_HOST: String by lazy { decodeObfuscated("dGlrdG9rY2RuLmNvbQ==") }
+private val TIKTOK_CDN_SUBDOMAIN: String by lazy { decodeObfuscated("LnRpa3Rva2Nkbi5jb20=") }
+
 internal fun isTikTokHost(host: String): Boolean =
-    host.equals("tiktok.com", ignoreCase = true) || host.endsWith(".tiktok.com", ignoreCase = true)
+    host.equals(TIKTOK_HOST, ignoreCase = true) || host.endsWith(TIKTOK_SUBDOMAIN, ignoreCase = true)
 
 internal fun isCdnHost(host: String): Boolean =
-    host.equals("tiktokcdn.com", ignoreCase = true) || host.endsWith(".tiktokcdn.com", ignoreCase = true)
+    host.equals(TIKTOK_CDN_HOST, ignoreCase = true) || host.endsWith(TIKTOK_CDN_SUBDOMAIN, ignoreCase = true)
 
 private fun isCdnUrl(url: String): Boolean {
     val host = runCatching { URI(url).host }.getOrNull() ?: return false
@@ -34,10 +46,9 @@ private fun isCdnUrl(url: String): Boolean {
 }
 
 internal fun extractTikTokUrl(text: String): String? {
-    val match = Regex("https?://[^\\s]+").find(text.trim()) ?: return null
-    val candidate = match.value.trimEnd(',', '.', ';', '!', '?', ')', ']', '}', '"', '\'')
+    val candidate = extractSingleUrl(text) ?: return null
     val host = runCatching { URI(candidate).host }.getOrNull() ?: return null
-    return if (isTikTokHost(host)) candidate else null
+    return candidate.takeIf { isTikTokHost(host) }
 }
 
 private fun decodeHtml(value: String): String = value
@@ -82,7 +93,7 @@ internal fun parseHdImageUrls(pageHtml: String): List<String> {
             val urls = JSON_URL_PATTERN.matcher(lists.group(1).orEmpty())
             while (urls.find()) {
                 val url = decodeJsonEscapes(urls.group(1).orEmpty())
-                if (url.startsWith("https://") && isCdnUrl(url)) {
+                if (url.startsWith(HTTPS_PREFIX, ignoreCase = true) && isCdnUrl(url)) {
                     if (url !in result) result += url
                     break
                 }
@@ -168,9 +179,9 @@ internal fun parseDownloadMedia(html: String): DownloadMedia {
     )
 }
 
-object SsstikRepository {
+object SsstikRepository : PlatformResolver {
 
-    suspend fun resolve(videoUrl: String): DownloadMedia = withContext(Dispatchers.IO) {
+    override suspend fun resolve(videoUrl: String): DownloadMedia = withContext(Dispatchers.IO) {
         val (token, cookie) = fetchToken()
 
         val body = buildString {
