@@ -46,10 +46,21 @@ adb install app\build\outputs\apk\release\ssdownloader.apk
 
 ## Permisos
 
-- `INTERNET` y `ACCESS_NETWORK_STATE`: resolución y descarga.
-- `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`, `READ_EXTERNAL_STORAGE` (≤ 32) y `WRITE_EXTERNAL_STORAGE` (≤ 28): acceso a galería.
-- `POST_NOTIFICATIONS`: se solicita en runtime desde API 33 para las notificaciones de `DownloadManager`.
-- `RECORD_AUDIO`: declarado, pero la app no graba audio; se eliminó su uso en la petición runtime.
+Solo se declaran los permisos que la app usa realmente:
+
+- `INTERNET` y `ACCESS_NETWORK_STATE`: resolución del enlace y descarga.
+- `POST_NOTIFICATIONS`: se solicita en runtime desde API 33 para las notificaciones de `DownloadManager`; puedes denegarlo sin perder funcionalidad.
+
+Ya no se declaran permisos de galería (`READ_MEDIA_*`, `READ/WRITE_EXTERNAL_STORAGE`) ni `RECORD_AUDIO`: la app no lee la galería ni graba audio.
+
+## Privacidad y seguridad
+
+La app **no recopila datos personales**: no requiere cuenta, no tiene analytics, publicidad, rastreadores ni servidores propios. El enlace que pegas se envía únicamente al servicio de conversión público para resolver el archivo y no se guarda en la app; los archivos descargados quedan solo en `Descargas/ssdownloader/` de tu dispositivo.
+
+- Política completa: [PRIVACY_POLICY.md](PRIVACY_POLICY.md), también disponible desde el icono de privacidad de la cabecera de la app.
+- `allowBackup="false"` y `fullBackupContent="false"`: los datos de la app no se incluyen en backups del sistema.
+- `network_security_config.xml` + `usesCleartextTraffic="false"`: tráfico en texto claro bloqueado; HTTPS obligatorio.
+- Sin logs de enlaces ni errores, sin identificadores de dispositivo y sin historial local.
 
 ## Estructura del proyecto
 
@@ -71,13 +82,15 @@ SSSTikApp/
 │   │   │       ├── IntroScreen.kt
 │   │   │       ├── HomeScreen.kt
 │   │   │       ├── DownloadScreen.kt
+│   │   │       ├── PrivacyDialog.kt       # Política de privacidad in-app
 │   │   │       └── theme/
-│   │   └── res/                           # Iconos, colores y tema
+│   │   └── res/                           # Iconos, colores, tema y network_security_config.xml
 │   └── build.gradle.kts
 ├── tools/
 │   └── generate_launcher_icons.py         # Generador del icono (requiere Pillow)
 ├── .gitignore
 ├── LICENSE
+├── PRIVACY_POLICY.md
 ├── settings.gradle.kts
 └── gradle.properties
 ```

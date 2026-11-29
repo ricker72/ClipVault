@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircleFilled
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -103,6 +104,7 @@ fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
     var isResolving by remember { mutableStateOf(false) }
     var media by remember { mutableStateOf<DownloadMedia?>(null) }
     var showPreviewDialog by remember { mutableStateOf(false) }
+    var showPrivacy by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -207,6 +209,16 @@ fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
                         text = "Videos · Imágenes · MP3",
                         color = TikTokWhite.copy(alpha = 0.85f),
                         fontSize = 11.sp
+                    )
+                }
+                IconButton(
+                    onClick = { showPrivacy = true },
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                ) {
+                    Icon(
+                        Icons.Rounded.PrivacyTip,
+                        contentDescription = "Política de privacidad",
+                        tint = TikTokWhite
                     )
                 }
             }
@@ -432,6 +444,10 @@ fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
                     }
                 }
             }
+        }
+
+        if (showPrivacy) {
+            PrivacyDialog(onDismiss = { showPrivacy = false })
         }
     }
 }
