@@ -1,0 +1,21 @@
+# Gradle / Android build
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.apk
+
+# IDE
+.idea/
+*.iml
+captures/
+.DS_Store
+
+# Logs generados localmente
+build_output.txt
+build_result.txt
+errors.txt
+failure.txt
+full_build.txt
+output.txt

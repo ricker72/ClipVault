@@ -1,0 +1,458 @@
+package com.tiktokdownloader.app.ui
+
+import android.app.DownloadManager
+import android.content.Context
+import android.text.format.Formatter
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import android.widget.VideoView
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import coil.compose.AsyncImage
+import com.tiktokdownloader.app.data.DownloadFormat
+import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.ui.theme.TikTokBlack
+import com.tiktokdownloader.app.ui.theme.TikTokCyan
+import com.tiktokdownloader.app.ui.theme.TikTokGray
+import com.tiktokdownloader.app.ui.theme.TikTokPink
+import com.tiktokdownloader.app.ui.theme.TikTokPurple
+import com.tiktokdownloader.app.ui.theme.TikTokSurface
+import com.tiktokdownloader.app.ui.theme.TikTokSuccess
+import com.tiktokdownloader.app.ui.theme.TikTokWarning
+import com.tiktokdownloader.app.ui.theme.TikTokWhite
+import kotlinx.coroutines.delay
+
+@Composable
+fun DownloadScreen(
+    downloadId: Long,
+    label: String,
+    preview: DownloadPreview,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var status by remember { mutableIntStateOf(DownloadManager.STATUS_PENDING) }
+    var progress by remember { mutableIntStateOf(0) }
+    var bytes by remember { mutableLongStateOf(0L) }
+    var total by remember { mutableLongStateOf(0L) }
+    var fileName by remember { mutableStateOf(label) }
+    var localUri by remember { mutableStateOf<String?>(null) }
+    var cancelled by remember { mutableStateOf(false) }
+
+    LaunchedEffect(downloadId) {
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        while (true) {
+            val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
+            var finished = false
+            if (cursor == null) {
+                finished = true
+            } else {
+                cursor.use { c ->
+                    if (!c.moveToFirst()) {
+                        finished = true
+                    } else {
+                        fun column(name: String): Int = c.getColumnIndex(name)
+
+                        status = c.getInt(column(DownloadManager.COLUMN_STATUS))
+                        bytes = c.getLong(column(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        total = c.getLong(column(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                        val titleIndex = column(DownloadManager.COLUMN_TITLE)
+                        if (titleIndex >= 0) fileName = c.getString(titleIndex)
+                        val uriIndex = column(DownloadManager.COLUMN_LOCAL_URI)
+                        if (uriIndex >= 0) localUri = c.getString(uriIndex)
+                        progress = if (total > 0) (bytes * 100 / total).toInt().coerceIn(0, 100) else 0
+                        finished = status == DownloadManager.STATUS_SUCCESSFUL ||
+                            status == DownloadManager.STATUS_FAILED
+                    }
+                }
+            }
+            if (finished) break
+            delay(500)
+        }
+    }
+
+    val infinite = rememberInfiniteTransition(label = "download-glow")
+    val glow by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Reverse),
+        label = "glow"
+    )
+    val background = Brush.linearGradient(
+        colors = listOf(TikTokBlack, Color(0xFF160B22), TikTokPurple.copy(alpha = 0.35f + glow * 0.15f)),
+        start = androidx.compose.ui.geometry.Offset(0f, 0f),
+        end = androidx.compose.ui.geometry.Offset(1000f, 1400f)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Volver",
+                    tint = TikTokWhite
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Descarga",
+                color = TikTokWhite,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(36.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1626))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val stateColor = when {
+                    cancelled || status == DownloadManager.STATUS_FAILED -> TikTokWarning
+                    status == DownloadManager.STATUS_SUCCESSFUL -> TikTokSuccess
+                    else -> TikTokCyan
+                }
+
+                DownloadPreviewCard(preview = preview)
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Text(
+                    text = statusLabel(status, cancelled),
+                    color = TikTokWhite,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = fileName,
+                    color = TikTokWhite.copy(alpha = 0.65f),
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                val isDone = status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED
+                LinearProgressIndicator(
+                    progress = { if (isDone && status == DownloadManager.STATUS_SUCCESSFUL) 1f else progress / 100f },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(9.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    color = stateColor,
+                    trackColor = TikTokGray
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = if (status == DownloadManager.STATUS_SUCCESSFUL) "100%" else "$progress%",
+                        color = stateColor,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = readableSize(context, if (total > 0) total else bytes),
+                        color = TikTokWhite.copy(alpha = 0.6f),
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = {
+                    val uri = localUri
+                    if (uri == null) {
+                        Toast.makeText(context, "El archivo aún no está listo", Toast.LENGTH_SHORT).show()
+                    } else {
+                        try {
+                            val mime = when {
+                                fileName.endsWith(".mp3", true) -> "audio/*"
+                                fileName.endsWith(".jpg", true) || fileName.endsWith(".jpeg", true) ||
+                                    fileName.endsWith(".png", true) || fileName.endsWith(".webp", true) -> "image/*"
+                                else -> "video/*"
+                            }
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri))
+                                    .setType(mime)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            )
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "No hay app para abrir este archivo", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                enabled = status == DownloadManager.STATUS_SUCCESSFUL,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = TikTokPink)
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = TikTokWhite)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Abrir", color = TikTokWhite, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            OutlinedButton(
+                onClick = {
+                    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                    manager.remove(downloadId)
+                    cancelled = true
+                    Toast.makeText(context, "Descarga cancelada", Toast.LENGTH_SHORT).show()
+                    onBack()
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(Icons.Rounded.Cancel, contentDescription = null, tint = TikTokWhite)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Cancelar", color = TikTokWhite, fontWeight = FontWeight.Medium)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onBack,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Text("Volver al inicio", color = TikTokWhite)
+        }
+    }
+}
+
+@Composable
+private fun DownloadPreviewCard(preview: DownloadPreview) {
+    var videoView by remember { mutableStateOf<VideoView?>(null) }
+    var videoFailed by remember { mutableStateOf(false) }
+    val videoUrl = preview.videoUrl
+    val showVideo = (preview.format == DownloadFormat.VIDEO || preview.format == DownloadFormat.AUDIO) &&
+        !videoUrl.isNullOrBlank() && !videoFailed
+
+    LaunchedEffect(videoUrl) {
+        videoFailed = false
+    }
+
+    DisposableEffect(showVideo) {
+        onDispose {
+            videoView?.stopPlayback()
+            videoView = null
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(TikTokSurface),
+        contentAlignment = Alignment.Center
+    ) {
+        val imageUrl = preview.imageUrl
+        if (!imageUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = "Portada de la descarga",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.linearGradient(listOf(TikTokPink, TikTokPurple, TikTokCyan)))
+            )
+        }
+
+        if (showVideo) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    VideoView(ctx).apply {
+                        setOnPreparedListener { player ->
+                            player.isLooping = true
+                            player.setVolume(0f, 0f)
+                            start()
+                        }
+                        setOnErrorListener { _, _, _ ->
+                            videoFailed = true
+                            true
+                        }
+                        setVideoURI(Uri.parse(videoUrl))
+                    }
+                },
+                update = { view -> videoView = view }
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))
+                    )
+                )
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(10.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.Black.copy(alpha = 0.62f))
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+        ) {
+            Text(
+                text = when (preview.format) {
+                    DownloadFormat.VIDEO -> "MP4"
+                    DownloadFormat.IMAGE -> "IMAGEN"
+                    DownloadFormat.AUDIO -> "MP3"
+                },
+                color = TikTokWhite,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        if (showVideo) {
+            Icon(
+                imageVector = if (preview.format == DownloadFormat.AUDIO) {
+                    Icons.Rounded.Audiotrack
+                } else {
+                    Icons.Rounded.PlayArrow
+                },
+                contentDescription = null,
+                tint = TikTokWhite,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .size(22.dp)
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(12.dp)
+        ) {
+            preview.author?.let {
+                Text(
+                    text = it,
+                    color = TikTokCyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            preview.title?.let {
+                Text(
+                    text = it,
+                    color = TikTokWhite,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+private fun statusLabel(status: Int, cancelled: Boolean): String = when {
+    cancelled -> "Descarga cancelada"
+    status == DownloadManager.STATUS_SUCCESSFUL -> "¡Descarga completada!"
+    status == DownloadManager.STATUS_FAILED -> "Error en la descarga"
+    status == DownloadManager.STATUS_PAUSED -> "Descarga en pausa"
+    status == DownloadManager.STATUS_PENDING -> "Preparando descarga..."
+    else -> "Descargando..."
+}
+
+private fun readableSize(context: Context, bytes: Long): String =
+    Formatter.formatFileSize(context, bytes)

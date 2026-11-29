@@ -1,0 +1,640 @@
+package com.tiktokdownloader.app.ui
+
+import android.app.DownloadManager
+import android.content.ClipboardManager
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import android.widget.VideoView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlayCircleFilled
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
+import com.tiktokdownloader.app.data.DownloadFormat
+import com.tiktokdownloader.app.data.DownloadLauncher
+import com.tiktokdownloader.app.data.DownloadMedia
+import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.SsstikRepository
+import com.tiktokdownloader.app.data.buildDownloadPreview
+import com.tiktokdownloader.app.data.extractTikTokUrl
+import com.tiktokdownloader.app.ui.theme.TikTokBlack
+import com.tiktokdownloader.app.ui.theme.TikTokCyan
+import com.tiktokdownloader.app.ui.theme.TikTokGray
+import com.tiktokdownloader.app.ui.theme.TikTokLightGray
+import com.tiktokdownloader.app.ui.theme.TikTokPink
+import com.tiktokdownloader.app.ui.theme.TikTokPurple
+import com.tiktokdownloader.app.ui.theme.TikTokSurface
+import com.tiktokdownloader.app.ui.theme.TikTokWhite
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(onDownloadStarted: (Long, String, DownloadPreview) -> Unit) {
+    var url by remember { mutableStateOf("") }
+    var isResolving by remember { mutableStateOf(false) }
+    var media by remember { mutableStateOf<DownloadMedia?>(null) }
+    var showPreviewDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
+
+    fun resolveMedia(raw: String) {
+        val videoUrl = extractTikTokUrl(raw)
+        if (videoUrl == null) {
+            Toast.makeText(context, "Pega un enlace de TikTok válido", Toast.LENGTH_SHORT).show()
+            return
+        }
+        keyboardController?.hide()
+        isResolving = true
+        scope.launch {
+            try {
+                val result = SsstikRepository.resolve(videoUrl)
+                media = result
+                if (!result.hasVideo && !result.hasImages) {
+                    Toast.makeText(context, "No se encontraron medios en ese enlace", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                media = null
+                Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
+            } finally {
+                isResolving = false
+            }
+        }
+    }
+
+    fun enqueueVideo() {
+        val current = media ?: return
+        val videoUrl = current.videoUrl ?: return
+        val id = DownloadLauncher.enqueue(
+            context, videoUrl, "TikTok_${System.currentTimeMillis()}.mp4", "Video sin marca de agua"
+        )
+        onDownloadStarted(
+            id,
+            "Video MP4",
+            buildDownloadPreview(current, DownloadFormat.VIDEO)
+        )
+    }
+
+    fun enqueueImages() {
+        val current = media ?: return
+        val urls = current.imageUrls.ifEmpty { listOfNotNull(current.posterUrl) }
+        if (urls.isEmpty()) return
+        val timestamp = System.currentTimeMillis()
+        var firstId = -1L
+        urls.forEachIndexed { index, imageUrl ->
+            val id = DownloadLauncher.enqueue(
+                context, imageUrl, "TikTok_${timestamp}_${index + 1}.jpg", "Imagen ${index + 1} de ${urls.size}"
+            )
+            if (index == 0) firstId = id
+        }
+        onDownloadStarted(
+            firstId,
+            "Imágenes (${urls.size})",
+            buildDownloadPreview(current, DownloadFormat.IMAGE, urls.first())
+        )
+    }
+
+    fun enqueueAudio() {
+        val current = media ?: return
+        val mp3Url = current.mp3Url ?: return
+        val id = DownloadLauncher.enqueue(
+            context, mp3Url, "TikTok_${System.currentTimeMillis()}.mp3", "Audio MP3"
+        )
+        onDownloadStarted(
+            id,
+            "Audio MP3",
+            buildDownloadPreview(current, DownloadFormat.AUDIO)
+        )
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(TikTokBlack)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(TikTokPink, Color(0xFFFF0050), TikTokPurple, TikTokCyan)
+                        )
+                    )
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                AppLogo(size = 46.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Tiktok Downloader",
+                        color = TikTokWhite,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Videos · Imágenes · MP3",
+                        color = TikTokWhite.copy(alpha = 0.85f),
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+            ) {
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Text(
+                    text = "Descarga sin marca de agua",
+                    color = TikTokWhite,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Pega un enlace, mira la vista previa y elige el formato.",
+                    color = TikTokLightGray,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp)),
+                    placeholder = {
+                        Text("Pega el enlace de TikTok aquí...", color = TikTokLightGray)
+                    },
+                    label = { Text("Enlace de TikTok", color = TikTokLightGray) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Rounded.Download,
+                            contentDescription = null,
+                            tint = TikTokPink
+                        )
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = TikTokPink,
+                        unfocusedBorderColor = TikTokGray,
+                        focusedContainerColor = TikTokSurface,
+                        unfocusedContainerColor = TikTokSurface,
+                        cursorColor = TikTokPink,
+                        focusedTextColor = TikTokWhite,
+                        unfocusedTextColor = TikTokWhite
+                    ),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { keyboardController?.hide(); resolveMedia(url) }
+                    ),
+                    trailingIcon = {
+                        if (url.isNotEmpty()) {
+                            IconButton(onClick = {
+                                url = ""
+                                media = null
+                            }) {
+                                Icon(
+                                    Icons.Rounded.Clear,
+                                    contentDescription = "Limpiar",
+                                    tint = TikTokLightGray
+                                )
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = clipboard.primaryClip
+                            if (clip != null && clip.itemCount > 0) {
+                                val pasted = clip.getItemAt(0).coerceToText(context).toString().trim()
+                                url = pasted
+                                Toast.makeText(context, "Enlace pegado ✓", Toast.LENGTH_SHORT).show()
+                                resolveMedia(pasted)
+                            } else {
+                                Toast.makeText(context, "Portapapeles vacío", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        enabled = !isResolving,
+                        colors = ButtonDefaults.buttonColors(containerColor = TikTokGray)
+                    ) {
+                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = TikTokWhite)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Pegar", color = TikTokWhite, fontWeight = FontWeight.Medium)
+                    }
+
+                    OutlinedButton(
+                        onClick = { resolveMedia(url) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        enabled = !isResolving
+                    ) {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = TikTokCyan)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Vista previa", color = TikTokWhite, fontWeight = FontWeight.Medium)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                val current = media
+                if (current != null) {
+                    PreviewCard(
+                        media = current,
+                        onPlay = { showPreviewDialog = true }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Descargar como",
+                        color = TikTokWhite,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    FormatButton(
+                        icon = Icons.Rounded.Download,
+                        label = "Video MP4",
+                        detail = "Sin marca de agua",
+                        color = TikTokPink,
+                        enabled = current.hasVideo,
+                        onClick = ::enqueueVideo
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    FormatButton(
+                        icon = Icons.Rounded.Image,
+                        label = "Imágenes",
+                        detail = "${current.imageUrls.size} disponible(s)",
+                        color = TikTokCyan,
+                        enabled = current.hasImages,
+                        onClick = ::enqueueImages
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    FormatButton(
+                        icon = Icons.Rounded.Audiotrack,
+                        label = "Audio MP3",
+                        detail = "Extrae la música",
+                        color = TikTokPurple,
+                        enabled = current.hasAudio,
+                        onClick = ::enqueueAudio
+                    )
+                } else {
+                    EmptyState()
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+            }
+        }
+
+        LoadingOverlay(visible = isResolving)
+
+        val previewUrl = media?.previewUrl
+        if (showPreviewDialog && previewUrl != null) {
+            Dialog(
+                onDismissRequest = { showPreviewDialog = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TikTokSurface)
+                ) {
+                    Box {
+                        AndroidView(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(320.dp),
+                            factory = { ctx ->
+                                VideoView(ctx).apply {
+                                    setVideoURI(Uri.parse(previewUrl))
+                                    setOnPreparedListener { player ->
+                                        player.isLooping = true
+                                        player.start()
+                                    }
+                                }
+                            }
+                        )
+                        IconButton(
+                            onClick = { showPreviewDialog = false },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.55f))
+                        ) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "Cerrar vista previa",
+                                tint = TikTokWhite
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewCard(media: DownloadMedia, onPlay: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = TikTokSurface)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(210.dp)
+        ) {
+            val poster = media.previewImageUrl
+            if (poster != null) {
+                AsyncImage(
+                    model = poster,
+                    contentDescription = "Portada del video",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(listOf(TikTokPink, TikTokPurple, TikTokCyan))
+                        )
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))
+                        )
+                    )
+            )
+
+            IconButton(
+                onClick = onPlay,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(TikTokPink.copy(alpha = 0.92f))
+            ) {
+                Icon(
+                    Icons.Rounded.PlayArrow,
+                    contentDescription = "Reproducir vista previa",
+                    tint = TikTokWhite,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp)
+            ) {
+                media.author?.let {
+                    Text(
+                        text = it,
+                        color = TikTokCyan,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = media.title ?: "Video de TikTok",
+                    color = TikTokWhite,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                media.duration?.let {
+                    Text(text = it, color = TikTokLightGray, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormatButton(
+    icon: ImageVector,
+    label: String,
+    detail: String,
+    color: Color,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = TikTokSurface,
+            disabledContainerColor = TikTokSurface
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(color.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = if (enabled) TikTokWhite else TikTokLightGray,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(text = detail, color = TikTokLightGray, fontSize = 11.sp)
+        }
+        Icon(
+            Icons.Rounded.Download,
+            contentDescription = null,
+            tint = if (enabled) color else TikTokGray
+        )
+    }
+}
+
+@Composable
+private fun EmptyState() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        AppLogo(size = 88.dp)
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Pega un enlace para ver la vista previa",
+            color = TikTokLightGray,
+            fontSize = 15.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            FeatureItem(Icons.Rounded.VisibilityOff, "Sin marca de agua", TikTokPink)
+            FeatureItem(Icons.Rounded.FlashOn, "Súper rápido", TikTokCyan)
+            FeatureItem(Icons.Rounded.PlayCircleFilled, "HD y MP3", TikTokPurple)
+        }
+    }
+}
+
+@Composable
+private fun FeatureItem(icon: ImageVector, label: String, color: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(color.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = label,
+            color = TikTokLightGray,
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun LoadingOverlay(visible: Boolean) {
+    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.7f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator(color = TikTokPink)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Buscando el video...",
+                    color = TikTokWhite,
+                    fontSize = 14.sp
+                )
+            }
+        }
+    }
+}
