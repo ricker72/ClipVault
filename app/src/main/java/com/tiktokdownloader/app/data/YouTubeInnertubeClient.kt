@@ -13,24 +13,13 @@ internal data class InnertubeProfile(
     val extraJson: String = ""
 )
 
-/** Cliente de realidad virtual: entrega un MP4 progresivo con audio incluido. */
-internal val ANDROID_VR_PROFILE = InnertubeProfile(
-    clientName = "ANDROID_VR",
-    clientVersion = "1.65.10",
-    clientId = "28",
-    userAgent = YOUTUBE_VR_AGENT,
-    extraJson = "\"deviceMake\":\"Oculus\",\"deviceModel\":\"Quest 3\"," +
-        "\"androidSdkVersion\":32,\"osName\":\"Android\",\"osVersion\":\"12L\""
-)
-
-/** Cliente de iOS: entrega el stream de audio AAC que se guarda como M4A. */
-internal val IOS_PROFILE = InnertubeProfile(
-    clientName = "IOS",
-    clientVersion = "21.26.4",
-    clientId = "5",
-    userAgent = YOUTUBE_IOS_AGENT,
-    extraJson = "\"deviceMake\":\"Apple\",\"deviceModel\":\"iPhone16,2\"," +
-        "\"osName\":\"iPhone\",\"osVersion\":\"18.3.1.22D72\""
+/** Cliente Android: entrega un MP4 progresivo con audio incluido y URL descargable. */
+internal val ANDROID_PROFILE = InnertubeProfile(
+    clientName = "ANDROID",
+    clientVersion = "20.10.38",
+    clientId = "3",
+    userAgent = YOUTUBE_ANDROID_AGENT,
+    extraJson = "\"androidSdkVersion\":33,\"osName\":\"Android\",\"osVersion\":\"13\""
 )
 
 internal data class InnertubeFormat(
@@ -156,7 +145,8 @@ private fun parseFormat(raw: String, progressive: Boolean): InnertubeFormat? {
         width = jsonInt(raw, "width"),
         height = jsonInt(raw, "height"),
         contentLength = jsonLong(raw, "contentLength") ?: 0L,
-        audioBitrate = jsonInt(raw, "audioBitrate"),
+        audioBitrate = jsonInt(raw, "audioBitrate")
+            .takeIf { it > 0 } ?: jsonInt(raw, "averageBitrate"),
         audioQuality = jsonString(raw, "audioQuality").orEmpty(),
         progressive = progressive
     )

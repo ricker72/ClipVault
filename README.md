@@ -34,7 +34,7 @@
 - 📂 **Salida ordenada:** todo queda en `Descargas/ssdownloader/` de tu dispositivo.
 - 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
 - 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
-- ✅ **Calidad verificada:** 85 pruebas JVM, lint sin errores y APK de release firmado.
+- ✅ **Calidad verificada:** 86 pruebas JVM, lint sin errores y APK de release firmado.
 
 ## 🎬 Flujo de uso
 
@@ -101,7 +101,7 @@ app/src/main/java/com/tiktokdownloader/app/
     ├── AppLogo.kt
     └── theme/                      # Color.kt y Theme.kt
 
-app/src/test/          # 85 pruebas JVM (JUnit + MockWebServer)
+app/src/test/          # 86 pruebas JVM (JUnit + MockWebServer)
 app/src/androidTest/   # Navegación Compose, sin cargar sitios externos
 tools/                 # Generadores del icono y de estos assets animados
 docs/assets/           # banner.gif y privacy.gif
@@ -113,7 +113,7 @@ docs/assets/           # banner.gif y privacy.gif
 
 - **Una sola fuente de verdad para URLs:** `AllowedHosts` valida esquema, credenciales y host antes de cada salto de red.
 - **POST sin reenvío:** el cuerpo de la petición no se propaga a una redirección.
-- **YouTube sin vista web:** Kotlin consulta directamente el reproductor con dos perfiles públicos; no hay cookies, claves de API ni tokens.
+- **YouTube sin vista web:** Kotlin consulta directamente el reproductor dos veces con el perfil público de Android; no hay cookies, claves de API ni tokens.
 - **Verificación respetada:** si el servicio pide captcha o challenge, la app falla con un mensaje limpio en lugar de intentar evadirlo.
 - **Estados explícitos:** `PAUSED` deja de sondear el progreso en lugar de disfrazar un error.
 - **Notificaciones bajo demanda:** se piden solo cuando inicias una descarga, no al abrir la app.

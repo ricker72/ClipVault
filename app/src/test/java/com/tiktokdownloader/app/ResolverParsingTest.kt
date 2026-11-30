@@ -1,6 +1,6 @@
 package com.tiktokdownloader.app
 
-import com.tiktokdownloader.app.data.ANDROID_VR_PROFILE
+import com.tiktokdownloader.app.data.ANDROID_PROFILE
 import com.tiktokdownloader.app.data.HTTPS_PREFIX
 import com.tiktokdownloader.app.data.innertubePlayerBody
 import com.tiktokdownloader.app.data.parseFacebookHtml
@@ -123,8 +123,30 @@ class ResolverParsingTest {
     }
 
     @Test
+    fun usaAverageBitrateCuandoElFormatoNoTraeAudioBitrate() {
+        fun escaped(url: String) = url.replace("/", "\\/").replace("&", "\\u0026")
+        val low = TestUrls.googleVideo("a/139.m4a")
+        val high = TestUrls.googleVideo("a/140.m4a")
+        val json = """
+            {
+              "playabilityStatus": {"status": "OK"},
+              "videoDetails": {"title": "Demo", "lengthSeconds": "213"},
+              "streamingData": {"adaptiveFormats": [
+                {"itag":139,"url":"${escaped(low)}","mimeType":"audio/mp4","averageBitrate":48813},
+                {"itag":140,"url":"${escaped(high)}","mimeType":"audio/mp4","averageBitrate":129502}
+              ]}
+            }
+        """.trimIndent()
+
+        val result = parseInnertubePlayer(json)
+
+        assertEquals(48_813, result.formats.first { it.itag == 139 }.audioBitrate)
+        assertEquals(129_502, result.formats.first { it.itag == 140 }.audioBitrate)
+    }
+
+    @Test
     fun innertubePlayerBodyNoIncluyeUrlsNiCredencialesDelDispositivo() {
-        val body = innertubePlayerBody(TestUrls.youtubeId, ANDROID_VR_PROFILE)
+        val body = innertubePlayerBody(TestUrls.youtubeId, ANDROID_PROFILE)
 
         assertFalse(body.contains("http"))
         assertFalse(body.contains("Cookie"))

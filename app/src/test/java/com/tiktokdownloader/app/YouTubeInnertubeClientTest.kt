@@ -1,6 +1,6 @@
 package com.tiktokdownloader.app
 
-import com.tiktokdownloader.app.data.ANDROID_VR_PROFILE
+import com.tiktokdownloader.app.data.ANDROID_PROFILE
 import com.tiktokdownloader.app.data.VerificationRequiredException
 import com.tiktokdownloader.app.data.YOUTUBE_PLAYER_PATH
 import com.tiktokdownloader.app.data.YouTubeInnertubeClient
@@ -52,16 +52,16 @@ class YouTubeInnertubeClientTest {
         server.start()
 
         try {
-            val result = clientFor(server).player(TestUrls.youtubeId, ANDROID_VR_PROFILE)
+            val result = clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE)
             val request = server.takeRequest()
 
             assertEquals("POST", request.method)
             assertEquals(YOUTUBE_PLAYER_PATH, request.path)
             assertEquals("application/json", request.getHeader("Content-Type"))
             assertEquals("application/json", request.getHeader("Accept"))
-            assertEquals(ANDROID_VR_PROFILE.userAgent, request.getHeader("User-Agent"))
-            assertEquals("28", request.getHeader("X-YouTube-Client-Name"))
-            assertEquals("1.65.10", request.getHeader("X-YouTube-Client-Version"))
+            assertEquals(ANDROID_PROFILE.userAgent, request.getHeader("User-Agent"))
+            assertEquals("3", request.getHeader("X-YouTube-Client-Name"))
+            assertEquals("20.10.38", request.getHeader("X-YouTube-Client-Version"))
             assertNull(request.getHeader("Origin"))
             assertNull(request.getHeader("Cookie"))
             assertNull(request.getHeader("X-Goog-Visitor-Id"))
@@ -69,7 +69,7 @@ class YouTubeInnertubeClientTest {
 
             val body = request.body.readUtf8()
             assertTrue(body.contains("\"videoId\":\"${TestUrls.youtubeId}\""))
-            assertTrue(body.contains("\"clientName\":\"ANDROID_VR\""))
+            assertTrue(body.contains("\"clientName\":\"ANDROID\""))
             assertTrue(body.contains("\"contentCheckOk\":true"))
             assertFalse(body.contains("token"))
 
@@ -92,7 +92,7 @@ class YouTubeInnertubeClientTest {
 
         try {
             val error = assertThrows(IOException::class.java) {
-                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_VR_PROFILE) }
+                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
             assertFalse(error is VerificationRequiredException)
             assertTrue(error.message.orEmpty().contains("iniciar sesión"))
@@ -109,7 +109,7 @@ class YouTubeInnertubeClientTest {
 
         try {
             assertThrows(VerificationRequiredException::class.java) {
-                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_VR_PROFILE) }
+                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
         } finally {
             server.shutdown()
@@ -129,7 +129,7 @@ class YouTubeInnertubeClientTest {
 
         try {
             val error = assertThrows(VerificationRequiredException::class.java) {
-                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_VR_PROFILE) }
+                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
             assertTrue(error.message.orEmpty().contains("verificación"))
         } finally {
@@ -149,7 +149,7 @@ class YouTubeInnertubeClientTest {
 
         try {
             assertThrows(VerificationRequiredException::class.java) {
-                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_VR_PROFILE) }
+                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
         } finally {
             server.shutdown()
@@ -164,7 +164,7 @@ class YouTubeInnertubeClientTest {
 
         try {
             val error = assertThrows(IOException::class.java) {
-                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_VR_PROFILE) }
+                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
             assertTrue(error.message.orEmpty().contains("estado válido"))
         } finally {
@@ -180,7 +180,7 @@ class YouTubeInnertubeClientTest {
 
         try {
             val error = assertThrows(IOException::class.java) {
-                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_VR_PROFILE) }
+                runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
             assertTrue(error.message.orEmpty().contains("formatos"))
         } finally {
@@ -201,7 +201,7 @@ class YouTubeInnertubeClientTest {
                 requireHttps = false
             )
             val error = assertThrows(IOException::class.java) {
-                runBlocking { client.player(TestUrls.youtubeId, ANDROID_VR_PROFILE) }
+                runBlocking { client.player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
             assertTrue(error.message.orEmpty().contains("Host no permitido"))
             assertEquals(0, server.requestCount)

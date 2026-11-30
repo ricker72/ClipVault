@@ -43,17 +43,11 @@ internal val YOUTUBE_PLAYER_PATH: String by lazy {
 }
 
 /** Agentes de los clientes públicos usados para consultar el reproductor. */
-internal val YOUTUBE_VR_AGENT: String by lazy {
+internal val YOUTUBE_ANDROID_AGENT: String by lazy {
     decodeObfuscated(
-        "Y29tLmdvb2dsZS5hbmRyb2lkLmFwcHMueW91dHViZS52ci5vY3VsdXMvMS42NS4xMCAoTGludXg7IFU7IEFuZHJvaWQgMTJMOyBldXJla2EtdXNlciBCdWlsZC9TUTNBLjIyMDYwNS4wMDkuQTEpIGd6aXA="
+        "Y29tLmdvb2dsZS5hbmRyb2lkLnlvdXR1YmUvMjAuMTAuMzggKExpbnV4OyBVOyBBbmRyb2lkIDEzOyBlbl9VUykgZ3ppcA=="
     )
 }
-internal val YOUTUBE_IOS_AGENT: String by lazy {
-    decodeObfuscated(
-        "Y29tLmdvb2dsZS5pb3MueW91dHViZS8yMS4yNi40IChpUGhvbmUxNiwyOyBVOyBDUFUgaU9TIDE4XzNfMSBsaWtlIE1hYyBPUyBYOyk="
-    )
-}
-
 internal val FACEBOOK_SITE_HOST: String by lazy { decodeObfuscated("ZmRvd25sb2FkZXIubmV0") }
 internal val FACEBOOK_SITE_PATH: String by lazy { decodeObfuscated("L2Vz") }
 internal val FACEBOOK_VERIFY_PATH: String by lazy { decodeObfuscated("L2FwaS91c2VydmVyaWZ5") }

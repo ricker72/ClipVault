@@ -1,6 +1,6 @@
 package com.tiktokdownloader.app
 
-import com.tiktokdownloader.app.data.ANDROID_VR_PROFILE
+import com.tiktokdownloader.app.data.ANDROID_PROFILE
 import com.tiktokdownloader.app.data.innertubePlayerBody
 import com.tiktokdownloader.app.data.isVerificationError
 import com.tiktokdownloader.app.data.jsonQuote
@@ -46,10 +46,10 @@ class SignedRequestValidationTest {
 
     @Test
     fun elCuerpoDePlayerUsaSoloElContextoDelClienteYElIdValidado() {
-        val body = innertubePlayerBody(TestUrls.youtubeId, ANDROID_VR_PROFILE)
+        val body = innertubePlayerBody(TestUrls.youtubeId, ANDROID_PROFILE)
 
-        assertTrue(body.contains("\"clientName\":\"ANDROID_VR\""))
-        assertTrue(body.contains("\"clientVersion\":\"1.65.10\""))
+        assertTrue(body.contains("\"clientName\":\"ANDROID\""))
+        assertTrue(body.contains("\"clientVersion\":\"20.10.38\""))
         assertTrue(body.contains("\"videoId\":\"${TestUrls.youtubeId}\""))
         assertTrue(body.contains("\"contentCheckOk\":true"))
         assertTrue(body.contains("\"racyCheckOk\":true"))
@@ -62,7 +62,7 @@ class SignedRequestValidationTest {
     fun elCuerpoDePlayerRechazaIdentificadoresInvalidos() {
         listOf("", "abc", TestUrls.youtubeId + "x", "../" + TestUrls.youtubeId).forEach { invalid ->
             assertThrows(IOException::class.java) {
-                innertubePlayerBody(invalid, ANDROID_VR_PROFILE)
+                innertubePlayerBody(invalid, ANDROID_PROFILE)
             }
         }
     }

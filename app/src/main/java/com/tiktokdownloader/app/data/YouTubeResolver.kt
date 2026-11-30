@@ -16,13 +16,13 @@ internal class YouTubeResolver(
         val videoId = youtubeVideoId(validated)
             ?: throw IOException("El enlace de YouTube no tiene un identificador válido")
 
-        val player = playerCall(videoId, ANDROID_VR_PROFILE)
+        val player = playerCall(videoId, ANDROID_PROFILE)
         val progressive = player.formats.filter { it.isProgressiveVideo() }
         val video = progressive.maxByOrNull { it.height }
             ?: throw IOException("YouTube no entregó un MP4 con audio para ese vídeo")
         val preview = progressive.minByOrNull { it.height } ?: video
 
-        val audio = runCatching { playerCall(videoId, IOS_PROFILE) }
+        val audio = runCatching { playerCall(videoId, ANDROID_PROFILE) }
             .onFailure { error ->
                 if (error is VerificationRequiredException) throw error
             }

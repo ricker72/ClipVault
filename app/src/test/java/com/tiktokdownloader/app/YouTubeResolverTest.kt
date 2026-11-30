@@ -1,7 +1,6 @@
 package com.tiktokdownloader.app
 
-import com.tiktokdownloader.app.data.ANDROID_VR_PROFILE
-import com.tiktokdownloader.app.data.IOS_PROFILE
+import com.tiktokdownloader.app.data.ANDROID_PROFILE
 import com.tiktokdownloader.app.data.InnertubeFormat
 import com.tiktokdownloader.app.data.InnertubePlayerResult
 import com.tiktokdownloader.app.data.InnertubeProfile
@@ -52,13 +51,14 @@ class YouTubeResolverTest {
         val low = TestUrls.googleVideo("v/240.mp4")
         val audio = TestUrls.googleVideo("a/140.m4a")
         val calls = mutableListOf<InnertubeProfile>()
+        var invocation = 0
         val resolver = YouTubeResolver(playerCall = { _, profile ->
             calls += profile
-            when (profile) {
-                ANDROID_VR_PROFILE -> player(
-                    listOf(format(high, height = 360), format(low, height = 240))
-                )
-                IOS_PROFILE -> player(
+            invocation++
+            if (invocation == 1) {
+                player(listOf(format(high, height = 360), format(low, height = 240)))
+            } else {
+                player(
                     listOf(
                         format(TestUrls.googleVideo("a/140-low.m4a"), audioMime, audioBitrate = 64, progressive = false),
                         format(audio, audioMime, audioBitrate = 128, progressive = false),
@@ -70,7 +70,6 @@ class YouTubeResolverTest {
                         )
                     )
                 )
-                else -> player(emptyList())
             }
         })
 
@@ -82,18 +81,17 @@ class YouTubeResolverTest {
         assertEquals("m4a", media.audioExtension)
         assertEquals("Demo", media.title)
         assertEquals("3:33", media.duration)
-        assertEquals(listOf(ANDROID_VR_PROFILE, IOS_PROFILE), calls)
+        assertEquals(listOf(ANDROID_PROFILE, ANDROID_PROFILE), calls)
     }
 
     @Test
     fun elFalloDelAudioNoRompeLaDescargaDelVideo() = runBlocking {
         val video = TestUrls.googleVideo("v/360.mp4")
-        val resolver = YouTubeResolver(playerCall = { _, profile ->
-            if (profile == ANDROID_VR_PROFILE) {
-                player(listOf(format(video, height = 360)))
-            } else {
-                throw IOException("Audio no disponible")
-            }
+        var invocation = 0
+        val resolver = YouTubeResolver(playerCall = { _, _ ->
+            invocation++
+            if (invocation == 1) player(listOf(format(video, height = 360)))
+            else throw IOException("Audio no disponible")
         })
 
         val media = resolver.resolve(TestUrls.youtubeWatch)
@@ -105,12 +103,11 @@ class YouTubeResolverTest {
 
     @Test
     fun laVerificacionDelAudioSePropaga() {
-        val resolver = YouTubeResolver(playerCall = { _, profile ->
-            if (profile == ANDROID_VR_PROFILE) {
-                player(listOf(format(TestUrls.googleVideo("v/360.mp4"), height = 360)))
-            } else {
-                throw VerificationRequiredException()
-            }
+        var invocation = 0
+        val resolver = YouTubeResolver(playerCall = { _, _ ->
+            invocation++
+            if (invocation == 1) player(listOf(format(TestUrls.googleVideo("v/360.mp4"), height = 360)))
+            else throw VerificationRequiredException()
         })
 
         assertThrows(VerificationRequiredException::class.java) {
