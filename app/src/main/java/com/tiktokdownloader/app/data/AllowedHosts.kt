@@ -23,11 +23,19 @@ internal object AllowedHosts {
     private val YOUTUBE: Set<String> by lazy {
         setOf(
             YOUTUBE_SITE_HOST,
-            YOUTUBE_API_HOST,
             decodeObfuscated("bWVkaWEuc3N5b3V0dWJlLmNvbQ=="),
             decodeObfuscated("ZHUuc2YtY29udmVydGVyLmNvbQ=="),
             decodeObfuscated("Lmdvb2dsZXZpZGVvLmNvbQ==")
         )
+    }
+
+    /**
+     * Lista exclusiva del WebView que muestra la verificación al usuario. No se
+     * usa para la API ni para las descargas: sólo permite el sitio y el dominio
+     * de challenge para que la persona pueda completarlo ella misma.
+     */
+    private val YOUTUBE_WEBVIEW: Set<String> by lazy {
+        setOf(YOUTUBE_SITE_HOST, YOUTUBE_CHALLENGE_HOSTS)
     }
 
     private val FACEBOOK: Set<String> by lazy {
@@ -44,6 +52,9 @@ internal object AllowedHosts {
         Platform.YOUTUBE -> YOUTUBE
         Platform.FACEBOOK -> FACEBOOK
     }
+
+    /** Hosts que el WebView de YouTube puede cargar, incluida la verificación visible. */
+    fun forYouTubeWebView(): Set<String> = YOUTUBE_WEBVIEW
 
     internal fun hostMatches(host: String, rules: Set<String>): Boolean =
         rules.any { rule ->

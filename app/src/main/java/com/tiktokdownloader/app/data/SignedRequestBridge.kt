@@ -1,10 +1,17 @@
 package com.tiktokdownloader.app.data
 
+/** Sesión leída del WebView de confianza, sin credenciales de terceros. */
+internal data class YouTubeSession(
+    val token: String,
+    val cookies: String?,
+    val userAgent: String
+)
+
 /**
- * Puente para servicios que firman el cuerpo de la petición en JavaScript.
- * La UI aporta la implementación real; los tests inyectan una respuesta fija.
+ * Puente de sesión para YouTube. La UI aporta la implementación real; los tests
+ * inyectan una sesión fija. El token se obtiene del formulario del sitio y nunca
+ * se genera ni se adivina en la app.
  */
 internal interface SignedRequestBridge {
-    /** Devuelve el cuerpo JSON de la respuesta de conversión para [targetUrl]. */
-    suspend fun convert(targetUrl: String): String
+    suspend fun session(): YouTubeSession
 }

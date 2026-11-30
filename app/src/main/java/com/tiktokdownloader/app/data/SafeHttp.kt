@@ -70,9 +70,15 @@ internal fun openTrustedConnection(
                 }
             }.getOrNull().orEmpty()
             connection.disconnect()
-            val detail = when {
+            when {
+                errorBody.contains("cf-mitigated", ignoreCase = true) ||
+                    errorBody.contains("challenge", ignoreCase = true) ||
+                    errorBody.contains("Verificación de seguridad", ignoreCase = true) ->
+                    throw VerificationRequiredException()
                 errorBody.contains("CAPTCHA_REQUIRED", ignoreCase = true) ->
-                    " (el sitio pide completar una verificación)"
+                    throw VerificationRequiredException()
+            }
+            val detail = when {
                 errorBody.contains("LOGIN_REQUIRED", ignoreCase = true) ->
                     " (el sitio pide iniciar sesión)"
                 else -> ""

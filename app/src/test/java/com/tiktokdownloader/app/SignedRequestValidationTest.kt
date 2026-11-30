@@ -1,11 +1,19 @@
 package com.tiktokdownloader.app
 
+import com.tiktokdownloader.app.data.MOBILE_AGENT
+import com.tiktokdownloader.app.data.YOUTUBE_DOWNLOAD_PATH
+import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
+import com.tiktokdownloader.app.data.YouTubeFormatOption
+import com.tiktokdownloader.app.data.isTrustedDownloadPath
 import com.tiktokdownloader.app.data.isTrustedSigningOrigin
+import com.tiktokdownloader.app.data.isVerificationError
 import com.tiktokdownloader.app.data.sanitizeHeaderValue
 import com.tiktokdownloader.app.data.signedRequestHeaders
 import com.tiktokdownloader.app.data.trustedUrl
-import com.tiktokdownloader.app.data.validatedSignedBody
-import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
+import com.tiktokdownloader.app.data.validatedSessionToken
+import com.tiktokdownloader.app.data.youtubeRefreshRequestBody
+import com.tiktokdownloader.app.data.youtubeResolveRequestBody
+import com.tiktokdownloader.app.data.youtubeStatusRequestBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -15,66 +23,96 @@ import java.io.IOException
 
 class SignedRequestValidationTest {
 
-    private fun signedBody(target: String, complete: Boolean = true): String = buildString {
-        append('{')
-        append("\"target_url\":\"").append(target.replace("/", "\\/")).append("\",")
-        append("\"ts\":1700000000,")
-        append("\"_ts\":1700000000,")
-        append("\"_tsc\":\"abc\",")
-        if (complete) append("\"_s\":\"def\"")
-        append('}')
-    }
+    private val token = TestUrls.sessionToken
+
+    private fun format(
+        id: String = "IR8OOW9T3bAdt5Df",
+        kind: String = "video",
+        label: String = "1080p",
+        provider: String = "youtube",
+        vkey: String = "youtube:abc"
+    ) = YouTubeFormatOption(
+        id = id,
+        kind = kind,
+        label = label,
+        ext = "MP4",
+        size = "80.91 MB",
+        provider = provider,
+        vkey = vkey,
+        title = "Demo",
+        url = "",
+        dl = ""
+    )
 
     @Test
-    fun aceptaUnaFirmaCompletaDelMismoEnlace() {
-        val body = signedBody(TestUrls.youtubeWatch)
+    fun soloAceptaElTokenConLaFormaDelFormulario() {
+        assertEquals(token, validatedSessionToken("  $token  "))
 
-        assertEquals(body, validatedSignedBody(body, TestUrls.youtubeWatch))
-    }
-
-    @Test
-    fun rechazaUnaFirmaDeOtraPublicacionDelMismoHost() {
-        val other = TestUrls.youtubeWatch.replace("v=abc", "v=def")
-        val body = signedBody(other)
-
-        val error = assertThrows(IOException::class.java) {
-            validatedSignedBody(body, TestUrls.youtubeWatch)
-        }
-        assertTrue(error.message.orEmpty().contains("no corresponde"))
-    }
-
-    @Test
-    fun rechazaUnaFirmaQueNoEsDeYouTube() {
-        val body = signedBody(TestUrls.facebookWatch)
-
-        assertThrows(IOException::class.java) {
-            validatedSignedBody(body, TestUrls.facebookWatch)
+        listOf("", "abc", "${token}x", token.replace('.', ':')).forEach { invalid ->
+            val error = assertThrows(IOException::class.java) {
+                validatedSessionToken(invalid)
+            }
+            assertTrue(error.message.orEmpty().contains("sesión válida"))
         }
     }
 
     @Test
-    fun rechazaUnaFirmaIncompleta() {
-        val body = signedBody(TestUrls.youtubeWatch, complete = false)
+    fun elCuerpoDeResolveUsaSoloElEnlaceDeYouTubeYLaSesion() {
+        val body = youtubeResolveRequestBody(TestUrls.youtubeWatch, token)
 
-        val error = assertThrows(IOException::class.java) {
-            validatedSignedBody(body, TestUrls.youtubeWatch)
-        }
-        assertTrue(error.message.orEmpty().contains("incompleta"))
+        assertEquals(
+            "{\"url\":\"${TestUrls.youtubeWatch}\",\"token\":\"$token\",\"website\":\"\"," +
+                "\"lang\":\"es\",\"page\":\"$YOUTUBE_DOWNLOAD_PATH\"}",
+            body
+        )
+        assertFalse(body.contains(TestUrls.forbiddenHost))
     }
 
     @Test
-    fun rechazaUnCuerpoQueNoEsJson() {
-        assertThrows(IOException::class.java) {
-            validatedSignedBody("esto no es json", TestUrls.youtubeWatch)
+    fun elCuerpoDeRefreshMarcaLaPeticionComoFresca() {
+        val body = youtubeRefreshRequestBody(TestUrls.youtubeWatch, token)
+
+        assertTrue(body.contains("\"fresh\":true"))
+        assertTrue(body.contains("\"website\":\"\""))
+        assertTrue(body.contains("\"url\":\"${TestUrls.youtubeWatch}\""))
+    }
+
+    @Test
+    fun elCuerpoDeStatusIncluyeProveedorClaveYNombreDelFormato() {
+        val body = youtubeStatusRequestBody(format(), token)
+
+        assertEquals(
+            "{\"provider\":\"youtube\",\"id\":\"IR8OOW9T3bAdt5Df\",\"token\":\"$token\"," +
+                "\"vkey\":\"youtube:abc\",\"name\":\"Demo\",\"kind\":\"video\",\"fmt\":\"1080p\"}",
+            body
+        )
+    }
+
+    @Test
+    fun elCuerpoDeStatusRechazaFormatosQueNoPertenecenASuSesion() {
+        listOf(
+            format(provider = "otro"),
+            format(id = "../ruta"),
+            format(kind = "otro"),
+            format(label = "1080p\"}"),
+            format(vkey = "clave con espacios")
+        ).forEach { invalid ->
+            assertThrows(IllegalArgumentException::class.java) {
+                youtubeStatusRequestBody(invalid, token)
+            }
         }
     }
 
     @Test
-    fun soloAceptaElOrigenExactoDelSitioDeFirma() {
+    fun soloAceptaElOrigenYLaRutaDelFormularioDelSitio() {
         assertTrue(isTrustedSigningOrigin(trustedUrl(YOUTUBE_SITE_HOST)))
         assertTrue(isTrustedSigningOrigin(trustedUrl(YOUTUBE_SITE_HOST).uppercase()))
         assertFalse(isTrustedSigningOrigin(trustedUrl(YOUTUBE_SITE_HOST, "/")))
         assertFalse(isTrustedSigningOrigin(TestUrls.forbidden("firma")))
+
+        assertTrue(isTrustedDownloadPath(YOUTUBE_DOWNLOAD_PATH))
+        assertFalse(isTrustedDownloadPath("/otro"))
+        assertFalse(isTrustedDownloadPath("//${YOUTUBE_DOWNLOAD_PATH.trimStart('/')}"))
     }
 
     @Test
@@ -89,41 +127,36 @@ class SignedRequestValidationTest {
     }
 
     @Test
-    fun signedRequestHeadersIncluyeTokenYCookiesSoloCuandoExisten() {
-        val headers = signedRequestHeaders(" tok ", " sid=abc; k=v ")
+    fun signedRequestHeadersIncluyeCookiesSoloCuandoExisten() {
+        val headers = signedRequestHeaders(" sid=abc; k=v ", "Mozilla/5.0 Android")
 
-        assertEquals("tok", headers["x-token"])
         assertEquals("sid=abc; k=v", headers["Cookie"])
         assertEquals("application/json; charset=UTF-8", headers["Content-Type"])
+        assertEquals("application/json, text/plain, */*", headers["Accept"])
+        assertEquals("Mozilla/5.0 Android", headers["User-Agent"])
         assertEquals(trustedUrl(YOUTUBE_SITE_HOST), headers["Origin"])
-    }
-
-    @Test
-    fun signedRequestHeadersOmiteCredencialesVacias() {
-        val headers = signedRequestHeaders("", null)
-
+        assertEquals(trustedUrl(YOUTUBE_SITE_HOST, YOUTUBE_DOWNLOAD_PATH), headers["Referer"])
         assertFalse(headers.containsKey("x-token"))
-        assertFalse(headers.containsKey("Cookie"))
-        assertEquals("application/json; charset=UTF-8", headers["Content-Type"])
     }
 
     @Test
-    fun signedRequestHeadersNoPermiteInyectarCabeceras() {
-        val headers = signedRequestHeaders("a\r\nX: 1", "b\r\nX: 1")
+    fun signedRequestHeadersOmiteCredencialesVaciasYSaneaInyecciones() {
+        val empty = signedRequestHeaders("", null)
+        assertFalse(empty.containsKey("Cookie"))
+        assertEquals(MOBILE_AGENT, empty["User-Agent"])
 
-        assertFalse(headers.getValue("x-token").contains('\r'))
-        assertFalse(headers.getValue("x-token").contains('\n'))
+        val headers = signedRequestHeaders("a\r\nX: 1", "Mozilla\r\nX: 1")
         assertFalse(headers.getValue("Cookie").contains('\r'))
         assertFalse(headers.getValue("Cookie").contains('\n'))
+        assertFalse(headers.getValue("User-Agent").contains('\r'))
     }
 
     @Test
-    fun signedRequestHeadersUsaElAgenteDelDispositivoYSaneaInyecciones() {
-        val deviceAgent = "Mozilla/5.0 (Linux; Android 13) Chrome/157.0.0.0 Mobile"
-
-        assertEquals(deviceAgent, signedRequestHeaders("", null, deviceAgent)["User-Agent"])
-        assertFalse(
-            signedRequestHeaders("", null, "Mozilla\r\nX: 1")["User-Agent"]!!.contains('\r')
-        )
+    fun detectaLosErroresQuePidenVerificacion() {
+        assertTrue(isVerificationError("captcha"))
+        assertTrue(isVerificationError("CAPTCHA_REQUIRED"))
+        assertTrue(isVerificationError("cf-mitigated"))
+        assertTrue(isVerificationError("challenge_required"))
+        assertFalse(isVerificationError("busy"))
     }
 }

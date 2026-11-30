@@ -36,9 +36,19 @@ internal val SERVICE_RESOLVE_URL: String by lazy { "${SERVICE_BASE_URL}abc?url=d
 
 internal fun serviceOrigin(): String = "$HTTPS_PREFIX$SERVICE_HOST"
 
-internal val YOUTUBE_SITE_HOST: String by lazy { decodeObfuscated("ZXMuc3N5b3V0dWJlLmNvbQ==") }
-internal val YOUTUBE_API_HOST: String by lazy { decodeObfuscated("YXBpLXdoLnNzeW91dHViZS5jb20=") }
-internal val YOUTUBE_CONVERT_PATH: String by lazy { decodeObfuscated("L2FwaS9jb252ZXJ0") }
+/** Sitio que entrega la sesión y atiende las peticiones de resolución de YouTube. */
+internal val YOUTUBE_SITE_HOST: String by lazy { decodeObfuscated("eW91dHViZXZpZGVvZG93bmxvYWRlci5zaXRl") }
+internal val YOUTUBE_DOWNLOAD_PATH: String by lazy { decodeObfuscated("L2VzL2Rvd25sb2FkMi8=") }
+internal val YOUTUBE_RESOLVE_PATH: String by lazy { decodeObfuscated("L2FwaS9yZXNvbHZl") }
+internal val YOUTUBE_TRACK_PATH: String by lazy { decodeObfuscated("L2FwaS90cmFjaw==") }
+internal val YOUTUBE_STATUS_PATH: String by lazy { decodeObfuscated("L2FwaS9zdGF0dXM=") }
+
+/**
+ * Dominio de verificación permitido sólo en el WebView visible. La regla con
+ * punto inicial cubre el dominio y sus subdominios de challenge; nunca se usa
+ * en las peticiones HTTP de la API ni en las descargas.
+ */
+internal val YOUTUBE_CHALLENGE_HOSTS: String by lazy { decodeObfuscated("LmNoYWxsZW5nZXMuY2xvdWRmbGFyZS5jb20=") }
 
 internal val FACEBOOK_SITE_HOST: String by lazy { decodeObfuscated("ZmRvd25sb2FkZXIubmV0") }
 internal val FACEBOOK_SITE_PATH: String by lazy { decodeObfuscated("L2Vz") }

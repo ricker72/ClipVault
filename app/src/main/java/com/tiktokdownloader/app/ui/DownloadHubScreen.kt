@@ -89,6 +89,7 @@ import com.tiktokdownloader.app.data.DownloadMedia
 import com.tiktokdownloader.app.data.DownloadPreview
 import com.tiktokdownloader.app.data.FacebookResolver
 import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.data.VerificationRequiredException
 import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.data.buildDownloadPreview
 import com.tiktokdownloader.app.data.extractUrl
@@ -122,6 +123,7 @@ internal fun DownloadHubScreen(
     var media by remember(platform) { mutableStateOf<DownloadMedia?>(null) }
     var showPreviewDialog by remember(platform) { mutableStateOf(false) }
     var showPrivacy by remember { mutableStateOf(false) }
+    var verificationRequired by remember(platform) { mutableStateOf(false) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -170,6 +172,10 @@ internal fun DownloadHubScreen(
                 if (!result.hasVideo && !result.hasImages) {
                     Toast.makeText(context, "No se encontraron medios en ese enlace", Toast.LENGTH_LONG).show()
                 }
+            } catch (e: VerificationRequiredException) {
+                media = null
+                if (platform == Platform.YOUTUBE) verificationRequired = true
+                else Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 media = null
                 Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
@@ -529,8 +535,62 @@ internal fun DownloadHubScreen(
             PrivacyDialog(onDismiss = { showPrivacy = false })
         }
 
+        if (verificationRequired && platform == Platform.YOUTUBE) {
+            Dialog(
+                onDismissRequest = { verificationRequired = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TikTokSurface)
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            text = "Verificación del sitio",
+                            color = TikTokWhite,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Completa la verificación en la ventana. La app no la omite ni la resuelve por ti; la operación está en pausa.",
+                            color = TikTokLightGray,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        YouTubeVerificationWebView()
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { verificationRequired = false },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Cancelar", color = TikTokWhite)
+                            }
+                            Button(
+                                onClick = {
+                                    verificationRequired = false
+                                    youtubeBridge.reloadForVerification()
+                                    resolveMedia(url)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Reintentar", color = TikTokWhite)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (platform == Platform.YOUTUBE) {
-            YouTubeSigningHost(bridge = youtubeBridge, enableSigningHost = enableSigningHost)
+            YouTubeSessionHost(bridge = youtubeBridge, enableSessionHost = enableSigningHost)
         }
     }
 }

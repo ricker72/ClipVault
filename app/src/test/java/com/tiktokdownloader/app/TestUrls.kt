@@ -52,6 +52,9 @@ internal object TestUrls {
     val facebookWwwWatch: String = "$scheme$wwwFacebookHost/watch/?v=1"
     val facebookRoot: String = "$scheme$facebookHost/watch/?v=1"
     val fbWatch: String = "$scheme$fbWatchHost/abc/"
+    /** Token con la misma forma que el atributo `data-token` del formulario. */
+    val sessionToken: String = "1796014755." + "a".repeat(64)
+
     val tiktokPost: String = "$scheme$wwwTiktokHost/@user/video/123"
     val tiktokShort: String = "$scheme$vmTiktokHost/ZMabc123/"
     val tiktokLookalike: String = "$scheme$wwwTiktokHost.$forbiddenHost/video/123"

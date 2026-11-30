@@ -1,98 +1,199 @@
 package com.tiktokdownloader.app.data
 
 import java.io.IOException
-import java.net.URI
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
-private data class YouTubeFormat(
-    val url: String,
-    val extension: String,
-    val quality: Int,
-    val hostRank: Int
-)
+internal typealias YouTubeResolveCall = suspend (String, YouTubeSession, Boolean) -> String
+internal typealias YouTubeStatusCall = suspend (YouTubeFormatOption, YouTubeSession) -> String
 
-/** Resolvedor de YouTube apoyado en el puente que genera la petición firmada. */
-internal class YouTubeResolver(private val bridge: SignedRequestBridge) : PlatformResolver {
+/**
+ * Resolvedor de YouTube apoyado en el contrato real del sitio: lectura de la
+ * sesión del formulario, resolución del sitio y, sólo para formatos diferidos,
+ * consulta de estado. Todas las URL finales pasan por la lista blanca.
+ */
+internal class YouTubeResolver(
+    private val bridge: SignedRequestBridge,
+    private val resolveCall: YouTubeResolveCall = ::defaultYouTubeResolve,
+    private val statusCall: YouTubeStatusCall = ::defaultYouTubeStatus
+) : PlatformResolver {
 
     override suspend fun resolve(url: String): DownloadMedia {
         val validated = Platform.YOUTUBE.extractUrl(url)
             ?: throw IOException("Pega un enlace de YouTube válido")
-        val response = bridge.convert(validated)
-        val media = parseYouTubeResponse(response)
-        if (!media.hasVideo && !media.hasAudio) {
+        val session = bridge.session()
+        val parsed = parseResolveResponse(resolveCall(validated, session, false))
+        ensureOk(parsed.ok, parsed.error)
+
+        val videos = parsed.formats.filter { it.kind.equals("video", ignoreCase = true) }
+        val audios = parsed.formats.filter { it.kind.equals("audio", ignoreCase = true) }
+        if (videos.isEmpty() && audios.isEmpty()) {
             throw IOException("No se encontraron formatos descargables para ese vídeo")
         }
-        return media
+
+        val bestVideo = videos.maxByOrNull { it.quality() }
+        val previewVideo = videos.minByOrNull { it.quality() } ?: bestVideo
+        val bestAudio = audios.maxByOrNull { it.quality() }
+        val resolved = mutableMapOf<String, String>()
+
+        val videoUrl = bestVideo?.let { finalUrl(it, validated, session, resolved) }
+        val previewUrl = previewVideo?.let { finalUrl(it, validated, session, resolved) }
+        val audioUrl = bestAudio?.let { finalUrl(it, validated, session, resolved) }
+
+        // La miniatura del sitio está fuera de la lista blanca de descargas:
+        // se descarta en lugar de ampliar la lista por una imagen decorativa.
+        val poster = parsed.thumbnail.takeIf {
+            it.isNotBlank() && AllowedHosts.isAllowed(it, AllowedHosts.forPlatform(Platform.YOUTUBE))
+        }
+
+        return DownloadMedia(
+            videoUrl = videoUrl,
+            previewUrl = previewUrl ?: videoUrl,
+            posterUrl = poster,
+            mp3Url = audioUrl,
+            title = parsed.title.ifBlank { null },
+            duration = parsed.duration.ifBlank { null }
+        )
+    }
+
+    private suspend fun finalUrl(
+        format: YouTubeFormatOption,
+        targetUrl: String,
+        session: YouTubeSession,
+        cache: MutableMap<String, String>
+    ): String {
+        cache[format.id]?.let { return it }
+        val direct = directUrl(format)
+        val url = direct ?: waitForStatus(format, targetUrl, session, refreshed = false)
+        cache[format.id] = url
+        return url
+    }
+
+    /** Los formatos con `url` se sirven directamente usando `dl` cuando existe. */
+    private fun directUrl(format: YouTubeFormatOption): String? {
+        if (format.url.isBlank()) return null
+        val raw = format.dl.takeIf { it.isNotBlank() } ?: format.url
+        return resolveFinalUrl(raw)
+    }
+
+    private suspend fun waitForStatus(
+        initial: YouTubeFormatOption,
+        targetUrl: String,
+        session: YouTubeSession,
+        refreshed: Boolean
+    ): String {
+        var format = initial
+        val started = System.currentTimeMillis()
+        val waits = listOf(900L, 1_000L, 1_200L, 1_500L, 1_500L, 2_000L, 2_000L, 2_500L)
+        var attempt = 0
+
+        while (true) {
+            val status = parseStatusResponse(statusCall(format, session))
+            if (!status.ok) {
+                if (!refreshed && status.error.equals("expired", ignoreCase = true)) {
+                    format = refreshFormat(targetUrl, format, session)
+                    return waitForStatus(format, targetUrl, session, refreshed = true)
+                }
+                if (isVerificationError(status.error)) throw VerificationRequiredException()
+                throw IOException(friendlyError(status.error))
+            }
+
+            val finalRaw = status.downloadUrl.ifBlank { status.directUrl }
+            if (status.state.equals("done", ignoreCase = true) && finalRaw.isNotBlank()) {
+                return resolveFinalUrl(finalRaw)
+            }
+            if (System.currentTimeMillis() - started > 180_000) {
+                throw IOException("El servicio sigue preparando el archivo. Inténtalo de nuevo.")
+            }
+            delay(waits.getOrNull(attempt) ?: 3_000L)
+            attempt++
+        }
+    }
+
+    private suspend fun refreshFormat(
+        targetUrl: String,
+        current: YouTubeFormatOption,
+        session: YouTubeSession
+    ): YouTubeFormatOption {
+        val parsed = parseResolveResponse(resolveCall(targetUrl, session, true))
+        ensureOk(parsed.ok, parsed.error)
+        return parsed.formats.firstOrNull {
+            it.kind.equals(current.kind, ignoreCase = true) &&
+                it.label.equals(current.label, ignoreCase = true)
+        } ?: throw IOException("El enlace caducó. Vuelve a intentarlo.")
     }
 }
 
-/**
- * Parseo de la respuesta de conversión sin dependencias externas. Se ignora
- * cualquier formato relativo, sin HTTPS o con un host fuera de la lista blanca.
- */
-internal fun parseYouTubeResponse(json: String): DownloadMedia {
-    val formats = findJsonArray(json, "url")
-        ?.let(::splitJsonObjects)
-        .orEmpty()
-        .mapNotNull(::parseFormat)
-        .filter { AllowedHosts.hostMatches(it.hostName, AllowedHosts.forPlatform(Platform.YOUTUBE)) }
-
-    val videos = formats.filter { it.extension == "mp4" }
-    val audios = formats.filter { it.extension == "mp3" }
-
-    val bestVideo = videos.maxWithOrNull(compareBy<YouTubeFormat> { it.hostRank }.thenBy { it.quality })?.url
-    val bestRank = videos.maxOfOrNull { it.hostRank }
-    val previewVideo = videos.filter { it.hostRank == bestRank }.minByOrNull { it.quality }?.url
-    val bestAudio = audios.maxWithOrNull(compareBy<YouTubeFormat> { it.hostRank }.thenBy { it.quality })?.url
-
-    val meta = findJsonObject(json, "meta")
-    val allowed = AllowedHosts.forPlatform(Platform.YOUTUBE)
-    val poster = listOfNotNull(jsonString(json, "thumb"), jsonString(meta, "thumbnails"))
-        .firstOrNull { AllowedHosts.isAllowed(it, allowed) }
-    return DownloadMedia(
-        videoUrl = bestVideo,
-        previewUrl = previewVideo ?: bestVideo,
-        posterUrl = poster,
-        mp3Url = bestAudio,
-        title = jsonString(meta, "title"),
-        duration = jsonString(meta, "duration")
-    )
+private fun ensureOk(ok: Boolean, error: String) {
+    if (ok) return
+    if (isVerificationError(error)) throw VerificationRequiredException()
+    throw IOException(friendlyError(error))
 }
 
-private fun parseFormat(raw: String): YouTubeFormat? {
-    val url = jsonString(raw, "url") ?: return null
-    if (!url.startsWith(HTTPS_PREFIX, ignoreCase = true)) return null
-    if (url.contains("#local-converter", ignoreCase = true)) return null
-    val host = runCatching { URI(url).host }.getOrNull() ?: return null
-    val extension = (jsonString(raw, "ext") ?: jsonString(raw, "type") ?: "").lowercase()
-    if (extension !in setOf("mp4", "mp3")) return null
+private fun friendlyError(code: String): String = when (code.lowercase()) {
+    "rate" -> "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo."
+    "busy" -> "El servicio está ocupado. Inténtalo de nuevo en unos instantes."
+    "failed" -> "No pudimos encontrar ese vídeo. Revisa el enlace e inténtalo de nuevo."
+    "unsupported" -> "Este sitio aún no es compatible. Pega un enlace de YouTube."
+    "expired" -> "El enlace caducó. Vuelve a intentarlo."
+    else -> if (code.isBlank()) "No se pudo resolver el vídeo" else code
+}
 
-    val quality = jsonNumber(raw, "qualityNumber")
-        ?: jsonString(raw, "quality")?.digits()
-        ?: jsonString(raw, "subname")?.digits()
-        ?: 0
-
-    // El enlace del convertidor es válido desde cualquier IP; el enlace directo
-    // de la CDN puede estar firmado para la IP del servidor que resolvió.
-    val hostRank = when {
-        host.equals(decodeObfuscated("ZHUuc2YtY29udmVydGVyLmNvbQ=="), true) -> 3
-        host.equals(decodeObfuscated("bWVkaWEuc3N5b3V0dWJlLmNvbQ=="), true) -> 2
-        host.endsWith(decodeObfuscated("Lmdvb2dsZXZpZGVvLmNvbQ=="), true) -> 1
-        else -> 0
+/** Acepta la ruta propia del sitio o un enlace directo permitido, nunca texto arbitrario. */
+internal fun resolveFinalUrl(raw: String): String {
+    val candidate = when {
+        raw.startsWith(HTTPS_PREFIX, ignoreCase = true) -> raw
+        raw.startsWith("/") && !raw.startsWith("//") -> trustedUrl(YOUTUBE_SITE_HOST, raw)
+        else -> throw IOException("El sitio no devolvió un enlace de descarga válido")
     }
-    return YouTubeFormat(url, extension, quality, hostRank)
+    if (!AllowedHosts.isAllowed(candidate, AllowedHosts.forPlatform(Platform.YOUTUBE))) {
+        throw IOException("El enlace de descarga no pertenece a un host permitido")
+    }
+    return candidate
 }
 
-private fun String.digits(): Int? = Regex("\\d+").find(this)?.value?.toIntOrNull()
+private suspend fun defaultYouTubeResolve(
+    url: String,
+    session: YouTubeSession,
+    fresh: Boolean
+): String {
+    val body = if (fresh) youtubeRefreshRequestBody(url, session.token)
+    else youtubeResolveRequestBody(url, session.token)
+    return withContext(Dispatchers.IO) {
+        postTrusted(
+            url = trustedUrl(YOUTUBE_SITE_HOST, YOUTUBE_RESOLVE_PATH),
+            allowedHosts = AllowedHosts.forPlatform(Platform.YOUTUBE),
+            body = body.toByteArray(Charsets.UTF_8),
+            headers = signedRequestHeaders(session.cookies, session.userAgent),
+            operation = if (fresh) "renovación de YouTube" else "resolución de YouTube"
+        )
+    }
+}
 
-private val YouTubeFormat.hostName: String
-    get() = runCatching { URI(url).host }.getOrNull().orEmpty()
+private suspend fun defaultYouTubeStatus(
+    format: YouTubeFormatOption,
+    session: YouTubeSession
+): String {
+    val body = youtubeStatusRequestBody(format, session.token)
+    return withContext(Dispatchers.IO) {
+        postTrusted(
+            url = trustedUrl(YOUTUBE_SITE_HOST, YOUTUBE_STATUS_PATH),
+            allowedHosts = AllowedHosts.forPlatform(Platform.YOUTUBE),
+            body = body.toByteArray(Charsets.UTF_8),
+            headers = signedRequestHeaders(session.cookies, session.userAgent),
+            operation = "preparación de YouTube"
+        )
+    }
+}
+
+private fun YouTubeFormatOption.quality(): Int =
+    Regex("\\d+").find(label)?.value?.toIntOrNull() ?: 0
 
 /** Extrae el array JSON de una clave respetando cadenas y corchetes anidados. */
-private fun findJsonArray(json: String, key: String): String? = findBalanced(json, key, '[', ']')
+internal fun findJsonArray(json: String, key: String): String? = findBalanced(json, key, '[', ']')
 
-private fun findJsonObject(json: String, key: String): String = findBalanced(json, key, '{', '}').orEmpty()
-
-private fun findBalanced(json: String, key: String, open: Char, close: Char): String? {
+internal fun findBalanced(json: String, key: String, open: Char, close: Char): String? {
     val keyIndex = json.indexOf("\"$key\"")
     if (keyIndex < 0) return null
     val start = json.indexOf(open, keyIndex + key.length + 2)
@@ -123,7 +224,7 @@ private fun findBalanced(json: String, key: String, open: Char, close: Char): St
     return null
 }
 
-private fun splitJsonObjects(array: String): List<String> {
+internal fun splitJsonObjects(array: String): List<String> {
     val result = mutableListOf<String>()
     var depth = 0
     var inString = false
@@ -160,11 +261,6 @@ private fun splitJsonObjects(array: String): List<String> {
 internal fun jsonString(source: String, key: String): String? {
     val regex = Regex("\"${Regex.escape(key)}\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"")
     return regex.find(source)?.groupValues?.get(1)?.let(::decodeJsonString)
-}
-
-private fun jsonNumber(source: String, key: String): Int? {
-    val regex = Regex("\"${Regex.escape(key)}\"\\s*:\\s*(-?\\d+)")
-    return regex.find(source)?.groupValues?.get(1)?.toIntOrNull()
 }
 
 internal fun decodeJsonString(value: String): String = buildString {
