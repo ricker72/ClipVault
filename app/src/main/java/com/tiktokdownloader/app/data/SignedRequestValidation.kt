@@ -7,14 +7,6 @@ import java.io.IOException
  * probarlas en JVM sin depender de las clases stub de Android.
  */
 
-/** Acepta únicamente el origen del sitio que entrega la sesión. */
-internal fun isTrustedSigningOrigin(origin: String): Boolean =
-    origin.equals(trustedUrl(YOUTUBE_SITE_HOST), ignoreCase = true)
-
-/** Acepta únicamente la ruta del formulario que entrega el token. */
-internal fun isTrustedDownloadPath(path: String): Boolean =
-    path.equals(YOUTUBE_DOWNLOAD_PATH, ignoreCase = true)
-
 /** Elimina caracteres de control y limita el tamaño antes de usar un valor como cabecera. */
 internal fun sanitizeHeaderValue(value: String, maxLength: Int = 256): String =
     value.filter { it >= ' ' && it != '\u007F' }.trim().take(maxLength)

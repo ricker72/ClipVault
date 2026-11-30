@@ -4,8 +4,6 @@ import com.tiktokdownloader.app.data.MOBILE_AGENT
 import com.tiktokdownloader.app.data.YOUTUBE_DOWNLOAD_PATH
 import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
 import com.tiktokdownloader.app.data.YouTubeFormatOption
-import com.tiktokdownloader.app.data.isTrustedDownloadPath
-import com.tiktokdownloader.app.data.isTrustedSigningOrigin
 import com.tiktokdownloader.app.data.isVerificationError
 import com.tiktokdownloader.app.data.sanitizeHeaderValue
 import com.tiktokdownloader.app.data.signedRequestHeaders
@@ -101,18 +99,6 @@ class SignedRequestValidationTest {
                 youtubeStatusRequestBody(invalid, token)
             }
         }
-    }
-
-    @Test
-    fun soloAceptaElOrigenYLaRutaDelFormularioDelSitio() {
-        assertTrue(isTrustedSigningOrigin(trustedUrl(YOUTUBE_SITE_HOST)))
-        assertTrue(isTrustedSigningOrigin(trustedUrl(YOUTUBE_SITE_HOST).uppercase()))
-        assertFalse(isTrustedSigningOrigin(trustedUrl(YOUTUBE_SITE_HOST, "/")))
-        assertFalse(isTrustedSigningOrigin(TestUrls.forbidden("firma")))
-
-        assertTrue(isTrustedDownloadPath(YOUTUBE_DOWNLOAD_PATH))
-        assertFalse(isTrustedDownloadPath("/otro"))
-        assertFalse(isTrustedDownloadPath("//${YOUTUBE_DOWNLOAD_PATH.trimStart('/')}"))
     }
 
     @Test

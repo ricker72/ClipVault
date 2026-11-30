@@ -18,12 +18,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.HttpSignedRequestBridge
 import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.data.SignedRequestBridge
 import com.tiktokdownloader.app.ui.DownloadHubScreen
 import com.tiktokdownloader.app.ui.DownloadScreen
 import com.tiktokdownloader.app.ui.IntroScreen
 import com.tiktokdownloader.app.ui.PlatformSelectorScreen
-import com.tiktokdownloader.app.ui.WebViewSignedRequestBridge
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokDownloaderTheme
 import kotlinx.parcelize.Parcelize
@@ -72,12 +73,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 internal fun AppNavigation(
     initialScreen: Screen = Screen.Intro,
-    testBridge: WebViewSignedRequestBridge? = null,
-    enableSigningHost: Boolean = true,
+    testBridge: SignedRequestBridge? = null,
     requestNotifications: () -> Unit = {}
 ) {
     var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
-    val defaultBridge = remember { WebViewSignedRequestBridge() }
+    val defaultBridge = remember { HttpSignedRequestBridge() }
     val youtubeBridge = testBridge ?: defaultBridge
 
     when (val current = screen) {
@@ -90,8 +90,7 @@ internal fun AppNavigation(
             onDownloadStarted = { platform, ids, label, preview ->
                 screen = Screen.Download(platform, ids, label, preview)
             },
-            onRequestNotifications = requestNotifications,
-            enableSigningHost = enableSigningHost
+            onRequestNotifications = requestNotifications
         )
         is Screen.Download -> DownloadScreen(
             platform = current.platform,

@@ -43,15 +43,6 @@ internal val YOUTUBE_RESOLVE_PATH: String by lazy { decodeObfuscated("L2FwaS9yZX
 internal val YOUTUBE_TRACK_PATH: String by lazy { decodeObfuscated("L2FwaS90cmFjaw==") }
 internal val YOUTUBE_STATUS_PATH: String by lazy { decodeObfuscated("L2FwaS9zdGF0dXM=") }
 
-/**
- * Host exacto del servicio de verificación. El sufijo con punto inicial cubre
- * además los subdominios de challenge; ninguno se usa en la API ni descargas.
- */
-internal val YOUTUBE_CHALLENGE_APEX_HOST: String by lazy {
-    decodeObfuscated("Y2hhbGxlbmdlcy5jbG91ZGZsYXJlLmNvbQ==")
-}
-internal val YOUTUBE_CHALLENGE_HOSTS: String by lazy { decodeObfuscated("LmNoYWxsZW5nZXMuY2xvdWRmbGFyZS5jb20=") }
-
 internal val FACEBOOK_SITE_HOST: String by lazy { decodeObfuscated("ZmRvd25sb2FkZXIubmV0") }
 internal val FACEBOOK_SITE_PATH: String by lazy { decodeObfuscated("L2Vz") }
 internal val FACEBOOK_VERIFY_PATH: String by lazy { decodeObfuscated("L2FwaS91c2VydmVyaWZ5") }

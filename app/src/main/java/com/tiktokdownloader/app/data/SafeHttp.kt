@@ -69,9 +69,11 @@ internal fun openTrustedConnection(
                     String(stream.readBytes().take(2_000).toByteArray(), Charsets.UTF_8)
                 }
             }.getOrNull().orEmpty()
+            val mitigation = connection.getHeaderField("Cf-Mitigated").orEmpty()
             connection.disconnect()
             when {
-                errorBody.contains("cf-mitigated", ignoreCase = true) ||
+                mitigation.isNotBlank() ||
+                    errorBody.contains("cf-mitigated", ignoreCase = true) ||
                     errorBody.contains("challenge", ignoreCase = true) ||
                     errorBody.contains("Verificación de seguridad", ignoreCase = true) ->
                     throw VerificationRequiredException()

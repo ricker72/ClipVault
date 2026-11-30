@@ -89,6 +89,7 @@ import com.tiktokdownloader.app.data.DownloadMedia
 import com.tiktokdownloader.app.data.DownloadPreview
 import com.tiktokdownloader.app.data.FacebookResolver
 import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.data.SignedRequestBridge
 import com.tiktokdownloader.app.data.VerificationRequiredException
 import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.data.buildDownloadPreview
@@ -112,18 +113,16 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun DownloadHubScreen(
     platform: Platform,
-    youtubeBridge: WebViewSignedRequestBridge,
+    youtubeBridge: SignedRequestBridge,
     onBack: () -> Unit,
     onDownloadStarted: (Platform, List<Long>, String, DownloadPreview) -> Unit,
-    onRequestNotifications: () -> Unit = {},
-    enableSigningHost: Boolean = true
+    onRequestNotifications: () -> Unit = {}
 ) {
     var url by remember(platform) { mutableStateOf("") }
     var isResolving by remember(platform) { mutableStateOf(false) }
     var media by remember(platform) { mutableStateOf<DownloadMedia?>(null) }
     var showPreviewDialog by remember(platform) { mutableStateOf(false) }
     var showPrivacy by remember { mutableStateOf(false) }
-    var verificationRequired by remember(platform) { mutableStateOf(false) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -138,11 +137,11 @@ internal fun DownloadHubScreen(
         Platform.YOUTUBE -> "Videos · MP4 · MP3"
         Platform.FACEBOOK -> "Videos · HD · MP4"
     }
-    val webViewUserAgent = remember { WebSettings.getDefaultUserAgent(context) }
-    val resolver = remember(platform, youtubeBridge, webViewUserAgent) {
+    val deviceUserAgent = remember { WebSettings.getDefaultUserAgent(context) }
+    val resolver = remember(platform, youtubeBridge, deviceUserAgent) {
         platform.resolver(
             youtube = YouTubeResolver(youtubeBridge),
-            facebook = FacebookResolver(platformUserAgent(Platform.FACEBOOK, webViewUserAgent))
+            facebook = FacebookResolver(platformUserAgent(Platform.FACEBOOK, deviceUserAgent))
         )
     }
     val allowedHosts = remember(platform) { AllowedHosts.forPlatform(platform) }
@@ -174,8 +173,11 @@ internal fun DownloadHubScreen(
                 }
             } catch (e: VerificationRequiredException) {
                 media = null
-                if (platform == Platform.YOUTUBE) verificationRequired = true
-                else Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    context,
+                    e.message ?: "El servicio pide una verificación",
+                    Toast.LENGTH_LONG
+                ).show()
             } catch (e: Exception) {
                 media = null
                 Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
@@ -533,64 +535,6 @@ internal fun DownloadHubScreen(
 
         if (showPrivacy) {
             PrivacyDialog(onDismiss = { showPrivacy = false })
-        }
-
-        if (verificationRequired && platform == Platform.YOUTUBE) {
-            Dialog(
-                onDismissRequest = { verificationRequired = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = TikTokSurface)
-                ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text(
-                            text = "Verificación del sitio",
-                            color = TikTokWhite,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Completa la verificación en la ventana. La app no la omite ni la resuelve por ti; la operación está en pausa.",
-                            color = TikTokLightGray,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(top = 6.dp)
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        YouTubeVerificationWebView()
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { verificationRequired = false },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Cancelar", color = TikTokWhite)
-                            }
-                            Button(
-                                onClick = {
-                                    verificationRequired = false
-                                    youtubeBridge.reloadForVerification()
-                                    resolveMedia(url)
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Reintentar", color = TikTokWhite)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (platform == Platform.YOUTUBE) {
-            YouTubeSessionHost(bridge = youtubeBridge, enableSessionHost = enableSigningHost)
         }
     }
 }
