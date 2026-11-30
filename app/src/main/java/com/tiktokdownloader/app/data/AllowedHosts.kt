@@ -31,11 +31,11 @@ internal object AllowedHosts {
 
     /**
      * Lista exclusiva del WebView que muestra la verificación al usuario. No se
-     * usa para la API ni para las descargas: sólo permite el sitio y el dominio
-     * de challenge para que la persona pueda completarlo ella misma.
+     * usa para la API ni para las descargas: permite el sitio, el host exacto del
+     * challenge y sus subdominios para que la persona pueda completarlo ella misma.
      */
     private val YOUTUBE_WEBVIEW: Set<String> by lazy {
-        setOf(YOUTUBE_SITE_HOST, YOUTUBE_CHALLENGE_HOSTS)
+        setOf(YOUTUBE_SITE_HOST, YOUTUBE_CHALLENGE_APEX_HOST, YOUTUBE_CHALLENGE_HOSTS)
     }
 
     private val FACEBOOK: Set<String> by lazy {

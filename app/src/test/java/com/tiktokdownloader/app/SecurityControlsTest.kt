@@ -5,6 +5,10 @@ import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.HTTP_PREFIX
 import com.tiktokdownloader.app.data.HTTPS_PREFIX
 import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.data.YOUTUBE_CHALLENGE_APEX_HOST
+import com.tiktokdownloader.app.data.YOUTUBE_DOWNLOAD_PATH
+import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
+import com.tiktokdownloader.app.data.decodeObfuscated
 import com.tiktokdownloader.app.data.mediaFileName
 import com.tiktokdownloader.app.data.openTrustedConnection
 import com.tiktokdownloader.app.data.postTrusted
@@ -43,6 +47,28 @@ class SecurityControlsTest {
                 rules
             )
         )
+    }
+
+    @Test
+    fun elWebViewDeYouTubeAdmiteElChallengeSinAbrirLaApi() {
+        val webViewRules = AllowedHosts.forYouTubeWebView()
+        val apiRules = AllowedHosts.forPlatform(Platform.YOUTUBE)
+        val apex = "$HTTPS_PREFIX$YOUTUBE_CHALLENGE_APEX_HOST/recurso"
+        val subdomain = "${HTTPS_PREFIX}hagen.$YOUTUBE_CHALLENGE_APEX_HOST/recurso"
+        val otroDominio = "$HTTPS_PREFIX${decodeObfuscated("b3Ryby5jbG91ZGZsYXJlLmNvbQ==")}/x"
+
+        assertTrue(
+            AllowedHosts.isAllowed(
+                "$HTTPS_PREFIX$YOUTUBE_SITE_HOST$YOUTUBE_DOWNLOAD_PATH",
+                webViewRules
+            )
+        )
+        assertTrue(AllowedHosts.isAllowed(apex, webViewRules))
+        assertTrue(AllowedHosts.isAllowed(subdomain, webViewRules))
+        assertFalse(AllowedHosts.isAllowed(otroDominio, webViewRules))
+
+        assertFalse(AllowedHosts.isAllowed(apex, apiRules))
+        assertFalse(AllowedHosts.isAllowed(subdomain, apiRules))
     }
 
     @Test
