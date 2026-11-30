@@ -180,8 +180,8 @@ El nombre del artefacto se fija en Gradle como `ssdownloader.apk`; no se genera 
 
 ## 👤 Creador
 
-> **Creado y mantenido por** <font color="#FE2C55">reymundo</font><br>
-> **Copyright:** <font color="#25F4EE">© 2026 samatha</font><br>
+> **Creado y mantenido por** <font color="#FE2C55">Reymundo @Ricker</font><br>
+> **GitHub:** [github.com/ricker72](https://github.com/ricker72)<br>
 > **Licencia:** [MIT](LICENSE)
 
 ## 📄 Licencia
