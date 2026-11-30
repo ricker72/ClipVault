@@ -110,7 +110,9 @@ internal fun DownloadHubScreen(
     platform: Platform,
     youtubeBridge: WebViewSignedRequestBridge,
     onBack: () -> Unit,
-    onDownloadStarted: (Platform, List<Long>, String, DownloadPreview) -> Unit
+    onDownloadStarted: (Platform, List<Long>, String, DownloadPreview) -> Unit,
+    onRequestNotifications: () -> Unit = {},
+    enableSigningHost: Boolean = true
 ) {
     var url by remember(platform) { mutableStateOf("") }
     var isResolving by remember(platform) { mutableStateOf(false) }
@@ -135,6 +137,14 @@ internal fun DownloadHubScreen(
         platform.resolver(YouTubeResolver(youtubeBridge))
     }
     val allowedHosts = remember(platform) { AllowedHosts.forPlatform(platform) }
+    val notificationRequested = remember(platform) { mutableStateOf(false) }
+
+    fun ensureNotifications() {
+        if (!notificationRequested.value) {
+            notificationRequested.value = true
+            onRequestNotifications()
+        }
+    }
 
     BackHandler(onBack = onBack)
 
@@ -173,6 +183,7 @@ internal fun DownloadHubScreen(
     fun enqueueVideo() {
         val current = media ?: return
         val videoUrl = current.videoUrl ?: return
+        ensureNotifications()
         val fileName = mediaFileName(platform, DownloadFormat.VIDEO, "mp4", System.currentTimeMillis())
         DownloadLauncher.enqueue(
             context, videoUrl, fileName, "Video HD de ${platform.displayName}", allowedHosts
@@ -190,6 +201,7 @@ internal fun DownloadHubScreen(
         val current = media ?: return
         val urls = current.imageUrls.ifEmpty { listOfNotNull(current.posterUrl) }
         if (urls.isEmpty()) return
+        ensureNotifications()
         val timestamp = System.currentTimeMillis()
         val ids = mutableListOf<Long>()
         urls.forEachIndexed { index, imageUrl ->
@@ -214,6 +226,7 @@ internal fun DownloadHubScreen(
     fun enqueueAudio() {
         val current = media ?: return
         val mp3Url = current.mp3Url ?: return
+        ensureNotifications()
         DownloadLauncher.enqueue(
             context,
             mp3Url,
@@ -510,7 +523,7 @@ internal fun DownloadHubScreen(
         }
 
         if (platform == Platform.YOUTUBE) {
-            YouTubeSigningHost(bridge = youtubeBridge)
+            YouTubeSigningHost(bridge = youtubeBridge, enableSigningHost = enableSigningHost)
         }
     }
 }

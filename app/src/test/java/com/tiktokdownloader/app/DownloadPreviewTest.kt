@@ -9,12 +9,17 @@ import org.junit.Test
 
 class DownloadPreviewTest {
 
+    private val mainVideo = TestUrls.tiktok("123?st=main&e=1")
+    private val previewVideo = TestUrls.tiktok("v/123?st=prev&e=1")
+    private val poster = TestUrls.tiktok("p/poster.jpg")
+    private val mp3 = TestUrls.tiktok("m/123?st=mp3&e=1")
+
     private val media = DownloadMedia(
-        videoUrl = "https://tikcdn.io/ssstik/123?st=main&e=1",
-        previewUrl = "https://tikcdn.io/ssstik/v/123?st=prev&e=1",
-        posterUrl = "https://tikcdn.io/ssstik/p/poster.jpg",
-        mp3Url = "https://tikcdn.io/ssstik/m/123?st=mp3&e=1",
-        imageUrls = listOf("https://tikcdn.io/ssstik/p/1.jpg"),
+        videoUrl = mainVideo,
+        previewUrl = previewVideo,
+        posterUrl = poster,
+        mp3Url = mp3,
+        imageUrls = listOf(TestUrls.tiktok("p/1.jpg")),
         title = "Título",
         author = "Autor"
     )
@@ -24,8 +29,8 @@ class DownloadPreviewTest {
         val preview = buildDownloadPreview(media, DownloadFormat.VIDEO)
 
         assertEquals(DownloadFormat.VIDEO, preview.format)
-        assertEquals("https://tikcdn.io/ssstik/v/123?st=prev&e=1", preview.videoUrl)
-        assertEquals("https://tikcdn.io/ssstik/p/poster.jpg", preview.imageUrl)
+        assertEquals(previewVideo, preview.videoUrl)
+        assertEquals(poster, preview.imageUrl)
         assertEquals("Autor", preview.author)
     }
 
@@ -35,19 +40,16 @@ class DownloadPreviewTest {
 
         val preview = buildDownloadPreview(sinPreview, DownloadFormat.VIDEO)
 
-        assertEquals("https://tikcdn.io/ssstik/123?st=main&e=1", preview.videoUrl)
+        assertEquals(mainVideo, preview.videoUrl)
     }
 
     @Test
     fun imagenUsaLaImagenSolicitada() {
-        val preview = buildDownloadPreview(
-            media,
-            DownloadFormat.IMAGE,
-            "https://tikcdn.io/ssstik/p/2.jpg"
-        )
+        val image = TestUrls.tiktok("p/2.jpg")
+        val preview = buildDownloadPreview(media, DownloadFormat.IMAGE, image)
 
         assertEquals(DownloadFormat.IMAGE, preview.format)
-        assertEquals("https://tikcdn.io/ssstik/p/2.jpg", preview.imageUrl)
+        assertEquals(image, preview.imageUrl)
         assertNull(preview.videoUrl)
     }
 
@@ -56,7 +58,7 @@ class DownloadPreviewTest {
         val preview = buildDownloadPreview(media, DownloadFormat.AUDIO)
 
         assertEquals(DownloadFormat.AUDIO, preview.format)
-        assertEquals("https://tikcdn.io/ssstik/v/123?st=prev&e=1", preview.videoUrl)
-        assertEquals("https://tikcdn.io/ssstik/p/poster.jpg", preview.imageUrl)
+        assertEquals(previewVideo, preview.videoUrl)
+        assertEquals(poster, preview.imageUrl)
     }
 }

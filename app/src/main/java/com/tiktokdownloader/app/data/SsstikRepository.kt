@@ -3,22 +3,23 @@ package com.tiktokdownloader.app.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.net.URLEncoder
 import java.util.regex.Pattern
 
 private const val USER_AGENT = MOBILE_AGENT
 
 private val TIKCDN_HOST: String by lazy { decodeObfuscated("dGlrY2RuLmlv") }
+private val SERVICE_PATH_PREFIX: String by lazy { decodeObfuscated("L3Nzc3Rpay8=") }
 
 private val TOKEN_PATTERN = Pattern.compile("s_tt\\s*=\\s*'([^']+)'")
 private val VIDEO_URL_PATTERN = Pattern.compile(
-    Regex.escape(HTTPS_PREFIX) + Regex.escape(TIKCDN_HOST) + "/ssstik/\\d+\\?st=[^\"'&<>\\s]+&e=\\d+"
+    Regex.escape(HTTPS_PREFIX) + Regex.escape(TIKCDN_HOST) + Regex.escape(SERVICE_PATH_PREFIX) +
+        "\\d+\\?st=[^\"'&<>\\s]+&e=\\d+"
 )
 private val VARIANT_URL_PATTERN = Pattern.compile(
-    Regex.escape(HTTPS_PREFIX) + Regex.escape(TIKCDN_HOST) + "/ssstik/(p|v|m|a|s)/[^\"'<>\\s]+",
+    Regex.escape(HTTPS_PREFIX) + Regex.escape(TIKCDN_HOST) + Regex.escape(SERVICE_PATH_PREFIX) +
+        "(p|v|m|a|s)/[^\"'<>\\s]+",
     Pattern.CASE_INSENSITIVE
 )
 private val SCRIPT_PATTERN = Pattern.compile("<script[^>]*>(.*?)</script>", Pattern.DOTALL or Pattern.CASE_INSENSITIVE)
@@ -182,43 +183,37 @@ internal fun parseDownloadMedia(html: String): DownloadMedia {
 object SsstikRepository : PlatformResolver {
 
     override suspend fun resolve(videoUrl: String): DownloadMedia = withContext(Dispatchers.IO) {
+        val validated = extractTikTokUrl(videoUrl)
+            ?: throw SsstikException("Pega un enlace de TikTok válido")
         val (token, cookie) = fetchToken()
 
         val body = buildString {
-            append("id=").append(URLEncoder.encode(videoUrl, "UTF-8"))
+            append("id=").append(URLEncoder.encode(validated, "UTF-8"))
             append("&locale=en")
             append("&tt=").append(URLEncoder.encode(token, "UTF-8"))
         }.toByteArray(Charsets.UTF_8)
 
-        val connection = URL(SERVICE_RESOLVE_URL).openConnection() as HttpURLConnection
-        val responseHtml = try {
-            connection.apply {
-                requestMethod = "POST"
-                doOutput = true
-                connectTimeout = 15_000
-                readTimeout = 20_000
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                setRequestProperty("Accept", "text/html,application/xhtml+xml")
-                setRequestProperty("HX-Request", "true")
-                setRequestProperty("HX-Current-URL", SERVICE_BASE_URL)
-                setRequestProperty("Origin", serviceOrigin())
-                setRequestProperty("Referer", SERVICE_BASE_URL)
-                if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
-                setFixedLengthStreamingMode(body.size)
-            }
-            connection.outputStream.use { it.write(body) }
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw SsstikException("El servicio respondió ${connection.responseCode}")
-            }
-            readTextLimited(connection)
-        } finally {
-            connection.disconnect()
-        }
+        val headers = mutableMapOf(
+            "User-Agent" to USER_AGENT,
+            "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8",
+            "Accept" to "text/html,application/xhtml+xml",
+            "HX-Request" to "true",
+            "HX-Current-URL" to SERVICE_BASE_URL,
+            "Origin" to serviceOrigin(),
+            "Referer" to SERVICE_BASE_URL
+        )
+        if (cookie.isNotBlank()) headers["Cookie"] = cookie
+
+        val responseHtml = postTrusted(
+            url = SERVICE_RESOLVE_URL,
+            allowedHosts = setOf(SERVICE_HOST),
+            body = body,
+            headers = headers
+        )
 
         val media = parseDownloadMedia(responseHtml)
         val enriched = if (!media.hasVideo || media.hasImages) {
-            val hdImages = fetchHdImages(videoUrl)
+            val hdImages = fetchHdImages(validated)
             if (hdImages.isNotEmpty()) {
                 media.copy(
                     imageUrls = hdImages,
@@ -260,17 +255,12 @@ object SsstikRepository : PlatformResolver {
     }
 
     private fun fetchToken(): Pair<String, String> {
-        val connection = URL(SERVICE_BASE_URL).openConnection() as HttpURLConnection
+        val connection = openTrustedConnection(
+            initialUrl = SERVICE_BASE_URL,
+            allowHost = { host -> AllowedHosts.hostMatches(host, setOf(SERVICE_HOST)) },
+            configure = { setRequestProperty("User-Agent", USER_AGENT) }
+        )
         val result = try {
-            connection.apply {
-                requestMethod = "GET"
-                connectTimeout = 15_000
-                readTimeout = 20_000
-                setRequestProperty("User-Agent", USER_AGENT)
-            }
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw SsstikException("No se pudo conectar con el servicio (${connection.responseCode})")
-            }
             val cookie = connection.headerFields["Set-Cookie"]
                 ?.map { it.substringBefore(";") }
                 ?.joinToString("; ")

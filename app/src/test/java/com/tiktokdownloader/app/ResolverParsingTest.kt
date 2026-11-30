@@ -12,29 +12,32 @@ class ResolverParsingTest {
 
     @Test
     fun youtubeDescartaFormatosRelativosYEligeLaMejorCalidad() {
+        val hd = TestUrls.youtube("v/1080.mp4")
+        val sd = TestUrls.youtube("v/720.mp4")
+        val audio = TestUrls.youtube("a/128.mp3")
         val json = """
             {
               "meta": {"title": "Demo", "duration": "3:20"},
-              "thumb": "https://media.ssyoutube.com/poster.jpg",
+              "thumb": "${TestUrls.youtubePoster}",
               "url": [
-                {"url": "https://du.sf-converter.com/v/720.mp4", "ext": "mp4", "qualityNumber": 720},
-                {"url": "https://du.sf-converter.com/v/1080.mp4", "ext": "mp4", "qualityNumber": 1080},
-                {"url": "https://du.sf-converter.com/a/128.mp3", "ext": "mp3", "qualityNumber": 128},
+                {"url": "$sd", "ext": "mp4", "qualityNumber": 720},
+                {"url": "$hd", "ext": "mp4", "qualityNumber": 1080},
+                {"url": "$audio", "ext": "mp3", "qualityNumber": 128},
                 {"url": "/video/relativo.mp4", "ext": "mp4"},
-                {"url": "https://evil.test/video.mp4", "ext": "mp4"},
-                {"url": "https://du.sf-converter.com/x#local-converter", "ext": "mp4"}
+                {"url": "${TestUrls.forbidden("video.mp4")}", "ext": "mp4"},
+                {"url": "${TestUrls.youtube("x")}#local-converter", "ext": "mp4"}
               ]
             }
         """.trimIndent()
 
         val media = parseYouTubeResponse(json)
 
-        assertEquals("https://du.sf-converter.com/v/1080.mp4", media.videoUrl)
-        assertEquals("https://du.sf-converter.com/v/720.mp4", media.previewUrl)
-        assertEquals("https://du.sf-converter.com/a/128.mp3", media.mp3Url)
-        assertEquals("https://media.ssyoutube.com/poster.jpg", media.posterUrl)
+        assertEquals(hd, media.videoUrl)
+        assertEquals(sd, media.previewUrl)
+        assertEquals(audio, media.mp3Url)
+        assertEquals(TestUrls.youtubePoster, media.posterUrl)
         assertEquals("Demo", media.title)
-        assertFalse(media.videoUrl.orEmpty().contains("evil.test"))
+        assertFalse(media.videoUrl.orEmpty().contains(TestUrls.forbiddenHost))
     }
 
     @Test
@@ -48,19 +51,21 @@ class ResolverParsingTest {
 
     @Test
     fun facebookLeeEnlacesConCualquierOrdenDeAtributos() {
+        val low = TestUrls.snap("download?token=low")
+        val high = TestUrls.snap("download?token=high")
         val html = """
             <div class="content"><h3>Mi <b>video</b></h3><p>2:15</p></div>
-            <a href="https://dl.snapcdn.app/download?token=low" title="Download 360p">SD</a>
-            <a title="Download 720p" href="https://dl.snapcdn.app/download?token=high">HD</a>
-            <a href="https://evil.test/video.mp4" title="Download 1080p">X</a>
-            <img src="https://scontent.fbcdn.net/v/t1.jpg">
+            <a href="$low" title="Download 360p">SD</a>
+            <a title="Download 720p" href="$high">HD</a>
+            <a href="${TestUrls.forbidden("video.mp4")}" title="Download 1080p">X</a>
+            <img src="${TestUrls.fbImage("v/t1.jpg")}">
         """.trimIndent()
 
         val media = parseFacebookHtml(html)
 
-        assertEquals("https://dl.snapcdn.app/download?token=high", media.videoUrl)
-        assertEquals("https://dl.snapcdn.app/download?token=low", media.previewUrl)
-        assertEquals("https://scontent.fbcdn.net/v/t1.jpg", media.posterUrl)
+        assertEquals(high, media.videoUrl)
+        assertEquals(low, media.previewUrl)
+        assertEquals(TestUrls.fbImage("v/t1.jpg"), media.posterUrl)
         assertEquals("Mi video", media.title)
         assertEquals("2:15", media.duration)
     }

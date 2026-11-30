@@ -52,16 +52,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
         enableEdgeToEdge()
         setContent {
             TikTokDownloaderTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = TikTokBlack) {
-                    AppNavigation()
+                    AppNavigation(requestNotifications = ::requestNotificationsIfNeeded)
                 }
             }
+        }
+    }
+
+    private fun requestNotificationsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 }
@@ -69,7 +72,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 internal fun AppNavigation(
     initialScreen: Screen = Screen.Intro,
-    testBridge: WebViewSignedRequestBridge? = null
+    testBridge: WebViewSignedRequestBridge? = null,
+    enableSigningHost: Boolean = true,
+    requestNotifications: () -> Unit = {}
 ) {
     var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
     val defaultBridge = remember { WebViewSignedRequestBridge() }
@@ -84,7 +89,9 @@ internal fun AppNavigation(
             onBack = { screen = Screen.Selector },
             onDownloadStarted = { platform, ids, label, preview ->
                 screen = Screen.Download(platform, ids, label, preview)
-            }
+            },
+            onRequestNotifications = requestNotifications,
+            enableSigningHost = enableSigningHost
         )
         is Screen.Download -> DownloadScreen(
             platform = current.platform,

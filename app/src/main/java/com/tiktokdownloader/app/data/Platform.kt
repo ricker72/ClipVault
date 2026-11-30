@@ -49,8 +49,11 @@ internal fun extractSingleUrl(text: String): String? {
         ?.trimEnd(',', '.', ';', '!', '?', ')', ']', '}', '"', '\'')
         ?: return null
     if (!candidate.startsWith(HTTPS_PREFIX, ignoreCase = true)) return null
-    val host = runCatching { URI(candidate).host }.getOrNull() ?: return null
-    return if (host.isBlank()) null else candidate
+    val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
+    val host = uri.host.orEmpty()
+    // Un enlace con credenciales embebidas las enviaría al servicio de conversión.
+    if (host.isBlank() || uri.userInfo != null) return null
+    return candidate
 }
 
 /** Valida el dominio de entrada según la plataforma activa. */

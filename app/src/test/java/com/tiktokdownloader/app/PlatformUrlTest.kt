@@ -1,5 +1,7 @@
 package com.tiktokdownloader.app
 
+import com.tiktokdownloader.app.data.HTTP_PREFIX
+import com.tiktokdownloader.app.data.HTTPS_PREFIX
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.extractSingleUrl
 import com.tiktokdownloader.app.data.extractTikTokUrl
@@ -13,42 +15,53 @@ class PlatformUrlTest {
     @Test
     fun youtubeAceptaSusDominiosYRechazaLosDemas() {
         assertEquals(
-            "https://www.youtube.com/watch?v=abc",
-            Platform.YOUTUBE.extractUrl("Mira https://www.youtube.com/watch?v=abc")
+            TestUrls.youtubeWatch,
+            Platform.YOUTUBE.extractUrl("Mira ${TestUrls.youtubeWatch}")
         )
         assertEquals(
-            "https://youtu.be/abc",
-            Platform.YOUTUBE.extractUrl("https://youtu.be/abc")
+            TestUrls.youtubeShort,
+            Platform.YOUTUBE.extractUrl(TestUrls.youtubeShort)
         )
-        assertNull(Platform.YOUTUBE.extractUrl("https://www.facebook.com/watch/?v=1"))
+        assertNull(Platform.YOUTUBE.extractUrl(TestUrls.facebookWwwWatch))
     }
 
     @Test
     fun facebookAceptaSusDominiosYRechazaLosDemas() {
         assertEquals(
-            "https://fb.watch/abc/",
-            Platform.FACEBOOK.extractUrl("https://fb.watch/abc/")
+            TestUrls.fbWatch,
+            Platform.FACEBOOK.extractUrl(TestUrls.fbWatch)
         )
         assertEquals(
-            "https://m.facebook.com/watch/?v=1",
-            Platform.FACEBOOK.extractUrl("https://m.facebook.com/watch/?v=1")
+            TestUrls.facebookWatch,
+            Platform.FACEBOOK.extractUrl(TestUrls.facebookWatch)
         )
-        assertNull(Platform.FACEBOOK.extractUrl("https://youtu.be/abc"))
+        assertNull(Platform.FACEBOOK.extractUrl(TestUrls.youtubeShort))
     }
 
     @Test
     fun nuncaAceptaEnlacesHttp() {
-        assertNull(extractSingleUrl("http://www.youtube.com/watch?v=abc"))
-        assertNull(Platform.YOUTUBE.extractUrl("http://www.youtube.com/watch?v=abc"))
-        assertNull(Platform.FACEBOOK.extractUrl("http://facebook.com/watch/?v=1"))
+        val youtubeHttp = TestUrls.youtubeWatch.replace(HTTPS_PREFIX, HTTP_PREFIX)
+        val facebookHttp = TestUrls.facebookRoot.replace(HTTPS_PREFIX, HTTP_PREFIX)
+
+        assertNull(extractSingleUrl(youtubeHttp))
+        assertNull(Platform.YOUTUBE.extractUrl(youtubeHttp))
+        assertNull(Platform.FACEBOOK.extractUrl(facebookHttp))
+    }
+
+    @Test
+    fun nuncaAceptaCredencialesEmbebidasEnLaUrl() {
+        val withCredentials = TestUrls.youtubeWatch.replace(HTTPS_PREFIX, HTTPS_PREFIX + "user:pass@")
+
+        assertNull(extractSingleUrl(withCredentials))
+        assertNull(Platform.YOUTUBE.extractUrl(withCredentials))
     }
 
     @Test
     fun tiktokMantieneSuExtraccion() {
         assertEquals(
-            "https://www.tiktok.com/@user/video/123",
-            extractTikTokUrl("ver https://www.tiktok.com/@user/video/123")
+            TestUrls.tiktokPost,
+            extractTikTokUrl("ver ${TestUrls.tiktokPost}")
         )
-        assertNull(extractTikTokUrl("https://www.youtube.com/watch?v=abc"))
+        assertNull(extractTikTokUrl(TestUrls.youtubeWatch))
     }
 }

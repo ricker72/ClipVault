@@ -48,6 +48,16 @@ class DownloadStatusTest {
     }
 
     @Test
+    fun unaDescargaPausadaNoMantieneElEstadoPendiente() {
+        val snapshots = listOf(
+            done(),
+            DownloadSnapshot(status = DownloadManager.STATUS_PAUSED, progress = 40)
+        )
+
+        assertEquals(DownloadOutcome.PAUSED, aggregateOutcome(snapshots))
+    }
+
+    @Test
     fun unaFilaAusenteSeConsideraNoEncontrada() {
         val snapshots = listOf(
             done(),

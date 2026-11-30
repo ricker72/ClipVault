@@ -28,7 +28,7 @@ class SsstikRedirectTest {
                 }
                 else -> {
                     val forbidden = server.url("/forbidden").newBuilder()
-                        .host("127.0.0.1")
+                        .host(TestUrls.linkLocalIp)
                         .build()
                     MockResponse()
                         .setResponseCode(302)
@@ -42,7 +42,8 @@ class SsstikRedirectTest {
             val error = assertThrows(IOException::class.java) {
                 openTrustedConnection(
                     server.url("/start").toString(),
-                    allowHost = { it.equals("localhost", ignoreCase = true) }
+                    allowHost = { it.equals(server.url("/").host, ignoreCase = true) },
+                    requireHttps = false
                 )
             }
             assertTrue(error.message.orEmpty().contains("Host no permitido"))
@@ -76,7 +77,8 @@ class SsstikRedirectTest {
                 openTrustedConnection(
                     server.url("/0").toString(),
                     allowHost = { true },
-                    maxRedirects = 2
+                    maxRedirects = 2,
+                    requireHttps = false
                 )
             }
             assertTrue(error.message.orEmpty().contains("Demasiadas redirecciones"))
@@ -103,9 +105,8 @@ class SsstikRedirectTest {
         try {
             val connection = openTrustedConnection(
                 server.url("/start").toString(),
-                allowHost = {
-                    it.equals("localhost", ignoreCase = true) || it.equals("127.0.0.1", ignoreCase = true)
-                }
+                allowHost = { true },
+                requireHttps = false
             )
             try {
                 assertEquals("contenido", readTextLimited(connection))
@@ -127,7 +128,11 @@ class SsstikRedirectTest {
         server.start()
 
         try {
-            val connection = openTrustedConnection(server.url("/big").toString(), allowHost = { true })
+            val connection = openTrustedConnection(
+                server.url("/big").toString(),
+                allowHost = { true },
+                requireHttps = false
+            )
             try {
                 assertThrows(IOException::class.java) { readTextLimited(connection, maxBytes = 16) }
             } finally {
@@ -142,7 +147,7 @@ class SsstikRedirectTest {
     fun rechazaUrlsCuyoHostNoEsCdnAunqueContenganElTexto() {
         val page = """
             <script>{"imagePost":{"images":[{"imageURL":{"urlList":[
-              "https:\u002F\u002Fevil.test\u002Fhd.jpg?tiktokcdn=1"
+              "${TestUrls.jsonEscaped(TestUrls.forbidden("hd.jpg?tiktokcdn=1"))}"
             ]}}]}}</script>
         """.trimIndent()
 

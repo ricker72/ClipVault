@@ -2,9 +2,11 @@ package com.tiktokdownloader.app.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.size
@@ -21,12 +23,13 @@ import com.tiktokdownloader.app.data.SignedRequestBridge
 import com.tiktokdownloader.app.data.YOUTUBE_API_HOST
 import com.tiktokdownloader.app.data.YOUTUBE_CONVERT_PATH
 import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
-import com.tiktokdownloader.app.data.extractUrl
+import com.tiktokdownloader.app.data.isTrustedSigningOrigin
 import com.tiktokdownloader.app.data.postTrusted
+import com.tiktokdownloader.app.data.sanitizeHeaderValue
 import com.tiktokdownloader.app.data.trustedUrl
+import com.tiktokdownloader.app.data.validatedSignedBody
 import java.io.ByteArrayInputStream
 import java.io.IOException
-import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
@@ -54,15 +57,15 @@ private val SIGN_SETUP_SCRIPT: String
         vm.subscribeSignedRequestBody({ target_url: url }).then(function (body) {
           var workerToken = '';
           try { workerToken = localStorage.getItem('whToken') || ''; } catch (e) {}
-          window.$JS_INTERFACE.onSigned(token, JSON.stringify(body), workerToken);
+          window.$JS_INTERFACE.onSigned(token, JSON.stringify(body), workerToken, location.origin);
         })['catch'](function (error) {
-          window.$JS_INTERFACE.onError(token, String((error && error.message) || error));
+          window.$JS_INTERFACE.onError(token, String((error && error.message) || error), location.origin);
         });
       } catch (error) {
-        window.$JS_INTERFACE.onError(token, String((error && error.message) || error));
+        window.$JS_INTERFACE.onError(token, String((error && error.message) || error), location.origin);
       }
     };
-    window.$JS_INTERFACE.ready();
+    window.$JS_INTERFACE.ready(location.origin);
     return true;
   }
   var attempts = 0;
@@ -96,17 +99,19 @@ internal class WebViewSignedRequestBridge : SignedRequestBridge {
     }
 
     @JavascriptInterface
-    fun ready() {
-        ready.complete(Unit)
+    fun ready(origin: String) {
+        if (isTrustedSigningOrigin(origin)) ready.complete(Unit)
     }
 
     @JavascriptInterface
-    fun onSigned(token: String, body: String, xToken: String) {
+    fun onSigned(token: String, body: String, xToken: String, origin: String) {
+        if (!isTrustedSigningOrigin(origin)) return
         pending[token]?.complete(SignedPayload(body, xToken))
     }
 
     @JavascriptInterface
-    fun onError(token: String, message: String) {
+    fun onError(token: String, message: String, origin: String) {
+        if (!isTrustedSigningOrigin(origin)) return
         pending[token]?.completeExceptionally(IOException(message.ifBlank { "No se pudo firmar la petición" }))
     }
 
@@ -135,7 +140,8 @@ internal class WebViewSignedRequestBridge : SignedRequestBridge {
                 "Origin" to trustedUrl(YOUTUBE_SITE_HOST),
                 "Referer" to trustedUrl(YOUTUBE_SITE_HOST, "/")
             )
-            if (payload.xToken.isNotBlank()) headers["x-token"] = payload.xToken
+            val cleanToken = sanitizeHeaderValue(payload.xToken)
+            if (cleanToken.isNotBlank()) headers["x-token"] = cleanToken
 
             return withContext(Dispatchers.IO) {
                 postTrusted(
@@ -149,28 +155,6 @@ internal class WebViewSignedRequestBridge : SignedRequestBridge {
             pending.remove(token)
         }
     }
-}
-
-/**
- * El sitio es de terceros: una firma aceptada debe corresponder al enlace que el
- * usuario pidió y contener todos los campos que el servicio espera. Así un script
- * inyectado no puede convertir la llamada en un envío arbitrario a la API.
- */
-private fun validatedSignedBody(body: String, targetUrl: String): String {
-    val json = runCatching { JSONObject(body) }.getOrNull()
-        ?: throw IOException("El sitio no devolvió una petición firmada. Inténtalo de nuevo.")
-    val signedTarget = Platform.YOUTUBE.extractUrl(json.optString("target_url").orEmpty())
-        ?: throw IOException("La firma no corresponde a un enlace de YouTube")
-    val expectedHost = runCatching { URI(targetUrl).host }.getOrNull()
-    val signedHost = runCatching { URI(signedTarget).host }.getOrNull()
-    if (expectedHost == null || !expectedHost.equals(signedHost, ignoreCase = true)) {
-        throw IOException("La firma no corresponde al enlace solicitado")
-    }
-    val required = listOf("ts", "_ts", "_tsc", "_s")
-    if (required.any { json.optString(it).isBlank() }) {
-        throw IOException("La firma de YouTube está incompleta. Inténtalo de nuevo.")
-    }
-    return body
 }
 
 private class SigningWebViewClient : WebViewClient() {
@@ -204,11 +188,14 @@ private class SigningWebViewClient : WebViewClient() {
 
 /** WebView de 1dp e invisible: sólo se usa para ejecutar el script de firma del sitio. */
 @SuppressLint("SetJavaScriptEnabled")
+@Suppress("DEPRECATION")
 @Composable
 internal fun YouTubeSigningHost(
     bridge: WebViewSignedRequestBridge,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enableSigningHost: Boolean = true
 ) {
+    if (!enableSigningHost) return
     val webViewRef = remember { arrayOfNulls<WebView>(1) }
     AndroidView(
         modifier = modifier.size(1.dp),
@@ -218,6 +205,8 @@ internal fun YouTubeSigningHost(
                 settings.domStorageEnabled = true
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
+                settings.saveFormData = false
+                settings.mediaPlaybackRequiresUserGesture = true
                 settings.userAgentString = MOBILE_AGENT
                 webViewClient = SigningWebViewClient()
                 addJavascriptInterface(bridge, JS_INTERFACE)
@@ -232,7 +221,12 @@ internal fun YouTubeSigningHost(
     DisposableEffect(bridge) {
         onDispose {
             bridge.detach()
-            webViewRef[0]?.destroy()
+            webViewRef[0]?.let { view ->
+                view.clearCache(true)
+                CookieManager.getInstance().removeAllCookies(null)
+                WebStorage.getInstance().deleteAllData()
+                view.destroy()
+            }
             webViewRef[0] = null
         }
     }

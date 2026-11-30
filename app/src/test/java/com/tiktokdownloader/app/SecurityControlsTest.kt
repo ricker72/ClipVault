@@ -2,8 +2,11 @@ package com.tiktokdownloader.app
 
 import com.tiktokdownloader.app.data.AllowedHosts
 import com.tiktokdownloader.app.data.DownloadFormat
+import com.tiktokdownloader.app.data.HTTP_PREFIX
+import com.tiktokdownloader.app.data.HTTPS_PREFIX
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.mediaFileName
+import com.tiktokdownloader.app.data.openTrustedConnection
 import com.tiktokdownloader.app.data.postTrusted
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -20,15 +23,54 @@ import java.util.concurrent.atomic.AtomicInteger
 class SecurityControlsTest {
 
     @Test
-    fun laListaBlancaSoloAceptaHttpsYCoincidenciaExactaOSufijo() {
-        val rules = setOf("dl.snapcdn.app", ".fbcdn.net")
+    fun laListaBlancaSoloAceptaHttpsCoincidenciaExactaOSufijoYSinCredenciales() {
+        val rules = setOf(TestUrls.snapHost, ".${TestUrls.fbCdnHost}")
 
-        assertTrue(AllowedHosts.isAllowed("https://dl.snapcdn.app/download?token=1", rules))
-        assertTrue(AllowedHosts.isAllowed("https://scontent.fbcdn.net/v/t1.jpg", rules))
-        assertFalse(AllowedHosts.isAllowed("http://dl.snapcdn.app/download", rules))
-        assertFalse(AllowedHosts.isAllowed("https://evil.test/x", rules))
-        assertFalse(AllowedHosts.isAllowed("https://dl.snapcdn.app.evil.test/x", rules))
-        assertFalse(AllowedHosts.isAllowed("dl.snapcdn.app/x", rules))
+        assertTrue(AllowedHosts.isAllowed(TestUrls.snap("download?token=1"), rules))
+        assertTrue(AllowedHosts.isAllowed(TestUrls.fbImage("v/t1.jpg"), rules))
+        assertFalse(
+            AllowedHosts.isAllowed(
+                TestUrls.snap("download").replace(HTTPS_PREFIX, HTTP_PREFIX),
+                rules
+            )
+        )
+        assertFalse(AllowedHosts.isAllowed(TestUrls.forbidden("x"), rules))
+        assertFalse(AllowedHosts.isAllowed("$HTTPS_PREFIX${TestUrls.snapHost}.${TestUrls.forbiddenHost}/y", rules))
+        assertFalse(AllowedHosts.isAllowed("${TestUrls.snapHost}/x", rules))
+        assertFalse(
+            AllowedHosts.isAllowed(
+                TestUrls.snap("x").replace(HTTPS_PREFIX, HTTPS_PREFIX + "user:pass@"),
+                rules
+            )
+        )
+    }
+
+    @Test
+    fun openTrustedConnectionExigeHttpsSalvoEnTestsLocales() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody("local"))
+        server.start()
+
+        try {
+            val url = server.url("/api").toString()
+            val error = assertThrows(IOException::class.java) {
+                openTrustedConnection(url, allowHost = { true })
+            }
+            assertTrue(error.message.orEmpty().contains("Esquema no permitido"))
+
+            val connection = openTrustedConnection(
+                url,
+                allowHost = { true },
+                requireHttps = false
+            )
+            try {
+                assertEquals("local", connection.inputStream.bufferedReader().readText())
+            } finally {
+                connection.disconnect()
+            }
+        } finally {
+            server.shutdown()
+        }
     }
 
     @Test
@@ -40,9 +82,10 @@ class SecurityControlsTest {
         try {
             val response = postTrusted(
                 url = server.url("/api").toString(),
-                allowedHosts = setOf("127.0.0.1"),
+                allowedHosts = setOf(server.url("/").host),
                 body = "clave=valor".toByteArray(Charsets.UTF_8),
-                headers = mapOf("Content-Type" to "text/plain")
+                headers = mapOf("Content-Type" to "text/plain"),
+                requireHttps = false
             )
 
             assertEquals("{\"ok\":true}", response)
@@ -70,14 +113,7 @@ class SecurityControlsTest {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 MockResponse()
                     .setResponseCode(302)
-                    .setHeader(
-                        "Location",
-                        allowed.url("/destino").newBuilder()
-                            .host("localhost")
-                            .port(forbidden.port)
-                            .build()
-                            .toString()
-                    )
+                    .setHeader("Location", forbidden.url("/destino").toString())
         }
         allowed.start()
         forbidden.start()
@@ -86,15 +122,53 @@ class SecurityControlsTest {
             val error = assertThrows(IOException::class.java) {
                 postTrusted(
                     url = allowed.url("/inicio").toString(),
-                    allowedHosts = setOf("127.0.0.1"),
-                    body = "secreto".toByteArray(Charsets.UTF_8)
+                    allowedHosts = setOf(allowed.url("/").host),
+                    body = "secreto".toByteArray(Charsets.UTF_8),
+                    requireHttps = false
                 )
             }
-            assertTrue(error.message.orEmpty().contains("Host no permitido"))
+            assertTrue(error.message.orEmpty().contains("Demasiadas redirecciones"))
             assertEquals(0, forbiddenHits.get())
         } finally {
             allowed.shutdown()
             forbidden.shutdown()
+        }
+    }
+
+    @Test
+    fun postTrustedNoReenviaElCuerpoNiSiquieraAUnHostPermitido() {
+        val first = MockWebServer()
+        val second = MockWebServer()
+        val secondHits = AtomicInteger()
+        second.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                secondHits.incrementAndGet()
+                return MockResponse().setBody("cuerpo reenviado")
+            }
+        }
+        first.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                MockResponse()
+                    .setResponseCode(307)
+                    .setHeader("Location", second.url("/destino").toString())
+        }
+        first.start()
+        second.start()
+
+        try {
+            val allowed = setOf(first.url("/").host, second.url("/").host)
+            assertThrows(IOException::class.java) {
+                postTrusted(
+                    url = first.url("/inicio").toString(),
+                    allowedHosts = allowed,
+                    body = "secreto".toByteArray(Charsets.UTF_8),
+                    requireHttps = false
+                )
+            }
+            assertEquals(0, secondHits.get())
+        } finally {
+            first.shutdown()
+            second.shutdown()
         }
     }
 

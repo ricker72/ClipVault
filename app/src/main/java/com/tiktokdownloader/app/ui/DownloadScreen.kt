@@ -211,7 +211,6 @@ fun DownloadScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                val isDone = outcome == DownloadOutcome.DONE || outcome == DownloadOutcome.FAILED
                 LinearProgressIndicator(
                     progress = { if (outcome == DownloadOutcome.DONE) 1f else progress / 100f },
                     modifier = Modifier
@@ -496,6 +495,7 @@ private fun statusLabel(outcome: DownloadOutcome, status: Int, cancelled: Boolea
     outcome == DownloadOutcome.NOT_FOUND -> "Descarga no encontrada"
     outcome == DownloadOutcome.FAILED -> "Error en la descarga"
     outcome == DownloadOutcome.DONE -> "¡Descarga completada!"
+    outcome == DownloadOutcome.PAUSED -> "Descarga en pausa"
     status == DownloadManager.STATUS_PAUSED -> "Descarga en pausa"
     status == DownloadManager.STATUS_PENDING -> "Preparando descarga..."
     else -> "Descargando..."

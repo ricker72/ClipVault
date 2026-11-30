@@ -14,19 +14,23 @@ import org.junit.Test
 
 class SsstikParsingTest {
 
+    private val video = TestUrls.tiktok("7106594312292453675?st=abcDEF-123&e=1795876251")
+    private val preview = TestUrls.tiktok("v/7106594312292453675?st=prev123&e=1795876251")
+    private val mp3 = TestUrls.tiktok("m/7106594312292453675?st=mp3123&e=1795876251")
+    private val poster = TestUrls.tiktok("p/poster123.jpg")
+    private val image1 = TestUrls.tiktok("p/image1.jpg")
+    private val image2 = TestUrls.tiktok("p/image2.jpg")
+
     @Test
     fun extraeUrlDeTextoDeCompartirConRuido() {
-        val texto = "Mira este video 😀 https://vm.tiktok.com/ZMabc123/ !!!"
-        assertEquals("https://vm.tiktok.com/ZMabc123/", extractTikTokUrl(texto))
+        val texto = "Mira este video 😀 ${TestUrls.tiktokShort} !!!"
+        assertEquals(TestUrls.tiktokShort, extractTikTokUrl(texto))
     }
 
     @Test
     fun extraeEnlaceDirectoDelHtmlDeRespuesta() {
-        val html = """<a href="https://tikcdn.io/ssstik/7106594312292453675?st=abcDEF-123&e=1795876251" class="download_link">Video</a>"""
-        assertEquals(
-            "https://tikcdn.io/ssstik/7106594312292453675?st=abcDEF-123&e=1795876251",
-            parseVideoUrl(html)
-        )
+        val html = """<a href="$video" class="download_link">Video</a>"""
+        assertEquals(video, parseVideoUrl(html))
     }
 
     @Test
@@ -37,38 +41,38 @@ class SsstikParsingTest {
     @Test
     fun rechazaTextoVacioYDominiosQueNoSonTiktok() {
         assertNull(extractTikTokUrl(""))
-        assertNull(extractTikTokUrl("https://ejemplo.com/video/123"))
-        assertNull(extractTikTokUrl("https://tiktok.com.evil.com/video/123"))
+        assertNull(extractTikTokUrl(TestUrls.youtubeWatch))
+        assertNull(extractTikTokUrl(TestUrls.tiktokLookalike))
     }
 
     @Test
     fun parseaTodosLosFormatosYMetadatosDelFixture() {
         val html = """
             <div class="result_viewer">
-              <div class="ssr-poster" style="background-image: url('https://tikcdn.io/ssstik/p/poster123.jpg');"></div>
+              <div class="ssr-poster" style="background-image: url('$poster');"></div>
               <div class="ssr-caption">Mi video &amp; música</div>
               <div class="ssr-author"><h2>@tiktok</h2></div>
               <div class="ssr-dur">00:15</div>
-              <a href="https://tikcdn.io/ssstik/7106594312292453675?st=abcDEF-123&amp;e=1795876251" class="download_link">Video</a>
-              <a href="https://tikcdn.io/ssstik/v/7106594312292453675?st=prev123&amp;e=1795876251" class="download_link">Preview</a>
-              <a href="https://tikcdn.io/ssstik/m/7106594312292453675?st=mp3123&amp;e=1795876251" class="download_link">MP3</a>
-              <img src="https://tikcdn.io/ssstik/p/image1.jpg" />
-              <img src="https://tikcdn.io/ssstik/p/image2.jpg" />
+              <a href="${video.replace("&", "&amp;")}" class="download_link">Video</a>
+              <a href="${preview.replace("&", "&amp;")}" class="download_link">Preview</a>
+              <a href="${mp3.replace("&", "&amp;")}" class="download_link">MP3</a>
+              <img src="$image1" />
+              <img src="$image2" />
             </div>
         """.trimIndent()
 
         val media = parseDownloadMedia(html)
 
-        assertEquals("https://tikcdn.io/ssstik/7106594312292453675?st=abcDEF-123&e=1795876251", media.videoUrl)
-        assertEquals("https://tikcdn.io/ssstik/v/7106594312292453675?st=prev123&e=1795876251", media.previewUrl)
-        assertEquals("https://tikcdn.io/ssstik/m/7106594312292453675?st=mp3123&e=1795876251", media.mp3Url)
-        assertEquals("https://tikcdn.io/ssstik/p/poster123.jpg", media.posterUrl)
+        assertEquals(video, media.videoUrl)
+        assertEquals(preview, media.previewUrl)
+        assertEquals(mp3, media.mp3Url)
+        assertEquals(poster, media.posterUrl)
         assertEquals("Mi video & música", media.title)
         assertEquals("@tiktok", media.author)
         assertEquals("00:15", media.duration)
         assertEquals(3, media.imageUrls.size)
-        assertTrue(media.imageUrls.contains("https://tikcdn.io/ssstik/p/image1.jpg"))
-        assertTrue(media.imageUrls.contains("https://tikcdn.io/ssstik/p/image2.jpg"))
+        assertTrue(media.imageUrls.contains(image1))
+        assertTrue(media.imageUrls.contains(image2))
         assertTrue(media.hasVideo)
         assertTrue(media.hasAudio)
         assertTrue(media.hasImages)
@@ -87,15 +91,17 @@ class SsstikParsingTest {
 
     @Test
     fun usaElPreviewComoVideoCuandoNoHayEnlacePrincipal() {
+        val shortPreview = TestUrls.tiktok("v/123456?st=prev123&e=1795876251")
+        val shortMp3 = TestUrls.tiktok("m/123456?st=mp3123&e=1795876251")
         val html = """
-            <div class="ssr-poster" style="background-image: url('https://tikcdn.io/ssstik/p/poster.jpg')"></div>
-            <a href="https://tikcdn.io/ssstik/v/123456?st=prev123&amp;e=1795876251">Preview</a>
-            <a href="https://tikcdn.io/ssstik/m/123456?st=mp3123&amp;e=1795876251">MP3</a>
+            <div class="ssr-poster" style="background-image: url('${TestUrls.tiktok("p/poster.jpg")}')"></div>
+            <a href="${shortPreview.replace("&", "&amp;")}">Preview</a>
+            <a href="${shortMp3.replace("&", "&amp;")}">MP3</a>
         """.trimIndent()
 
         val media = parseDownloadMedia(html)
 
-        assertEquals("https://tikcdn.io/ssstik/v/123456?st=prev123&e=1795876251", media.videoUrl)
+        assertEquals(shortPreview, media.videoUrl)
         assertEquals(media.videoUrl, media.previewUrl)
         assertTrue(media.hasVideo)
     }
@@ -104,10 +110,10 @@ class SsstikParsingTest {
     fun carruselSinVideoSoloExponeImagenesYAudio() {
         val html = """
             <div class="ssr-grid">
-              <div class="ssr-thumb" style="background-image: url('https://tikcdn.io/ssstik/p/img1.jpg')"></div>
-              <div class="ssr-thumb" style="background-image: url('https://tikcdn.io/ssstik/p/img2.jpg')"></div>
+              <div class="ssr-thumb" style="background-image: url('${TestUrls.tiktok("p/img1.jpg")}')"></div>
+              <div class="ssr-thumb" style="background-image: url('${TestUrls.tiktok("p/img2.jpg")}')"></div>
             </div>
-            <a href="https://tikcdn.io/ssstik/m/999?st=mp3abc&amp;e=1795876251">MP3</a>
+            <a href="${TestUrls.tiktok("m/999?st=mp3abc&amp;e=1795876251")}">MP3</a>
         """.trimIndent()
 
         val media = parseDownloadMedia(html)
@@ -120,61 +126,67 @@ class SsstikParsingTest {
 
     @Test
     fun parseaSlidesDelCarruselYExcluyeElAvatar() {
+        val slide1 = TestUrls.tiktok("s/slide1")
+        val slide2 = TestUrls.tiktok("s/slide2")
+        val avatar = TestUrls.tiktok("a/avatar100")
         val html = """
-            <div class="ssr-thumb" style="background-image: url('https://tikcdn.io/ssstik/s/slide1')"></div>
-            <div class="ssr-thumb" style="background-image: url('https://tikcdn.io/ssstik/s/slide2')"></div>
-            <img class="ssr-ava" src="https://tikcdn.io/ssstik/a/avatar100" />
-            <a href="https://tikcdn.io/ssstik/m/999?st=mp3abc&amp;e=1">MP3</a>
+            <div class="ssr-thumb" style="background-image: url('$slide1')"></div>
+            <div class="ssr-thumb" style="background-image: url('$slide2')"></div>
+            <img class="ssr-ava" src="$avatar" />
+            <a href="${TestUrls.tiktok("m/999?st=mp3abc&amp;e=1")}">MP3</a>
         """.trimIndent()
 
         val media = parseDownloadMedia(html)
 
-        assertEquals(listOf("https://tikcdn.io/ssstik/s/slide1", "https://tikcdn.io/ssstik/s/slide2"), media.imageUrls)
-        assertFalse(media.imageUrls.any { it.contains("/a/") })
+        assertEquals(listOf(slide1, slide2), media.imageUrls)
+        assertFalse(media.imageUrls.any { it.startsWith(TestUrls.tiktok("a/")) })
         assertTrue(media.hasImages)
         assertFalse(media.hasVideo)
     }
 
     @Test
     fun rechazaRedireccionesFueraDelDominioDeTikTok() {
-        assertTrue(isTikTokHost("tiktok.com"))
-        assertTrue(isTikTokHost("vm.tiktok.com"))
-        assertTrue(isTikTokHost("WWW.TIKTOK.COM"))
-        assertFalse(isTikTokHost("tiktok.com.evil.test"))
-        assertFalse(isTikTokHost("169.254.169.254"))
+        assertTrue(isTikTokHost(TestUrls.hostOf(TestUrls.tiktokPost)))
+        assertTrue(isTikTokHost(TestUrls.hostOf(TestUrls.tiktokShort)))
+        assertTrue(isTikTokHost(TestUrls.hostOf(TestUrls.tiktokPost).uppercase()))
+        assertFalse(isTikTokHost(TestUrls.hostOf(TestUrls.tiktokLookalike)))
+        assertFalse(isTikTokHost(TestUrls.linkLocalIp))
         assertFalse(isTikTokHost(""))
     }
 
     @Test
     fun validaElHostDelCdnSinConfiarEnElTextoDeLaUrl() {
-        assertTrue(isCdnHost("tiktokcdn.com"))
-        assertTrue(isCdnHost("p16.tiktokcdn.com"))
-        assertTrue(isCdnHost("P16.TIKTOKCDN.COM"))
-        assertFalse(isCdnHost("tiktokcdn.com.evil.test"))
-        assertFalse(isCdnHost("evil.test"))
+        assertTrue(isCdnHost(TestUrls.hostOf(TestUrls.cdn("hd.jpg?x=1"))))
+        assertTrue(isCdnHost(TestUrls.hostOf(TestUrls.cdn("hd.jpg?x=1", TestUrls.cdnP19))))
+        assertTrue(isCdnHost(TestUrls.hostOf(TestUrls.cdn("hd.jpg?x=1")).uppercase()))
+        assertFalse(isCdnHost(TestUrls.hostOf(TestUrls.forbidden("hd.jpg"))))
+        assertFalse(isCdnHost(TestUrls.forbiddenHost))
     }
 
     @Test
     fun extraeLasImagenesHDDelJsonPublicoDeTikTok() {
+        val hd1 = TestUrls.jsonEscaped(TestUrls.cdn("hd1.jpg?x=1"))
+        val hd2 = TestUrls.jsonEscaped(TestUrls.cdn("hd2.jpg?x=2", TestUrls.cdnP19))
+        val cover = TestUrls.jsonEscaped(TestUrls.cdn("cover.jpg?x=9"))
         val page = """
             <script>{"other":1}</script>
             <script>
             {"videoDetail":{"itemInfo":{"itemStruct":{"imagePost":{"images":[
               {"imageWidth":1084,"imageHeight":2188,"imageURL":{"urlList":[
-                "https:\u002F\u002Fp16.tiktokcdn.com\u002Fhd1.jpg?x=1",
-                "https:\u002F\u002Fp19.tiktokcdn.com\u002Fbackup.jpg?x=1"
+                "$hd1",
+                "$hd2"
               ]}},
               {"imageWidth":1084,"imageHeight":2188,"imageURL":{"urlList":[
-                "https:\u002F\u002Fp16.tiktokcdn.com\u002Fhd2.jpg?x=2"
+                "${TestUrls.jsonEscaped(TestUrls.cdn("hd2.jpg?x=2"))}"
               ]}}
-            ]},"cover":{"imageURL":{"urlList":["https:\u002F\u002Fp16.tiktokcdn.com\u002Fcover.jpg?x=9"]}}}}}}
+            ]},"cover":{"imageURL":{"urlList":["$cover"]}}}}}}
             </script>
         """.trimIndent()
 
         val urls = parseHdImageUrls(page)
 
         assertEquals(
-            listOf("https://p16.tiktokcdn.com/hd1.jpg?x=1", "https://p16.tiktokcdn.com/hd2.jpg?x=2"),
+            listOf(TestUrls.cdn("hd1.jpg?x=1"), TestUrls.cdn("hd2.jpg?x=2")),
             urls
         )
     }

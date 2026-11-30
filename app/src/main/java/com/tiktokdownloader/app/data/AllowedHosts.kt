@@ -1,5 +1,6 @@
 package com.tiktokdownloader.app.data
 
+import java.io.IOException
 import java.net.URI
 
 /**
@@ -53,12 +54,27 @@ internal object AllowedHosts {
             }
         }
 
-    /** Valida esquema y host antes de cualquier petición o encolado. */
-    internal fun isAllowed(url: String, rules: Set<String>): Boolean {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+    /**
+     * Valida una URL antes de cualquier petición o encolado y devuelve su host.
+     * [requireHttps] sólo se desactiva en tests locales con MockWebServer.
+     */
+    internal fun trustedHost(
+        url: String,
+        allowHost: (String) -> Boolean,
+        requireHttps: Boolean = true
+    ): String {
+        val uri = runCatching { URI(url) }.getOrNull() ?: throw IOException("URL no válida: $url")
         val scheme = uri.scheme.orEmpty()
-        if (!scheme.equals("https", ignoreCase = true)) return false
+        if (requireHttps && !scheme.equals("https", ignoreCase = true)) {
+            throw IOException("Esquema no permitido: ${scheme.ifBlank { "vacío" }}")
+        }
+        if (uri.userInfo != null) throw IOException("URL con credenciales no permitida")
         val host = uri.host.orEmpty()
-        return host.isNotBlank() && hostMatches(host, rules)
+        if (host.isBlank() || !allowHost(host)) throw IOException("Host no permitido: $host")
+        return host
     }
+
+    /** Valida esquema, credenciales y host antes de cualquier petición o encolado. */
+    internal fun isAllowed(url: String, rules: Set<String>): Boolean =
+        runCatching { trustedHost(url, { hostMatches(it, rules) }) }.isSuccess
 }

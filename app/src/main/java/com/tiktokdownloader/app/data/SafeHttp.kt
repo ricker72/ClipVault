@@ -28,16 +28,14 @@ internal fun openTrustedConnection(
     allowHost: (String) -> Boolean,
     configure: HttpURLConnection.() -> Unit = {},
     prepare: HttpURLConnection.() -> Unit = {},
-    maxRedirects: Int = 3
+    maxRedirects: Int = 3,
+    requireHttps: Boolean = true
 ): HttpURLConnection {
     var current = initialUrl
 
     for (attempt in 0..maxRedirects) {
         val uri = runCatching { URI(current) }.getOrNull() ?: throw IOException("URL no válida: $current")
-        val host = uri.host.orEmpty()
-        if (host.isBlank() || !allowHost(host)) {
-            throw IOException("Host no permitido: $host")
-        }
+        AllowedHosts.trustedHost(current, allowHost, requireHttps)
 
         val connection = URL(current).openConnection() as HttpURLConnection
         connection.instanceFollowRedirects = false
@@ -90,14 +88,17 @@ internal fun readBytesLimited(
 }
 
 /**
- * POST sobre una lista blanca. El cuerpo se escribe antes de leer la respuesta,
- * por lo que no puede filtrarse a hosts no autorizados mediante redirecciones.
+ * POST sobre una lista blanca. El cuerpo se escribe antes de leer la respuesta
+ * y, por defecto, no se siguen redirecciones: así el cuerpo no se reenvía ni
+ * siquiera a otro host permitido.
  */
 internal fun postTrusted(
     url: String,
     allowedHosts: Set<String>,
     body: ByteArray,
-    headers: Map<String, String> = emptyMap()
+    headers: Map<String, String> = emptyMap(),
+    maxRedirects: Int = 0,
+    requireHttps: Boolean = true
 ): String {
     val connection = openTrustedConnection(
         initialUrl = url,
@@ -108,7 +109,9 @@ internal fun postTrusted(
             headers.forEach { (key, value) -> setRequestProperty(key, value) }
             setFixedLengthStreamingMode(body.size)
         },
-        prepare = { outputStream.use { it.write(body) } }
+        prepare = { outputStream.use { it.write(body) } },
+        maxRedirects = maxRedirects,
+        requireHttps = requireHttps
     )
     return try {
         readTextLimited(connection)

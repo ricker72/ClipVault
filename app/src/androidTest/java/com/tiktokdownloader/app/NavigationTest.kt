@@ -49,7 +49,8 @@ class NavigationTest {
             TikTokDownloaderTheme {
                 AppNavigation(
                     initialScreen = Screen.Hub(Platform.YOUTUBE),
-                    testBridge = WebViewSignedRequestBridge()
+                    testBridge = WebViewSignedRequestBridge(),
+                    enableSigningHost = false
                 )
             }
         }
