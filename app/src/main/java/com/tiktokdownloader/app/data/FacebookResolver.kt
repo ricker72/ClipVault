@@ -16,51 +16,60 @@ private data class FacebookVideo(val url: String, val quality: Int)
 internal object FacebookResolver : PlatformResolver {
 
     override suspend fun resolve(url: String): DownloadMedia = withContext(Dispatchers.IO) {
-        val validated = Platform.FACEBOOK.extractUrl(url)
-            ?: throw IOException("Pega un enlace de Facebook válido")
+        val jar = TrustedCookieJar()
+        try {
+            val validated = Platform.FACEBOOK.extractUrl(url)
+                ?: throw IOException("Pega un enlace de Facebook válido")
 
-        val allowed = AllowedHosts.forPlatform(Platform.FACEBOOK)
-        val config = fetchConfig(allowed)
-        val verifyBody = "url=${URLEncoder.encode(validated, "UTF-8")}"
-        val verifyJson = postTrusted(
-            url = trustedUrl(FACEBOOK_SITE_HOST, FACEBOOK_VERIFY_PATH),
-            allowedHosts = allowed,
-            body = verifyBody.toByteArray(Charsets.UTF_8),
-            headers = formHeaders(FACEBOOK_SITE_HOST)
-        )
-        val accessToken = jsonString(verifyJson, "token")
-            ?: throw IOException("No se pudo verificar el enlace de Facebook")
-
-        val searchBody = buildString {
-            append("k_exp=").append(URLEncoder.encode(config.expiration, "UTF-8"))
-            append("&k_token=").append(URLEncoder.encode(config.token, "UTF-8"))
-            append("&q=").append(URLEncoder.encode(validated, "UTF-8"))
-            append("&lang=").append(URLEncoder.encode("es", "UTF-8"))
-            append("&web=").append(URLEncoder.encode(FACEBOOK_SITE_HOST, "UTF-8"))
-            append("&v=v2")
-            append("&w=")
-            append("&cftoken=").append(URLEncoder.encode(accessToken, "UTF-8"))
-        }
-        val searchJson = postTrusted(
-            url = trustedUrl(FACEBOOK_SEARCH_HOST, FACEBOOK_SEARCH_PATH),
-            allowedHosts = allowed,
-            body = searchBody.toByteArray(Charsets.UTF_8),
-            headers = formHeaders(FACEBOOK_SITE_HOST)
-        )
-        val html = jsonString(searchJson, "data")
-            ?: throw IOException("El servicio de Facebook no devolvió resultados")
-
-        val media = parseFacebookHtml(html)
-        if (!media.hasVideo) {
-            throw IOException(
-                "No se encontraron formatos descargables para ese vídeo. " +
-                    "La conversión adicional no está disponible en la app."
+            val allowed = AllowedHosts.forPlatform(Platform.FACEBOOK)
+            val config = fetchConfig(allowed, jar)
+            val verifyBody = "url=${URLEncoder.encode(validated, "UTF-8")}"
+            val verifyJson = postTrusted(
+                url = trustedUrl(FACEBOOK_SITE_HOST, FACEBOOK_VERIFY_PATH),
+                allowedHosts = allowed,
+                body = verifyBody.toByteArray(Charsets.UTF_8),
+                headers = formHeaders(FACEBOOK_SITE_HOST),
+                cookieJar = jar,
+                operation = "verificación"
             )
+            val accessToken = jsonString(verifyJson, "token")
+                ?: throw IOException("No se pudo verificar el enlace de Facebook")
+
+            val searchBody = buildString {
+                append("k_exp=").append(URLEncoder.encode(config.expiration, "UTF-8"))
+                append("&k_token=").append(URLEncoder.encode(config.token, "UTF-8"))
+                append("&q=").append(URLEncoder.encode(validated, "UTF-8"))
+                append("&lang=").append(URLEncoder.encode("es", "UTF-8"))
+                append("&web=").append(URLEncoder.encode(FACEBOOK_SITE_HOST, "UTF-8"))
+                append("&v=v2")
+                append("&w=")
+                append("&cftoken=").append(URLEncoder.encode(accessToken, "UTF-8"))
+            }
+            val searchJson = postTrusted(
+                url = trustedUrl(FACEBOOK_SEARCH_HOST, FACEBOOK_SEARCH_PATH),
+                allowedHosts = allowed,
+                body = searchBody.toByteArray(Charsets.UTF_8),
+                headers = formHeaders(FACEBOOK_SITE_HOST),
+                cookieJar = jar,
+                operation = "búsqueda"
+            )
+            val html = jsonString(searchJson, "data")
+                ?: throw IOException("El servicio de Facebook no devolvió resultados")
+
+            val media = parseFacebookHtml(html)
+            if (!media.hasVideo) {
+                throw IOException(
+                    "No se encontraron formatos descargables para ese vídeo. " +
+                        "La conversión adicional no está disponible en la app."
+                )
+            }
+            media
+        } finally {
+            jar.clear()
         }
-        media
     }
 
-    private fun fetchConfig(allowed: Set<String>): FacebookConfig {
+    private fun fetchConfig(allowed: Set<String>, jar: TrustedCookieJar): FacebookConfig {
         val connection = openTrustedConnection(
             initialUrl = trustedUrl(FACEBOOK_SITE_HOST, FACEBOOK_SITE_PATH),
             allowHost = { host -> AllowedHosts.hostMatches(host, allowed) },
@@ -68,7 +77,9 @@ internal object FacebookResolver : PlatformResolver {
                 setRequestProperty("Accept", "text/html,application/xhtml+xml")
                 setRequestProperty("Accept-Language", "es-419,es;q=0.9")
                 setRequestProperty("User-Agent", MOBILE_AGENT)
-            }
+            },
+            cookieJar = jar,
+            operation = "configuración"
         )
         val html = try {
             readTextLimited(connection)

@@ -25,7 +25,7 @@ import com.tiktokdownloader.app.data.YOUTUBE_CONVERT_PATH
 import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
 import com.tiktokdownloader.app.data.isTrustedSigningOrigin
 import com.tiktokdownloader.app.data.postTrusted
-import com.tiktokdownloader.app.data.sanitizeHeaderValue
+import com.tiktokdownloader.app.data.signedRequestHeaders
 import com.tiktokdownloader.app.data.trustedUrl
 import com.tiktokdownloader.app.data.validatedSignedBody
 import java.io.ByteArrayInputStream
@@ -132,23 +132,20 @@ internal class WebViewSignedRequestBridge : SignedRequestBridge {
             val payload = withTimeout(45_000) { deferred.await() }
             val signedBody = validatedSignedBody(payload.body, targetUrl)
 
-            val headers = mutableMapOf(
-                "Content-Type" to "application/json; charset=UTF-8",
-                "Accept" to "application/json, text/plain, */*",
-                "Accept-Language" to "es-419,es;q=0.9",
-                "User-Agent" to MOBILE_AGENT,
-                "Origin" to trustedUrl(YOUTUBE_SITE_HOST),
-                "Referer" to trustedUrl(YOUTUBE_SITE_HOST, "/")
-            )
-            val cleanToken = sanitizeHeaderValue(payload.xToken)
-            if (cleanToken.isNotBlank()) headers["x-token"] = cleanToken
+            // El WebView ya cargó el sitio y guardó su sesión: se reenvía sólo
+            // la cookie del host de la API sobre la lista blanca.
+            val cookies = runCatching {
+                CookieManager.getInstance().getCookie(trustedUrl(YOUTUBE_API_HOST, "/"))
+            }.getOrNull()
+            val headers = signedRequestHeaders(payload.xToken, cookies)
 
             return withContext(Dispatchers.IO) {
                 postTrusted(
                     url = trustedUrl(YOUTUBE_API_HOST, YOUTUBE_CONVERT_PATH),
                     allowedHosts = AllowedHosts.forPlatform(Platform.YOUTUBE),
                     body = signedBody.toByteArray(Charsets.UTF_8),
-                    headers = headers
+                    headers = headers,
+                    operation = "conversión de YouTube"
                 )
             }
         } finally {

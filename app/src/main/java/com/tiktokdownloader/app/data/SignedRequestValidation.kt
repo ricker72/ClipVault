@@ -15,6 +15,26 @@ internal fun isTrustedSigningOrigin(origin: String): Boolean =
 internal fun sanitizeHeaderValue(value: String, maxLength: Int = 256): String =
     value.filter { it >= ' ' && it != '\u007F' }.trim().take(maxLength)
 
+/** Cabeceras de la conversión firmada, con credenciales saneadas y sólo si existen. */
+internal fun signedRequestHeaders(xToken: String, cookies: String?): Map<String, String> {
+    val headers = mutableMapOf(
+        "Content-Type" to "application/json; charset=UTF-8",
+        "Accept" to "application/json, text/plain, */*",
+        "Accept-Language" to "es-419,es;q=0.9",
+        "User-Agent" to MOBILE_AGENT,
+        "Origin" to trustedUrl(YOUTUBE_SITE_HOST),
+        "Referer" to trustedUrl(YOUTUBE_SITE_HOST, "/")
+    )
+
+    val cleanToken = sanitizeHeaderValue(xToken)
+    if (cleanToken.isNotBlank()) headers["x-token"] = cleanToken
+
+    val cleanCookies = cookies?.let { sanitizeHeaderValue(it, maxLength = 1_024) }
+    if (!cleanCookies.isNullOrBlank()) headers["Cookie"] = cleanCookies
+
+    return headers
+}
+
 /**
  * Una firma aceptada debe corresponder exactamente al enlace pedido y contener
  * todos los campos que espera la API. Así un script inyectado no puede convertir

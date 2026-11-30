@@ -16,6 +16,9 @@ private val REDIRECT_CODES = setOf(
     308
 )
 
+private fun operationSuffix(operation: String): String =
+    operation.takeIf { it.isNotBlank() }?.let { " durante $it" }.orEmpty()
+
 /**
  * Abre una conexión HTTP respetando una lista de hosts permitidos.
  *
@@ -29,7 +32,9 @@ internal fun openTrustedConnection(
     configure: HttpURLConnection.() -> Unit = {},
     prepare: HttpURLConnection.() -> Unit = {},
     maxRedirects: Int = 3,
-    requireHttps: Boolean = true
+    requireHttps: Boolean = true,
+    cookieJar: TrustedCookieJar? = null,
+    operation: String = ""
 ): HttpURLConnection {
     var current = initialUrl
 
@@ -42,9 +47,14 @@ internal fun openTrustedConnection(
         connection.connectTimeout = 15_000
         connection.readTimeout = 20_000
         connection.configure()
+        val host = uri.host.orEmpty()
+        cookieJar?.headerFor(host)?.let { cookie ->
+            connection.setRequestProperty("Cookie", cookie)
+        }
         connection.prepare()
 
         val code = connection.responseCode
+        cookieJar?.store(connection, host)
         if (code in REDIRECT_CODES) {
             val location = connection.getHeaderField("Location")
             connection.disconnect()
@@ -55,7 +65,7 @@ internal fun openTrustedConnection(
         }
         if (code != HttpURLConnection.HTTP_OK) {
             connection.disconnect()
-            throw IOException("El servicio respondió $code")
+            throw IOException("El servicio respondió $code${operationSuffix(operation)}")
         }
         return connection
     }
@@ -98,7 +108,9 @@ internal fun postTrusted(
     body: ByteArray,
     headers: Map<String, String> = emptyMap(),
     maxRedirects: Int = 0,
-    requireHttps: Boolean = true
+    requireHttps: Boolean = true,
+    cookieJar: TrustedCookieJar? = null,
+    operation: String = ""
 ): String {
     val connection = openTrustedConnection(
         initialUrl = url,
@@ -111,7 +123,9 @@ internal fun postTrusted(
         },
         prepare = { outputStream.use { it.write(body) } },
         maxRedirects = maxRedirects,
-        requireHttps = requireHttps
+        requireHttps = requireHttps,
+        cookieJar = cookieJar,
+        operation = operation
     )
     return try {
         readTextLimited(connection)

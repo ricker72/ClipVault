@@ -2,6 +2,7 @@ package com.tiktokdownloader.app
 
 import com.tiktokdownloader.app.data.isTrustedSigningOrigin
 import com.tiktokdownloader.app.data.sanitizeHeaderValue
+import com.tiktokdownloader.app.data.signedRequestHeaders
 import com.tiktokdownloader.app.data.trustedUrl
 import com.tiktokdownloader.app.data.validatedSignedBody
 import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
@@ -85,5 +86,34 @@ class SignedRequestValidationTest {
         assertFalse(cleaned.contains('\u0000'))
         assertEquals(256, cleaned.length)
         assertTrue(cleaned.startsWith("abc"))
+    }
+
+    @Test
+    fun signedRequestHeadersIncluyeTokenYCookiesSoloCuandoExisten() {
+        val headers = signedRequestHeaders(" tok ", " sid=abc; k=v ")
+
+        assertEquals("tok", headers["x-token"])
+        assertEquals("sid=abc; k=v", headers["Cookie"])
+        assertEquals("application/json; charset=UTF-8", headers["Content-Type"])
+        assertEquals(trustedUrl(YOUTUBE_SITE_HOST), headers["Origin"])
+    }
+
+    @Test
+    fun signedRequestHeadersOmiteCredencialesVacias() {
+        val headers = signedRequestHeaders("", null)
+
+        assertFalse(headers.containsKey("x-token"))
+        assertFalse(headers.containsKey("Cookie"))
+        assertEquals("application/json; charset=UTF-8", headers["Content-Type"])
+    }
+
+    @Test
+    fun signedRequestHeadersNoPermiteInyectarCabeceras() {
+        val headers = signedRequestHeaders("a\r\nX: 1", "b\r\nX: 1")
+
+        assertFalse(headers.getValue("x-token").contains('\r'))
+        assertFalse(headers.getValue("x-token").contains('\n'))
+        assertFalse(headers.getValue("Cookie").contains('\r'))
+        assertFalse(headers.getValue("Cookie").contains('\n'))
     }
 }
