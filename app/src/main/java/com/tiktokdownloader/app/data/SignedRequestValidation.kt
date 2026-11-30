@@ -16,12 +16,17 @@ internal fun sanitizeHeaderValue(value: String, maxLength: Int = 256): String =
     value.filter { it >= ' ' && it != '\u007F' }.trim().take(maxLength)
 
 /** Cabeceras de la conversión firmada, con credenciales saneadas y sólo si existen. */
-internal fun signedRequestHeaders(xToken: String, cookies: String?): Map<String, String> {
+internal fun signedRequestHeaders(
+    xToken: String,
+    cookies: String?,
+    userAgent: String = MOBILE_AGENT
+): Map<String, String> {
+    val safeAgent = sanitizeHeaderValue(userAgent).takeIf { it.isNotBlank() } ?: MOBILE_AGENT
     val headers = mutableMapOf(
         "Content-Type" to "application/json; charset=UTF-8",
         "Accept" to "application/json, text/plain, */*",
         "Accept-Language" to "es-419,es;q=0.9",
-        "User-Agent" to MOBILE_AGENT,
+        "User-Agent" to safeAgent,
         "Origin" to trustedUrl(YOUTUBE_SITE_HOST),
         "Referer" to trustedUrl(YOUTUBE_SITE_HOST, "/")
     )

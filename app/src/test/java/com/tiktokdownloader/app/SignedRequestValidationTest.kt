@@ -116,4 +116,14 @@ class SignedRequestValidationTest {
         assertFalse(headers.getValue("Cookie").contains('\r'))
         assertFalse(headers.getValue("Cookie").contains('\n'))
     }
+
+    @Test
+    fun signedRequestHeadersUsaElAgenteDelDispositivoYSaneaInyecciones() {
+        val deviceAgent = "Mozilla/5.0 (Linux; Android 13) Chrome/157.0.0.0 Mobile"
+
+        assertEquals(deviceAgent, signedRequestHeaders("", null, deviceAgent)["User-Agent"])
+        assertFalse(
+            signedRequestHeaders("", null, "Mozilla\r\nX: 1")["User-Agent"]!!.contains('\r')
+        )
+    }
 }

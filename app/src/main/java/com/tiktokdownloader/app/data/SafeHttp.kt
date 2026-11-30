@@ -64,8 +64,20 @@ internal fun openTrustedConnection(
             continue
         }
         if (code != HttpURLConnection.HTTP_OK) {
+            val errorBody = runCatching {
+                connection.errorStream?.use { stream ->
+                    String(stream.readBytes().take(2_000).toByteArray(), Charsets.UTF_8)
+                }
+            }.getOrNull().orEmpty()
             connection.disconnect()
-            throw IOException("El servicio respondió $code${operationSuffix(operation)}")
+            val detail = when {
+                errorBody.contains("CAPTCHA_REQUIRED", ignoreCase = true) ->
+                    " (el sitio pide completar una verificación)"
+                errorBody.contains("LOGIN_REQUIRED", ignoreCase = true) ->
+                    " (el sitio pide iniciar sesión)"
+                else -> ""
+            }
+            throw IOException("El servicio respondió $code${operationSuffix(operation)}$detail")
         }
         return connection
     }

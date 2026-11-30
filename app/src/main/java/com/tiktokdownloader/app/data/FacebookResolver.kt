@@ -13,7 +13,7 @@ private data class FacebookConfig(
 private data class FacebookVideo(val url: String, val quality: Int)
 
 /** Resolvedor nativo de Facebook: configuración de la página, verificación y búsqueda. */
-internal object FacebookResolver : PlatformResolver {
+internal class FacebookResolver(private val userAgent: String = MOBILE_AGENT) : PlatformResolver {
 
     override suspend fun resolve(url: String): DownloadMedia = withContext(Dispatchers.IO) {
         val jar = TrustedCookieJar()
@@ -76,7 +76,7 @@ internal object FacebookResolver : PlatformResolver {
             configure = {
                 setRequestProperty("Accept", "text/html,application/xhtml+xml")
                 setRequestProperty("Accept-Language", "es-419,es;q=0.9")
-                setRequestProperty("User-Agent", MOBILE_AGENT)
+                setRequestProperty("User-Agent", userAgent)
             },
             cookieJar = jar,
             operation = "configuración"
@@ -99,7 +99,7 @@ internal object FacebookResolver : PlatformResolver {
         "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8",
         "Accept" to "application/json, text/plain, */*",
         "Accept-Language" to "es-419,es;q=0.9",
-        "User-Agent" to MOBILE_AGENT,
+        "User-Agent" to userAgent,
         "Origin" to trustedUrl(originHost),
         "Referer" to trustedUrl(FACEBOOK_SITE_HOST, FACEBOOK_SITE_PATH)
     )

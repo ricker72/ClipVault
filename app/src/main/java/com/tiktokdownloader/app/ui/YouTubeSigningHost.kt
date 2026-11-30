@@ -137,7 +137,8 @@ internal class WebViewSignedRequestBridge : SignedRequestBridge {
             val cookies = runCatching {
                 CookieManager.getInstance().getCookie(trustedUrl(YOUTUBE_API_HOST, "/"))
             }.getOrNull()
-            val headers = signedRequestHeaders(payload.xToken, cookies)
+            val userAgent = view.settings.userAgentString.orEmpty()
+            val headers = signedRequestHeaders(payload.xToken, cookies, userAgent = userAgent)
 
             return withContext(Dispatchers.IO) {
                 postTrusted(
