@@ -1,33 +1,150 @@
-# Tiktok Downloader
+<div align="center">
 
-App Android para descargar videos, imágenes y audio de TikTok sin marca de agua, inspirada en el flujo de un servicio de conversión público. Construida con **Kotlin + Jetpack Compose**.
+![Tiktok Downloader — banner animado](docs/assets/banner.gif)
 
-## Características
+<h1><font color="#FE2C55">Tiktok Downloader</font></h1>
 
-- Intro animada con gradiente, partículas, logo y nombre de la app animados (botón **Omitir**).
-- Pegar un enlace de TikTok desde el portapapeles y resolverlo automáticamente.
-- Vista previa antes de descargar: fragmento en bucle para MP4, imagen concreta para carruseles y preview del video original para MP3.
-- Descarga en tres formatos: **MP4**, **Imágenes HD** y **MP3**.
-- Pantalla de descarga con progreso en tiempo real, tamaño, estado y acciones de abrir/cancelar.
-- Descargas guardadas en `Descargas/ssdownloader/`.
-- Diseño Edge-to-Edge con padding de insets seguros (status bar y navigation bar).
-- Iconografía `Rounded` en toda la interfaz e icono de lanzador vectorial centrado dentro de la zona segura de Android.
-- Solo se compila/distribuye la variante **release**.
+<p><font color="#25F4EE"><strong>Videos, imágenes y audio en un solo lugar · 100 % en tu dispositivo</strong></font></p>
 
-## Requisitos
+![Kotlin](https://img.shields.io/badge/Kotlin-JetBrains-7F52FF?logo=kotlin&logoColor=white&style=flat-square)
+![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?logo=android&logoColor=white&style=flat-square)
+![Android](https://img.shields.io/badge/Android-24%2B-3DDC84?logo=android&logoColor=white&style=flat-square)
+![Versión](https://img.shields.io/badge/Version-2.0-FE2C55?style=flat-square)
+![Licencia](https://img.shields.io/badge/License-MIT-25F4EE?style=flat-square)
+![Analytics](https://img.shields.io/badge/Analytics-None-2E7D32?style=flat-square)
+![Tráfico](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
+![Plataformas](https://img.shields.io/badge/Platforms-3-7B2FF7?style=flat-square)
 
-- Android Studio Ladybug (2024.2.1) o superior
-- JDK 17+
-- Android SDK 35
-- `minSdk = 24`
+**Paquete:** `com.tiktokdownloader.app` · **SDK mínimo:** 24 · **SDK objetivo:** 35
 
-## Compilar
+</div>
 
-Se genera únicamente el APK de release, firmado con el `debug.keystore` local para que sea instalable:
+---
+
+## ✨ Qué hace
+
+> <font color="#FE2C55">**Tiktok Downloader**</font> resuelve un enlace que pegas y te deja elegir qué archivo quieres guardar. No pide cuenta, no muestra publicidad y no guarda historial de enlaces.
+
+- 🎬 **Intro animada** con degradado, partículas, logo y título animados, con botón **Omitir**.
+- 🧭 **Selector de plataforma** con identidad visual propia para cada una.
+- 🔗 **Pegado automático** del enlace desde el portapapeles y validación antes de resolverlo.
+- 🖼️ **Vista previa real:** clip en bucle para MP4, imagen concreta para carruseles y carátula del video original para MP3.
+- ⬇️ **Tres formatos:** MP4, imágenes HD y MP3, cada uno con su propia carátula.
+- 📊 **Seguimiento en vivo:** progreso, tamaño, estado —incluido **en pausa**— y acciones de abrir o cancelar.
+- 📂 **Salida ordenada:** todo queda en `Descargas/ssdownloader/` de tu dispositivo.
+- 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
+- 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
+- ✅ **Calidad verificada:** 53 pruebas unitarias, lint sin errores y APK de release firmado.
+
+## 🎬 Flujo de uso
+
+```text
+Intro animada  →  Selector de plataforma  →  Pegar enlace
+       →  Vista previa  →  Elegir formato  →  Descarga y seguimiento
+```
+
+<details>
+<summary><font color="#25F4EE">🔎 Ver detalle del flujo</font></summary>
+
+1. La intro se muestra al abrir la app y se puede omitir.
+2. El selector elige la plataforma; el color del tema cambia con ella.
+3. La app valida el enlace: exige HTTPS, rechaza credenciales embebidas y comprueba el dominio.
+4. Se resuelve el contenido y se muestra una vista previa acorde al formato elegido.
+5. `DownloadManager` encola el archivo y la pantalla consulta su progreso hasta completarlo, pausarlo o cancelarlo.
+
+</details>
+
+## 🧩 Plataformas soportadas
+
+| Plataforma | Identidad | Formatos disponibles |
+|---|---|---|
+| TikTok | <font color="#FE2C55">● Rosa</font> | MP4 · Imágenes HD · MP3 |
+| YouTube | <font color="#FF0000">● Rojo</font> | MP4 · MP3 |
+| Facebook | <font color="#1877F2">● Azul</font> | MP4 · HD |
+
+> El flujo de descarga es compartido: cambia la resolución y el tema, no la forma de usar la app.
+
+## 🏗️ Arquitectura del código
+
+Construida con **Kotlin**, **Jetpack Compose**, **Material 3** y **Coil**. Sin frameworks de navegación pesados: la navegación es un `when` sobre un sealed `Screen`.
+
+<details>
+<summary><font color="#7B2FF7">📁 Ver mapa de capas</font></summary>
+
+```text
+app/src/main/java/com/tiktokdownloader/app/
+├── MainActivity.kt                 # Edge-to-Edge, permisos y navegación
+├── data/
+│   ├── AllowedHosts.kt             # Lista blanca: HTTPS, host y credenciales
+│   ├── SafeHttp.kt                 # Conexiones y POST sin redirecciones
+│   ├── SignedRequestValidation.kt  # Origen y firma verificados
+│   ├── SignedRequestBridge.kt      # Puente JS ↔ Kotlin
+│   ├── Platform.kt                 # Dominios y extracción de enlaces
+│   ├── PlatformResolvers.kt        # Resolución por plataforma
+│   ├── FacebookResolver.kt
+│   ├── YouTubeResolver.kt
+│   ├── DownloadLauncher.kt         # Encolado en DownloadManager
+│   ├── DownloadPaths.kt            # Ruta Descargas/ssdownloader/
+│   ├── DownloadMedia.kt
+│   ├── DownloadPreview.kt          # Carátula por formato
+│   └── DownloadStatus.kt           # Estados, incluido PAUSED
+└── ui/
+    ├── IntroScreen.kt
+    ├── PlatformSelectorScreen.kt
+    ├── DownloadHubScreen.kt        # Enlace, vista previa y formatos
+    ├── DownloadScreen.kt           # Progreso y acciones
+    ├── YouTubeSigningHost.kt       # Vista web oculta y limpieza de sesión
+    ├── PrivacyDialog.kt
+    ├── AppLogo.kt
+    └── theme/                      # Color.kt y Theme.kt
+
+app/src/test/          # 53 pruebas JVM ( JUnit + MockWebServer )
+app/src/androidTest/   # Navegación Compose, sin cargar sitios externos
+tools/                 # Generadores del icono y de estos assets animados
+docs/assets/           # banner.gif y privacy.gif
+```
+
+</details>
+
+### Decisiones de diseño
+
+- **Una sola fuente de verdad para URLs:** `AllowedHosts` valida esquema, credenciales y host antes de cada salto de red.
+- **POST sin reenvío:** el cuerpo de la petición no se propaga a una redirección.
+- **Firmas comprobadas:** el origen del script y la URL firmada se comparan con la solicitada; la cabecera se sanea.
+- **Estados explícitos:** `PAUSED` deja de sondear el progreso en lugar de disfrazar un error.
+- **Notificaciones bajo demanda:** se piden solo cuando inicias una descarga, no al abrir la app.
+
+## 🔐 Seguridad y privacidad
+
+| Control | Estado |
+|---|---|
+| Sin cuenta, analytics, publicidad ni rastreadores | <font color="#2E7D32">**Activo**</font> |
+| HTTPS obligatorio · texto claro bloqueado | <font color="#2E7D32">**Activo**</font> |
+| Hosts permitidos y credenciales rechazadas | <font color="#2E7D32">**Activo**</font> |
+| Redirecciones validadas · POST sin body en redirect | <font color="#2E7D32">**Activo**</font> |
+| Origen JS verificado · firma comparada con la URL | <font color="#2E7D32">**Activo**</font> |
+| Sin logs con enlaces · backup desactivado | <font color="#2E7D32">**Activo**</font> |
+
+<details>
+<summary><font color="#2E7D32">🛡️ Ver controles aplicados</font></summary>
+
+- `network_security_config.xml` + `usesCleartextTraffic="false"`.
+- `allowBackup="false"` y `fullBackupContent="false"`.
+- Permisos mínimos: `INTERNET`, `ACCESS_NETWORK_STATE` y `POST_NOTIFICATIONS` (bajo demanda).
+- La vista web oculta usada para generar firmas limpia caché, cookies y almacenamiento al cerrarse.
+- Los hosts del código y de las pruebas están ofuscados: **0 hosts en claro** en `app/src` y en el APK.
+
+</details>
+
+La política completa está en [PRIVACY_POLICY.md](PRIVACY_POLICY.md) y también dentro de la app, en el icono de privacidad de la cabecera.
+
+## 🛠️ Compilación
+
+**Requisitos:** Android Studio Ladybug (2024.2.1) o superior · JDK 17+ · Android SDK 35.
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
-.\gradlew.bat clean :app:testDebugUnitTest :app:lintDebug assembleRelease --no-daemon
+.\gradlew.bat clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest assembleRelease --no-daemon --console=plain
 ```
 
 APK resultante:
@@ -36,93 +153,41 @@ APK resultante:
 app\build\outputs\apk\release\ssdownloader.apk
 ```
 
-Instalar:
-
 ```powershell
 adb install app\build\outputs\apk\release\ssdownloader.apk
 ```
 
-> La firma usa el keystore de depuración de Android, por lo que **no es válida para Google Play**. Para publicar, genera un keystore propio y actualiza `signingConfigs` en `app/build.gradle.kts`.
+<details>
+<summary><font color="#FE2C55">✍️ Detalles de la firma</font></summary>
 
-## Permisos
+La variante release se firma con el `debug.keystore` local para que el APK sea instalable de inmediato. Por eso **no es válido para Google Play**: para publicar, genera tu propio keystore y actualiza `signingConfigs` en `app/build.gradle.kts`.
 
-Solo se declaran los permisos que la app usa realmente:
+El nombre del artefacto se fija en Gradle como `ssdownloader.apk`; no se genera `app-release.apk`.
 
-- `INTERNET` y `ACCESS_NETWORK_STATE`: resolución del enlace y descarga.
-- `POST_NOTIFICATIONS`: se solicita en runtime desde API 33 para las notificaciones de `DownloadManager`; puedes denegarlo sin perder funcionalidad.
+</details>
 
-Ya no se declaran permisos de galería (`READ_MEDIA_*`, `READ/WRITE_EXTERNAL_STORAGE`) ni `RECORD_AUDIO`: la app no lee la galería ni graba audio.
+## 🎨 Paleta de color
 
-## Privacidad y seguridad
+| Uso | Muestra | Hex |
+|---|---|---|
+| Principal | <font color="#FE2C55">████████</font> | `#FE2C55` |
+| Acento frío | <font color="#25F4EE">████████</font> | `#25F4EE` |
+| Intro y formatos | <font color="#7B2FF7">████████</font> | `#7B2FF7` |
+| Fondo | <font color="#000000">████████</font> | `#000000` |
+| Superficies | <font color="#121212">████████</font> | `#121212` |
 
-La app **no recopila datos personales**: no requiere cuenta, no tiene analytics, publicidad, rastreadores ni servidores propios. El enlace que pegas se envía únicamente al servicio de conversión público para resolver el archivo y no se guarda en la app; los archivos descargados quedan solo en `Descargas/ssdownloader/` de tu dispositivo.
+> Las muestras usan `<font color>`; si un cliente Markdown las sanea, los mismos colores están horneados en el banner animado y en los badges.
 
-- Política completa: [PRIVACY_POLICY.md](PRIVACY_POLICY.md), también disponible desde el icono de privacidad de la cabecera de la app.
-- `allowBackup="false"` y `fullBackupContent="false"`: los datos de la app no se incluyen en backups del sistema.
-- `network_security_config.xml` + `usesCleartextTraffic="false"`: tráfico en texto claro bloqueado; HTTPS obligatorio.
-- Sin logs de enlaces ni errores, sin identificadores de dispositivo y sin historial local.
+## 👤 Creador
 
-## Estructura del proyecto
+> **Creado y mantenido por** <font color="#FE2C55">reymundo</font><br>
+> **Copyright:** <font color="#25F4EE">© 2026 samatha</font><br>
+> **Licencia:** [MIT](LICENSE)
 
-```text
-SSSTikApp/
-├── app/
-│   ├── src/main/
-│   │   ├── java/com/tiktokdownloader/app/
-│   │   │   ├── MainActivity.kt            # Edge-to-Edge, permisos y navegación
-│   │   │   ├── data/
-│   │   │   │   ├── DownloadMedia.kt       # Modelo de medios resueltos
-│   │   │   │   ├── DownloadLauncher.kt    # Encolado en DownloadManager
-│   │   │   │   ├── DownloadPaths.kt       # Ruta Descargas/ssdownloader/
-│   │   │   │   ├── DownloadPreview.kt     # Carátula por formato
-│   │   │   │   ├── ServiceUrls.kt         # URL del servicio ofuscada en Base64
-│   │   │   │   └── SsstikRepository.kt    # Resolución y parseo del HTML
-│   │   │   └── ui/
-│   │   │       ├── AppLogo.kt
-│   │   │       ├── IntroScreen.kt
-│   │   │       ├── HomeScreen.kt
-│   │   │       ├── DownloadScreen.kt
-│   │   │       ├── PrivacyDialog.kt       # Política de privacidad in-app
-│   │   │       └── theme/
-│   │   └── res/                           # Iconos, colores, tema y network_security_config.xml
-│   └── build.gradle.kts
-├── tools/
-│   └── generate_launcher_icons.py         # Generador del icono (requiere Pillow)
-├── .gitignore
-├── LICENSE
-├── PRIVACY_POLICY.md
-├── settings.gradle.kts
-└── gradle.properties
-```
+## 📄 Licencia
 
-## Icono de lanzador
+Distribuido bajo licencia [MIT](LICENSE). Úsalo de forma responsable y respeta los derechos de autor del contenido que descargues.
 
-Los PNG legacy, el foreground adaptativo y los XML vectoriales se generan desde una única definición geométrica:
+---
 
-```powershell
-python tools/generate_launcher_icons.py
-python tools/generate_launcher_icons.py --check
-```
-
-El chequeo verifica que todo el arte queda dentro del radio seguro del 66 % del lienzo y que el icono cuadrado es totalmente opaco. No es necesario ejecutarlo para compilar la app.
-
-## Notas importantes
-
-- El endpoint `/abc` del servicio es privado: si cambia su HTML o añade anti-bot, habrá que ajustar el parser.
-- Solo funcionan enlaces públicos de TikTok.
-- El nombre y el paquete incluyen “Tiktok”; revisa consideraciones de marca antes de publicar.
-- Usa la app de forma responsable y respeta los derechos de autor.
-
-## Colores usados
-
-| Color        | Hex       | Uso                     |
-|--------------|-----------|-------------------------|
-| TikTok Pink  | `#FE2C55` | Botón principal e icono |
-| TikTok Cyan  | `#25F4EE` | Acentos y gradientes    |
-| TikTok Purple| `#7B2FF7` | Intro y formatos        |
-| Black        | `#000000` | Fondo                   |
-| Dark         | `#121212` | Superficies             |
-
-## Licencia
-
-MIT. Consulta [LICENSE](LICENSE).
+<p align="center"><font color="#7B2FF7">Hecho con Kotlin, Compose y café ☕</font></p>
