@@ -1,114 +1,117 @@
 package com.tiktokdownloader.app
 
-import com.tiktokdownloader.app.data.SignedRequestBridge
-import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
+import com.tiktokdownloader.app.data.ANDROID_VR_PROFILE
+import com.tiktokdownloader.app.data.IOS_PROFILE
+import com.tiktokdownloader.app.data.InnertubeFormat
+import com.tiktokdownloader.app.data.InnertubePlayerResult
+import com.tiktokdownloader.app.data.InnertubeProfile
 import com.tiktokdownloader.app.data.VerificationRequiredException
 import com.tiktokdownloader.app.data.YouTubeResolver
-import com.tiktokdownloader.app.data.YouTubeSession
-import com.tiktokdownloader.app.data.trustedUrl
+import com.tiktokdownloader.app.data.youtubeVideoId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
 
 class YouTubeResolverTest {
 
-    private val session = YouTubeSession(TestUrls.sessionToken, "sid=abc", "Mozilla/5.0 Android")
+    private val progressiveMime = "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\""
+    private val audioMime = "audio/mp4; codecs=\"mp4a.40.2\""
 
-    private class FakeBridge(private val session: YouTubeSession) : SignedRequestBridge {
-        override suspend fun session(): YouTubeSession = session
-    }
+    private fun format(
+        url: String,
+        mimeType: String = progressiveMime,
+        height: Int = 0,
+        audioBitrate: Int = 0,
+        progressive: Boolean = true
+    ) = InnertubeFormat(
+        itag = 18,
+        url = url,
+        mimeType = mimeType,
+        qualityLabel = if (height > 0) "${height}p" else "",
+        width = 0,
+        height = height,
+        contentLength = 1_000L,
+        audioBitrate = audioBitrate,
+        audioQuality = "AUDIO_QUALITY_MEDIUM",
+        progressive = progressive
+    )
 
-    private fun resolveJson(
-        hdUrl: String = "",
-        sdUrl: String = "",
-        audioUrl: String = ""
-    ): String = buildString {
-        append('{')
-        append("\"ok\":true,\"title\":\"Demo\",\"duration\":\"3:33\",")
-        append("\"thumbnail\":\"${TestUrls.youtubePoster}\",")
-        append("\"provider\":\"youtube\",\"vkey\":\"youtube:abc\",")
-        append("\"video\":[")
-        append("{\"kind\":\"video\",\"label\":\"1080p\",\"ext\":\"MP4\",\"id\":\"hd\"")
-        if (hdUrl.isNotBlank()) append(",\"url\":\"$hdUrl\",\"dl\":\"/dl/hd\"")
-        append('}')
-        append(",{\"kind\":\"video\",\"label\":\"360p\",\"ext\":\"MP4\",\"id\":\"sd\"")
-        if (sdUrl.isNotBlank()) append(",\"url\":\"$sdUrl\"")
-        append('}')
-        append("],\"audio\":[")
-        append("{\"kind\":\"audio\",\"label\":\"MP3\",\"ext\":\"\",\"id\":\"mp3\"")
-        if (audioUrl.isNotBlank()) append(",\"url\":\"$audioUrl\"")
-        append('}')
-        append("]}")
-    }
+    private fun player(
+        formats: List<InnertubeFormat>,
+        title: String = "Demo",
+        durationSeconds: Long = 213L
+    ) = InnertubePlayerResult(title, durationSeconds, formats)
 
     @Test
-    fun eligeLaMejorCalidadParaVideoYAudioSinLlamarAStatus() = runBlocking {
-        val hd = TestUrls.youtube("v/1080.mp4")
-        val sd = TestUrls.youtube("v/360.mp4")
-        val audio = TestUrls.youtube("a/128.mp3")
-        val statusCalls = AtomicInteger()
-
-        val resolver = YouTubeResolver(
-            bridge = FakeBridge(session),
-            resolveCall = { _, _, _ -> resolveJson(hd, sd, audio) },
-            statusCall = { _, _ ->
-                statusCalls.incrementAndGet()
-                """{"ok":true,"state":"done","url":"$hd"}"""
+    fun eligeProgresivoConAudioYElMejorStreamAac() = runBlocking {
+        val high = TestUrls.googleVideo("v/360.mp4")
+        val low = TestUrls.googleVideo("v/240.mp4")
+        val audio = TestUrls.googleVideo("a/140.m4a")
+        val calls = mutableListOf<InnertubeProfile>()
+        val resolver = YouTubeResolver(playerCall = { _, profile ->
+            calls += profile
+            when (profile) {
+                ANDROID_VR_PROFILE -> player(
+                    listOf(format(high, height = 360), format(low, height = 240))
+                )
+                IOS_PROFILE -> player(
+                    listOf(
+                        format(TestUrls.googleVideo("a/140-low.m4a"), audioMime, audioBitrate = 64, progressive = false),
+                        format(audio, audioMime, audioBitrate = 128, progressive = false),
+                        format(
+                            TestUrls.googleVideo("a/251.webm"),
+                            "audio/webm; codecs=\"opus\"",
+                            audioBitrate = 256,
+                            progressive = false
+                        )
+                    )
+                )
+                else -> player(emptyList())
             }
-        )
+        })
 
         val media = resolver.resolve(TestUrls.youtubeWatch)
 
-        assertEquals(trustedUrl(YOUTUBE_SITE_HOST, "/dl/hd"), media.videoUrl)
-        assertEquals(sd, media.previewUrl)
+        assertEquals(high, media.videoUrl)
+        assertEquals(low, media.previewUrl)
         assertEquals(audio, media.mp3Url)
-        assertEquals(TestUrls.youtubePoster, media.posterUrl)
+        assertEquals("m4a", media.audioExtension)
         assertEquals("Demo", media.title)
         assertEquals("3:33", media.duration)
-        assertEquals(0, statusCalls.get())
+        assertEquals(listOf(ANDROID_VR_PROFILE, IOS_PROFILE), calls)
     }
 
     @Test
-    fun preparaFormatosDiferidosYRenuevaLaSesionSiElEnlaceCaduca() = runBlocking {
-        val refreshes = AtomicInteger()
-        val statusCalls = AtomicInteger()
-        val finalUrl = TestUrls.youtube("v/final.mp4")
-
-        val resolver = YouTubeResolver(
-            bridge = FakeBridge(session),
-            resolveCall = { _, _, fresh ->
-                if (fresh) refreshes.incrementAndGet()
-                resolveJson()
-            },
-            statusCall = { _, _ ->
-                if (statusCalls.incrementAndGet() == 1) {
-                    """{"ok":false,"error":"expired"}"""
-                } else {
-                    """{"ok":true,"state":"done","percent":100,"url":"$finalUrl"}"""
-                }
+    fun elFalloDelAudioNoRompeLaDescargaDelVideo() = runBlocking {
+        val video = TestUrls.googleVideo("v/360.mp4")
+        val resolver = YouTubeResolver(playerCall = { _, profile ->
+            if (profile == ANDROID_VR_PROFILE) {
+                player(listOf(format(video, height = 360)))
+            } else {
+                throw IOException("Audio no disponible")
             }
-        )
+        })
 
         val media = resolver.resolve(TestUrls.youtubeWatch)
 
-        assertEquals(finalUrl, media.videoUrl)
-        assertEquals(1, refreshes.get())
-        assertEquals(4, statusCalls.get())
+        assertEquals(video, media.videoUrl)
+        assertEquals(video, media.previewUrl)
+        assertNull(media.mp3Url)
     }
 
     @Test
-    fun elCaptchaDelSitioSeTraduceEnVerificacionVisible() {
-        val resolver = YouTubeResolver(
-            bridge = FakeBridge(session),
-            resolveCall = { _, _, _ ->
-                """{"ok":false,"info":"<span class=\"error\">Captcha required</span>","code":"CAPTCHA_REQUIRED"}"""
-            },
-            statusCall = { _, _ -> """{"ok":true}""" }
-        )
+    fun laVerificacionDelAudioSePropaga() {
+        val resolver = YouTubeResolver(playerCall = { _, profile ->
+            if (profile == ANDROID_VR_PROFILE) {
+                player(listOf(format(TestUrls.googleVideo("v/360.mp4"), height = 360)))
+            } else {
+                throw VerificationRequiredException()
+            }
+        })
 
         assertThrows(VerificationRequiredException::class.java) {
             runBlocking { resolver.resolve(TestUrls.youtubeWatch) }
@@ -116,18 +119,35 @@ class YouTubeResolverTest {
     }
 
     @Test
+    fun extraeElIdentificadorEnWatchShortsYoutuBe() {
+        assertEquals(TestUrls.youtubeId, youtubeVideoId(TestUrls.youtubeWatch))
+        assertEquals(TestUrls.youtubeId, youtubeVideoId(TestUrls.youtubeRoot))
+        assertEquals(TestUrls.youtubeId, youtubeVideoId(TestUrls.youtubeShort))
+        assertEquals(TestUrls.youtubeId, youtubeVideoId(TestUrls.youtubeShorts))
+        assertNull(youtubeVideoId(TestUrls.youtubeWatch.replace(TestUrls.youtubeId, "abc")))
+    }
+
+    @Test
     fun rechazaUnEnlaceFinalFueraDeLaListaBlanca() {
-        val resolver = YouTubeResolver(
-            bridge = FakeBridge(session),
-            resolveCall = { _, _, _ -> resolveJson() },
-            statusCall = { _, _ ->
-                """{"ok":true,"state":"done","url":"${TestUrls.forbidden("v.mp4")}"}"""
-            }
-        )
+        val resolver = YouTubeResolver(playerCall = { _, _ ->
+            player(listOf(format(TestUrls.forbidden("v.mp4"), height = 360)))
+        })
 
         val error = assertThrows(IOException::class.java) {
             runBlocking { resolver.resolve(TestUrls.youtubeWatch) }
         }
         assertTrue(error.message.orEmpty().contains("host permitido"))
+    }
+
+    @Test
+    fun sinFormatoProgresivoFallaConUnMensajeClaro() {
+        val resolver = YouTubeResolver(playerCall = { _, _ ->
+            player(listOf(format(TestUrls.googleVideo("a/140.m4a"), audioMime, progressive = false)))
+        })
+
+        val error = assertThrows(IOException::class.java) {
+            runBlocking { resolver.resolve(TestUrls.youtubeWatch) }
+        }
+        assertTrue(error.message.orEmpty().contains("MP4 con audio"))
     }
 }

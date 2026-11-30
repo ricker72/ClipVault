@@ -3,7 +3,6 @@ package com.tiktokdownloader.app.ui
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
-import android.webkit.WebSettings
 import android.widget.Toast
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
@@ -84,12 +83,12 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.tiktokdownloader.app.data.AllowedHosts
 import com.tiktokdownloader.app.data.DownloadFormat
+import com.tiktokdownloader.app.data.MOBILE_AGENT
 import com.tiktokdownloader.app.data.DownloadLauncher
 import com.tiktokdownloader.app.data.DownloadMedia
 import com.tiktokdownloader.app.data.DownloadPreview
 import com.tiktokdownloader.app.data.FacebookResolver
 import com.tiktokdownloader.app.data.Platform
-import com.tiktokdownloader.app.data.SignedRequestBridge
 import com.tiktokdownloader.app.data.VerificationRequiredException
 import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.data.buildDownloadPreview
@@ -113,7 +112,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun DownloadHubScreen(
     platform: Platform,
-    youtubeBridge: SignedRequestBridge,
+    youtubeResolver: YouTubeResolver,
     onBack: () -> Unit,
     onDownloadStarted: (Platform, List<Long>, String, DownloadPreview) -> Unit,
     onRequestNotifications: () -> Unit = {}
@@ -137,10 +136,10 @@ internal fun DownloadHubScreen(
         Platform.YOUTUBE -> "Videos · MP4 · MP3"
         Platform.FACEBOOK -> "Videos · HD · MP4"
     }
-    val deviceUserAgent = remember { WebSettings.getDefaultUserAgent(context) }
-    val resolver = remember(platform, youtubeBridge, deviceUserAgent) {
+    val deviceUserAgent = MOBILE_AGENT
+    val resolver = remember(platform, youtubeResolver, deviceUserAgent) {
         platform.resolver(
-            youtube = YouTubeResolver(youtubeBridge),
+            youtube = youtubeResolver,
             facebook = FacebookResolver(platformUserAgent(Platform.FACEBOOK, deviceUserAgent))
         )
     }
@@ -245,7 +244,7 @@ internal fun DownloadHubScreen(
         DownloadLauncher.enqueue(
             context,
             mp3Url,
-            mediaFileName(platform, DownloadFormat.AUDIO, "mp3", System.currentTimeMillis()),
+            mediaFileName(platform, DownloadFormat.AUDIO, current.audioExtension, System.currentTimeMillis()),
             "Audio MP3 de ${platform.displayName}",
             allowedHosts
         ).onSuccess { id ->

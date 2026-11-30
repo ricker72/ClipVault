@@ -12,7 +12,7 @@
 ![Almacenamiento local](https://img.shields.io/badge/Storage-Local%20only-7B2FF7?style=flat-square)
 ![HTTPS](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
 
-**Última actualización:** 29 de noviembre de 2026 · **Versión de la app:** 2.0
+**Última actualización:** 30 de noviembre de 2026 · **Versión de la app:** 2.0
 
 </div>
 
@@ -33,10 +33,9 @@
 
 | Dato | Para qué se usa | Dónde queda |
 |---|---|---|
-| 🔗 Enlace que pegas (TikTok, YouTube o Facebook) | Resolver el video, las imágenes o el audio disponibles | Se envía al servicio de resolución; **no se almacena en la app** |
+| 🔗 Enlace que pegas (TikTok, YouTube o Facebook) | Resolver el video, las imágenes o el audio disponibles | Viaja sólo a los sitios necesarios; **no se almacena en la app** |
 | 🎞️ Archivo descargado | Guardar exactamente lo que pediste | `Descargas/ssdownloader/` en tu dispositivo |
 | 🔔 Notificación de descarga | Avisarte de que el archivo terminó | Gestionada por el sistema Android |
-| 🍪 Token de sesión efímero (solo YouTube) | Generar la firma que permite resolver el enlace | Vive en una vista web oculta; se borra al cerrarse esa vista |
 
 La app **no** lee tu galería, **no** accede al micrófono, **no** lee contactos, **no** obtiene tu ubicación y **no** guarda historial de enlaces.
 
@@ -44,25 +43,25 @@ La app **no** lee tu galería, **no** accede al micrófono, **no** lee contactos
 <summary><font color="#7B2FF7">🔎 Qué ocurre durante una descarga</font></summary>
 
 1. Pegas un enlace. La app comprueba que sea HTTPS, que no incluya credenciales y que pertenezca a la plataforma elegida.
-2. El enlace se envía a un servicio de resolución externo para obtener los formatos disponibles.
-3. Si elegiste YouTube, una vista web oculta genera la firma de la petición. El script solo se acepta si su origen coincide exactamente con el esperado y la URL firmada es la que tú pediste.
+2. La app contacta a los sitios públicos necesarios para obtener los formatos disponibles. En YouTube lo hace directamente desde Kotlin, con una petición HTTPS al reproductor que sólo contiene el contexto del cliente y el id del vídeo.
+3. Si el sitio pide una verificación, la descarga se detiene con un mensaje claro: la app no intenta evadir captchas ni challenges.
 4. `DownloadManager` baja el archivo y Android muestra el aviso de finalización si diste permiso a notificaciones.
-5. La app no conserva el enlace ni una copia del archivo: solo existe el archivo en tu carpeta de descargas.
+5. La app no conserva el enlace ni una copia del archivo: solo existe el archivo en tu carpeta de descargas. En YouTube el audio se guarda como `.m4a` (AAC), aunque en la interfaz aparezca bajo la etiqueta «MP3».
 
 </details>
 
 ## 🌐 Servicios de terceros
 
-Para resolver un enlace, la app lo envía a un **servicio de resolución externo**. Ese servicio recibe la URL y responde con los formatos disponibles. La app no controla las prácticas de privacidad de ese servicio ni de las plataformas de origen; sus condiciones se rigen por sus propias políticas.
+Para resolver un enlace, la app contacta directamente a los **sitios públicos que sirven el contenido**. En YouTube esa consulta es un `POST` HTTPS al reproductor, sin vista web, cookies, claves de API ni tokens. Cada sitio aplica sus propias condiciones de privacidad; la app no controla esas políticas.
 
 - 🚫 No hay SDK de analytics, publicidad, *crash reporting* ni rastreadores.
 - 🚫 No hay servidores propios ni bases de datos en la nube.
 - ✅ Las direcciones de red del código están ofuscadas: no aparecen hosts en claro ni en el APK.
 
 <details>
-<summary><font color="#25F4EE">🧹 Cómo se limpia la sesión</font></summary>
+<summary><font color="#25F4EE">🧹 Sesiones y verificación</font></summary>
 
-La vista web oculta que se usa para generar firmas no se reutiliza entre sesiones. Al liberarla, la app elimina caché, cookies y almacenamiento local. La cabecera de firma se sanea antes de viajar y solo acepta caracteres seguros.
+La app no crea sesiones persistentes ni guarda cookies de YouTube: cada consulta es independiente y usa únicamente el id del vídeo y un perfil público de cliente. Si el sitio solicita verificación, la operación termina sin reintentos automáticos.
 
 </details>
 
@@ -85,7 +84,7 @@ Los archivos se guardan en `Descargas/ssdownloader/` y permanecen allí hasta qu
 - 🔐 Todo el tráfico de la app usa **HTTPS**; el texto claro está bloqueado por `network_security_config.xml`.
 - ✅ Se valida el host en cada salto y se rechazan enlaces con credenciales embebidas.
 - ✅ Los POST no siguen redirecciones, para que el cuerpo no se reenvíe a otro destino.
-- ✅ El origen del código que genera la firma se compara con el esperado y la firma debe corresponder a la URL solicitada.
+- ✅ YouTube se consulta desde Kotlin puro, sin vista web, cookies ni credenciales.
 - 🚫 No se escriben logs con enlaces ni errores que puedan revelar lo que descargas.
 - 🚫 No se recopilan identificadores de dispositivo.
 

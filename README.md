@@ -34,7 +34,7 @@
 - 📂 **Salida ordenada:** todo queda en `Descargas/ssdownloader/` de tu dispositivo.
 - 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
 - 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
-- ✅ **Calidad verificada:** 53 pruebas unitarias, lint sin errores y APK de release firmado.
+- ✅ **Calidad verificada:** 85 pruebas JVM, lint sin errores y APK de release firmado.
 
 ## 🎬 Flujo de uso
 
@@ -64,6 +64,8 @@ Intro animada  →  Selector de plataforma  →  Pegar enlace
 
 > El flujo de descarga es compartido: cambia la resolución y el tema, no la forma de usar la app.
 
+> En YouTube, el archivo de audio que entrega el reproductor es **AAC en contenedor M4A**; la interfaz lo sigue etiquetando como «MP3» por familiaridad, pero se guarda con extensión `.m4a`. El MP4 disponible es progresivo, de 360p, con vídeo y audio en el mismo archivo.
+
 ## 🏗️ Arquitectura del código
 
 Construida con **Kotlin**, **Jetpack Compose**, **Material 3** y **Coil**. Sin frameworks de navegación pesados: la navegación es un `when` sobre un sealed `Screen`.
@@ -77,12 +79,14 @@ app/src/main/java/com/tiktokdownloader/app/
 ├── data/
 │   ├── AllowedHosts.kt             # Lista blanca: HTTPS, host y credenciales
 │   ├── SafeHttp.kt                 # Conexiones y POST sin redirecciones
-│   ├── SignedRequestValidation.kt  # Origen y firma verificados
-│   ├── SignedRequestBridge.kt      # Puente JS ↔ Kotlin
-│   ├── Platform.kt                 # Dominios y extracción de enlaces
+│   ├── ServiceUrls.kt              # Hosts y rutas ofuscados
+│   ├── JsonSupport.kt              # Parseo JSON mínimo sin dependencias
+│   ├── SignedRequestValidation.kt  # Cabeceras saneadas y errores de verificación
+│   ├── Platform.kt                 # Dominios, enlaces e id de vídeo
 │   ├── PlatformResolvers.kt        # Resolución por plataforma
 │   ├── FacebookResolver.kt
-│   ├── YouTubeResolver.kt
+│   ├── YouTubeInnertubeClient.kt   # POST directo al reproductor de YouTube
+│   ├── YouTubeResolver.kt          # Selección de formatos y lista blanca
 │   ├── DownloadLauncher.kt         # Encolado en DownloadManager
 │   ├── DownloadPaths.kt            # Ruta Descargas/ssdownloader/
 │   ├── DownloadMedia.kt
@@ -93,12 +97,11 @@ app/src/main/java/com/tiktokdownloader/app/
     ├── PlatformSelectorScreen.kt
     ├── DownloadHubScreen.kt        # Enlace, vista previa y formatos
     ├── DownloadScreen.kt           # Progreso y acciones
-    ├── YouTubeSigningHost.kt       # Vista web oculta y limpieza de sesión
     ├── PrivacyDialog.kt
     ├── AppLogo.kt
     └── theme/                      # Color.kt y Theme.kt
 
-app/src/test/          # 53 pruebas JVM ( JUnit + MockWebServer )
+app/src/test/          # 85 pruebas JVM (JUnit + MockWebServer)
 app/src/androidTest/   # Navegación Compose, sin cargar sitios externos
 tools/                 # Generadores del icono y de estos assets animados
 docs/assets/           # banner.gif y privacy.gif
@@ -110,7 +113,8 @@ docs/assets/           # banner.gif y privacy.gif
 
 - **Una sola fuente de verdad para URLs:** `AllowedHosts` valida esquema, credenciales y host antes de cada salto de red.
 - **POST sin reenvío:** el cuerpo de la petición no se propaga a una redirección.
-- **Firmas comprobadas:** el origen del script y la URL firmada se comparan con la solicitada; la cabecera se sanea.
+- **YouTube sin vista web:** Kotlin consulta directamente el reproductor con dos perfiles públicos; no hay cookies, claves de API ni tokens.
+- **Verificación respetada:** si el servicio pide captcha o challenge, la app falla con un mensaje limpio en lugar de intentar evadirlo.
 - **Estados explícitos:** `PAUSED` deja de sondear el progreso en lugar de disfrazar un error.
 - **Notificaciones bajo demanda:** se piden solo cuando inicias una descarga, no al abrir la app.
 
@@ -122,7 +126,7 @@ docs/assets/           # banner.gif y privacy.gif
 | HTTPS obligatorio · texto claro bloqueado | <font color="#2E7D32">**Activo**</font> |
 | Hosts permitidos y credenciales rechazadas | <font color="#2E7D32">**Activo**</font> |
 | Redirecciones validadas · POST sin body en redirect | <font color="#2E7D32">**Activo**</font> |
-| Origen JS verificado · firma comparada con la URL | <font color="#2E7D32">**Activo**</font> |
+| YouTube sin vista web, cookies ni tokens · verificación no evadida | <font color="#2E7D32">**Activo**</font> |
 | Sin logs con enlaces · backup desactivado | <font color="#2E7D32">**Activo**</font> |
 
 <details>
@@ -131,7 +135,8 @@ docs/assets/           # banner.gif y privacy.gif
 - `network_security_config.xml` + `usesCleartextTraffic="false"`.
 - `allowBackup="false"` y `fullBackupContent="false"`.
 - Permisos mínimos: `INTERNET`, `ACCESS_NETWORK_STATE` y `POST_NOTIFICATIONS` (bajo demanda).
-- La vista web oculta usada para generar firmas limpia caché, cookies y almacenamiento al cerrarse.
+- YouTube se resuelve con `POST` HTTPS directo desde Kotlin; la petición sólo lleva el contexto del cliente y el id validado del vídeo.
+- Si YouTube devuelve `LOGIN_REQUIRED` u otra verificación, se muestra un error claro; la app no intenta sortearla.
 - Los hosts del código y de las pruebas están ofuscados: **0 hosts en claro** en `app/src` y en el APK.
 
 </details>

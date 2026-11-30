@@ -18,9 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.tiktokdownloader.app.data.DownloadPreview
-import com.tiktokdownloader.app.data.HttpSignedRequestBridge
 import com.tiktokdownloader.app.data.Platform
-import com.tiktokdownloader.app.data.SignedRequestBridge
+import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.ui.DownloadHubScreen
 import com.tiktokdownloader.app.ui.DownloadScreen
 import com.tiktokdownloader.app.ui.IntroScreen
@@ -73,19 +72,19 @@ class MainActivity : ComponentActivity() {
 @Composable
 internal fun AppNavigation(
     initialScreen: Screen = Screen.Intro,
-    testBridge: SignedRequestBridge? = null,
+    testYouTubeResolver: YouTubeResolver? = null,
     requestNotifications: () -> Unit = {}
 ) {
     var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
-    val defaultBridge = remember { HttpSignedRequestBridge() }
-    val youtubeBridge = testBridge ?: defaultBridge
+    val defaultResolver = remember { YouTubeResolver() }
+    val youtubeResolver = testYouTubeResolver ?: defaultResolver
 
     when (val current = screen) {
         Screen.Intro -> IntroScreen(onFinished = { screen = Screen.Selector })
         Screen.Selector -> PlatformSelectorScreen(onSelected = { screen = Screen.Hub(it) })
         is Screen.Hub -> DownloadHubScreen(
             platform = current.platform,
-            youtubeBridge = youtubeBridge,
+            youtubeResolver = youtubeResolver,
             onBack = { screen = Screen.Selector },
             onDownloadStarted = { platform, ids, label, preview ->
                 screen = Screen.Download(platform, ids, label, preview)

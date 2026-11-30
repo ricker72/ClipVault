@@ -43,6 +43,30 @@ private val URL_PATTERN: Regex by lazy {
     Regex("(?:${Regex.escape(HTTPS_PREFIX)}|${Regex.escape(HTTP_PREFIX)})[^\\s]+")
 }
 
+internal val YOUTUBE_VIDEO_ID_PATTERN: Regex = Regex("[A-Za-z0-9_-]{11}")
+
+/** Extrae el identificador de 11 caracteres de un enlace de YouTube ya validado. */
+internal fun youtubeVideoId(url: String): String? {
+    val uri = runCatching { URI(url) }.getOrNull() ?: return null
+    if (!uri.scheme.equals("https", ignoreCase = true)) return null
+    val host = uri.host.orEmpty().lowercase()
+    if (host !in YOUTUBE_HOSTS) return null
+
+    val path = uri.path.orEmpty()
+    val raw = when {
+        host == decodeObfuscated("eW91dHUuYmU=") -> path.trim('/').substringBefore('/')
+        path == "/watch" -> uri.query.orEmpty().split('&')
+            .firstOrNull { it.startsWith("v=", ignoreCase = true) }
+            ?.substringAfter('=')
+        path.startsWith("/shorts/") || path.startsWith("/live/") ->
+            path.substringAfter('/').substringAfter('/').substringBefore('/')
+        else -> null
+    } ?: return null
+
+    val candidate = raw.substringBefore('&').substringBefore('#')
+    return candidate.takeIf { YOUTUBE_VIDEO_ID_PATTERN.matches(it) }
+}
+
 /** Extrae un único enlace del texto pegado. Nunca acepta esquemas inseguros. */
 internal fun extractSingleUrl(text: String): String? {
     val candidate = URL_PATTERN.find(text.trim())?.value

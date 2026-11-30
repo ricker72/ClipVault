@@ -5,7 +5,7 @@ import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.HTTP_PREFIX
 import com.tiktokdownloader.app.data.HTTPS_PREFIX
 import com.tiktokdownloader.app.data.Platform
-import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
+import com.tiktokdownloader.app.data.YOUTUBE_API_HOST
 import com.tiktokdownloader.app.data.decodeObfuscated
 import com.tiktokdownloader.app.data.mediaFileName
 import com.tiktokdownloader.app.data.openTrustedConnection
@@ -48,13 +48,18 @@ class SecurityControlsTest {
     }
 
     @Test
-    fun laListaDeYouTubeNoIncluyeDominiosDeVerificacion() {
+    fun laListaDeYouTubeSoloAceptaElReproductorYGoogleVideo() {
         val apiRules = AllowedHosts.forPlatform(Platform.YOUTUBE)
         val challengeApex = decodeObfuscated("Y2hhbGxlbmdlcy5jbG91ZGZsYXJlLmNvbQ==")
 
-        assertTrue(AllowedHosts.isAllowed("$HTTPS_PREFIX$YOUTUBE_SITE_HOST/x", apiRules))
+        assertTrue(AllowedHosts.isAllowed("$HTTPS_PREFIX$YOUTUBE_API_HOST/x", apiRules))
+        assertTrue(AllowedHosts.isAllowed(TestUrls.googleVideo("video.mp4"), apiRules))
         assertFalse(AllowedHosts.isAllowed("$HTTPS_PREFIX$challengeApex/x", apiRules))
         assertFalse(AllowedHosts.isAllowed("${HTTPS_PREFIX}hagen.$challengeApex/x", apiRules))
+        assertFalse(AllowedHosts.isAllowed(TestUrls.forbidden("video.mp4"), apiRules))
+        assertFalse(
+            AllowedHosts.isAllowed(TestUrls.googleVideoSpoofed("v.mp4"), apiRules)
+        )
     }
 
     @Test

@@ -1,12 +1,11 @@
 package com.tiktokdownloader.app
 
-import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
-import com.tiktokdownloader.app.data.isVerificationError
+import com.tiktokdownloader.app.data.ANDROID_VR_PROFILE
+import com.tiktokdownloader.app.data.HTTPS_PREFIX
+import com.tiktokdownloader.app.data.innertubePlayerBody
 import com.tiktokdownloader.app.data.parseFacebookHtml
-import com.tiktokdownloader.app.data.parseResolveResponse
-import com.tiktokdownloader.app.data.parseStatusResponse
-import com.tiktokdownloader.app.data.resolveFinalUrl
-import com.tiktokdownloader.app.data.trustedUrl
+import com.tiktokdownloader.app.data.parseInnertubePlayer
+import com.tiktokdownloader.app.data.resolveInnertubeUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,98 +17,118 @@ import java.io.IOException
 class ResolverParsingTest {
 
     @Test
-    fun resolveLeeProveedorRaizFormatosYDlDelSitio() {
-        val video = TestUrls.youtube("v/1080.mp4")
-        val audio = TestUrls.youtube("a/128.mp3")
+    fun playerLeeTituloDuracionYFormatosProgresivosYAdaptativos() {
+        val progressive = TestUrls.googleVideo("v/360.mp4")
+        val audio = TestUrls.googleVideo("a/140.m4a")
         val json = """
             {
-              "ok": true,
-              "demo": false,
-              "title": "Demo",
-              "duration": "3:20",
-              "thumbnail": "${TestUrls.youtubePoster}",
-              "video": [
-                {"kind":"video","label":"1080p","ext":"MP4","size":"80.91 MB",
-                 "id":"IR8OOW9T3bAdt5Df","url":"$video","dl":"/download?f=1080"}
-              ],
-              "audio": [
-                {"kind":"audio","label":"MP3","ext":"","size":"3.45 MB",
-                 "id":"rVbNz2DH3itALDpw","url":"$audio"}
-              ],
-              "provider": "youtube",
-              "vkey": "youtube:abc"
+              "playabilityStatus": {"status": "OK", "reason": ""},
+              "videoDetails": {"title": "Demo", "lengthSeconds": "213"},
+              "streamingData": {
+                "formats": [
+                  {"itag":18,"url":"$progressive",
+                   "mimeType":"video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"",
+                   "qualityLabel":"360p","width":640,"height":360,
+                   "contentLength":"1000","audioBitrate":128}
+                ],
+                "adaptiveFormats": [
+                  {"itag":140,"url":"$audio",
+                   "mimeType":"audio/mp4; codecs=\"mp4a.40.2\"",
+                   "audioBitrate":128,"audioQuality":"AUDIO_QUALITY_MEDIUM"}
+                ]
+              }
             }
         """.trimIndent()
 
-        val result = parseResolveResponse(json)
+        val result = parseInnertubePlayer(json)
 
-        assertTrue(result.ok)
         assertEquals("Demo", result.title)
-        assertEquals("3:20", result.duration)
-        assertEquals(TestUrls.youtubePoster, result.thumbnail)
-        assertEquals("youtube", result.provider)
-        assertEquals("youtube:abc", result.vkey)
+        assertEquals(213L, result.durationSeconds)
         assertEquals(2, result.formats.size)
-
-        val format = result.formats.first()
-        assertEquals("video", format.kind)
-        assertEquals("1080p", format.label)
-        assertEquals("MP4", format.ext)
-        assertEquals("80.91 MB", format.size)
-        assertEquals("IR8OOW9T3bAdt5Df", format.id)
-        assertEquals("youtube", format.provider)
-        assertEquals("youtube:abc", format.vkey)
-        assertEquals(video, format.url)
-        assertEquals("/download?f=1080", format.dl)
-        assertEquals(video, resolveFinalUrl(format.url))
-        assertEquals(trustedUrl(YOUTUBE_SITE_HOST, "/download?f=1080"), resolveFinalUrl(format.dl))
+        assertEquals(18, result.formats.first().itag)
+        assertEquals(360, result.formats.first().height)
+        assertTrue(result.formats.first().progressive)
+        assertEquals(140, result.formats[1].itag)
+        assertFalse(result.formats[1].progressive)
+        assertEquals(128, result.formats[1].audioBitrate)
     }
 
     @Test
-    fun resolveDetectaLaRespuestaDeVerificacionDelSitio() {
+    fun unFormatoCifradoSeRechazaConMensajeExplicito() {
         val json = """
-            {"ok":false,"info":"<span class=\"error\">Captcha required</span>","code":"CAPTCHA_REQUIRED"}
+            {
+              "playabilityStatus": {"status": "OK"},
+              "videoDetails": {"title": "Demo", "lengthSeconds": "213"},
+              "streamingData": {
+                "formats": [
+                  {"itag":18,"signatureCipher":"s=abc&sp=sig&url=${TestUrls.googleVideo("v/360.mp4")}",
+                   "mimeType":"video/mp4","height":360}
+                ]
+              }
+            }
         """.trimIndent()
 
-        val result = parseResolveResponse(json)
+        val error = assertThrows(IOException::class.java) { parseInnertubePlayer(json) }
 
-        assertFalse(result.ok)
-        assertTrue(isVerificationError(result.error))
-        assertTrue(result.error.contains("Captcha required"))
-        assertEquals(0, result.formats.size)
+        assertTrue(error.message.orEmpty().contains("cifrado"))
     }
 
     @Test
-    fun statusLeeElEnlaceFinalYOtrosEstados() {
-        val final = TestUrls.youtube("final.mp4")
-        val done = parseStatusResponse(
-            """{"ok":true,"state":"done","percent":100,"url":"$final","dl":"/dl/final"}"""
-        )
+    fun decodificaEscapesEnLaUrlDelFormato() {
+        val expected = TestUrls.googleVideo("v/1.mp4?a=1&b=2")
+        val escaped = expected.replace("/", "\\/").replace("&", "\\u0026")
+        val json = """
+            {
+              "playabilityStatus": {"status": "OK"},
+              "videoDetails": {"title": "Demo", "lengthSeconds": "213"},
+              "streamingData": {
+                "formats": [
+                  {"itag":18,"url":"$escaped",
+                   "mimeType":"video/mp4","height":360}
+                ]
+              }
+            }
+        """.trimIndent()
 
-        assertTrue(done.ok)
-        assertEquals("done", done.state)
-        assertEquals(100, done.percent)
-        assertEquals(final, done.directUrl)
-        assertEquals("/dl/final", done.downloadUrl)
+        val result = parseInnertubePlayer(json)
 
-        val preparing = parseStatusResponse("""{"ok":true,"state":"working","percent":42}""")
-        assertEquals("working", preparing.state)
-        assertEquals(42, preparing.percent)
-        assertTrue(preparing.downloadUrl.isBlank())
-
-        val expired = parseStatusResponse("""{"ok":false,"error":"expired"}""")
-        assertFalse(expired.ok)
-        assertEquals("expired", expired.error)
+        assertEquals(expected, result.formats.first().url)
     }
 
     @Test
-    fun resolveFinalUrlSoloAceptaHttpsPermitidoORutasPropiasDelSitio() {
-        assertEquals(TestUrls.youtube("v/1.mp4"), resolveFinalUrl(TestUrls.youtube("v/1.mp4")))
+    fun sinStreamingDataFallaConUnMensajeClaro() {
+        val json = """
+            {"playabilityStatus":{"status":"OK"},"videoDetails":{"title":"Demo","lengthSeconds":"213"}}
+        """.trimIndent()
 
-        assertThrows(IOException::class.java) { resolveFinalUrl(TestUrls.forbidden("v.mp4")) }
-        assertThrows(IOException::class.java) { resolveFinalUrl("//${TestUrls.forbiddenHost}/v.mp4") }
-        assertThrows(IOException::class.java) { resolveFinalUrl("vista/relativa.mp4") }
-        assertThrows(IOException::class.java) { resolveFinalUrl("") }
+        val error = assertThrows(IOException::class.java) { parseInnertubePlayer(json) }
+
+        assertTrue(error.message.orEmpty().contains("formatos"))
+    }
+
+    @Test
+    fun resolveInnertubeUrlSoloAceptaHttpsEnHostsPermitidos() {
+        val allowed = TestUrls.googleVideo("v/1.mp4")
+
+        assertEquals(allowed, resolveInnertubeUrl(allowed))
+        assertEquals(TestUrls.googleVideo("v/2.mp4"), resolveInnertubeUrl("  ${TestUrls.googleVideo("v/2.mp4")}  "))
+
+        assertThrows(IOException::class.java) { resolveInnertubeUrl(TestUrls.forbidden("v.mp4")) }
+        assertThrows(IOException::class.java) { resolveInnertubeUrl("//${TestUrls.forbiddenHost}/v.mp4") }
+        assertThrows(IOException::class.java) { resolveInnertubeUrl("vista/relativa.mp4") }
+        assertThrows(IOException::class.java) { resolveInnertubeUrl("") }
+        assertThrows(IOException::class.java) {
+            resolveInnertubeUrl(allowed.replace(HTTPS_PREFIX, "http://"))
+        }
+    }
+
+    @Test
+    fun innertubePlayerBodyNoIncluyeUrlsNiCredencialesDelDispositivo() {
+        val body = innertubePlayerBody(TestUrls.youtubeId, ANDROID_VR_PROFILE)
+
+        assertFalse(body.contains("http"))
+        assertFalse(body.contains("Cookie"))
+        assertFalse(body.contains("X-Goog"))
     }
 
     @Test

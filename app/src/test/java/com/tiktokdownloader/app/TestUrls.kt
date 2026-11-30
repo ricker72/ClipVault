@@ -10,9 +10,9 @@ internal object TestUrls {
 
     private val tikCdn = decodeObfuscated("dGlrY2RuLmlv")
     private val servicePath = decodeObfuscated("L3Nzc3Rpay8=")
-    private val mediaHost = decodeObfuscated("bWVkaWEuc3N5b3V0dWJlLmNvbQ==")
-    private val converterHost = decodeObfuscated("ZHUuc2YtY29udmVydGVyLmNvbQ==")
     private val scontentHost = decodeObfuscated("c2NvbnRlbnQuZmJjZG4ubmV0")
+    private val googleVideoSubdomain = decodeObfuscated("cjE=")
+    private val googleVideoHost = decodeObfuscated("Lmdvb2dsZXZpZGVvLmNvbQ==")
 
     val snapHost = decodeObfuscated("ZGwuc25hcGNkbi5hcHA=")
     val fbCdnHost = decodeObfuscated("ZmJjZG4ubmV0")
@@ -34,7 +34,9 @@ internal object TestUrls {
     fun tiktok(suffix: String): String = "$scheme$tikCdn$servicePath$suffix"
     fun snap(suffix: String): String = "$scheme$snapHost/$suffix"
     fun fbImage(suffix: String): String = "$scheme$scontentHost/$suffix"
-    fun youtube(suffix: String): String = "$scheme$converterHost/$suffix"
+    fun googleVideo(suffix: String): String = "$scheme$googleVideoSubdomain$googleVideoHost/$suffix"
+    fun googleVideoSpoofed(suffix: String): String =
+        "$scheme$googleVideoSubdomain$googleVideoHost.$forbiddenHost/$suffix"
     fun forbidden(suffix: String): String = "$scheme$forbiddenHost/$suffix"
     fun cdn(suffix: String, host: String = cdnP16): String = "$scheme$host/$suffix"
 
@@ -44,16 +46,15 @@ internal object TestUrls {
     fun hostOf(url: String): String =
         url.substringAfter("://").substringBefore("/").substringBefore(":")
 
-    val youtubePoster: String = "$scheme$mediaHost/poster.jpg"
-    val youtubeWatch: String = "$scheme$wwwYoutubeHost/watch?v=abc"
-    val youtubeRoot: String = "$scheme$youtubeHost/watch?v=abc"
-    val youtubeShort: String = "$scheme$youtuBeHost/abc"
+    val youtubeId: String = "aBcDeFgHiJk"
+    val youtubeWatch: String = "$scheme$wwwYoutubeHost/watch?v=$youtubeId"
+    val youtubeRoot: String = "$scheme$youtubeHost/watch?v=$youtubeId"
+    val youtubeShort: String = "$scheme$youtuBeHost/$youtubeId"
+    val youtubeShorts: String = "$scheme$wwwYoutubeHost/shorts/$youtubeId"
     val facebookWatch: String = "$scheme$mFacebookHost/watch/?v=1"
     val facebookWwwWatch: String = "$scheme$wwwFacebookHost/watch/?v=1"
     val facebookRoot: String = "$scheme$facebookHost/watch/?v=1"
     val fbWatch: String = "$scheme$fbWatchHost/abc/"
-    /** Token con la misma forma que el atributo `data-token` del formulario. */
-    val sessionToken: String = "1796014755." + "a".repeat(64)
 
     val tiktokPost: String = "$scheme$wwwTiktokHost/@user/video/123"
     val tiktokShort: String = "$scheme$vmTiktokHost/ZMabc123/"

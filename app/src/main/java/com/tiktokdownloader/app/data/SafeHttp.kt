@@ -2,6 +2,7 @@ package com.tiktokdownloader.app.data
 
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -66,7 +67,7 @@ internal fun openTrustedConnection(
         if (code != HttpURLConnection.HTTP_OK) {
             val errorBody = runCatching {
                 connection.errorStream?.use { stream ->
-                    String(stream.readBytes().take(2_000).toByteArray(), Charsets.UTF_8)
+                    String(readBytesLimited(stream, 2_000, truncate = true), Charsets.UTF_8)
                 }
             }.getOrNull().orEmpty()
             val mitigation = connection.getHeaderField("Cf-Mitigated").orEmpty()
@@ -103,16 +104,25 @@ internal fun readTextLimited(
 internal fun readBytesLimited(
     connection: HttpURLConnection,
     maxBytes: Int = MAX_RESPONSE_BYTES
+): ByteArray = connection.inputStream.use { readBytesLimited(it, maxBytes) }
+
+private fun readBytesLimited(
+    input: InputStream,
+    maxBytes: Int,
+    truncate: Boolean = false
 ): ByteArray {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(8_192)
-    connection.inputStream.use { input ->
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            if (output.size() + read > maxBytes) throw IOException("Respuesta demasiado grande")
-            output.write(buffer, 0, read)
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        if (output.size() + read > maxBytes) {
+            if (!truncate) throw IOException("Respuesta demasiado grande")
+            val remaining = maxBytes - output.size()
+            if (remaining > 0) output.write(buffer, 0, remaining)
+            break
         }
+        output.write(buffer, 0, read)
     }
     return output.toByteArray()
 }

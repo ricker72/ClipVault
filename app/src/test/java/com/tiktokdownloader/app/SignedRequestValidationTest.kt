@@ -1,17 +1,10 @@
 package com.tiktokdownloader.app
 
-import com.tiktokdownloader.app.data.MOBILE_AGENT
-import com.tiktokdownloader.app.data.YOUTUBE_DOWNLOAD_PATH
-import com.tiktokdownloader.app.data.YOUTUBE_SITE_HOST
-import com.tiktokdownloader.app.data.YouTubeFormatOption
+import com.tiktokdownloader.app.data.ANDROID_VR_PROFILE
+import com.tiktokdownloader.app.data.innertubePlayerBody
 import com.tiktokdownloader.app.data.isVerificationError
+import com.tiktokdownloader.app.data.jsonQuote
 import com.tiktokdownloader.app.data.sanitizeHeaderValue
-import com.tiktokdownloader.app.data.signedRequestHeaders
-import com.tiktokdownloader.app.data.trustedUrl
-import com.tiktokdownloader.app.data.validatedSessionToken
-import com.tiktokdownloader.app.data.youtubeRefreshRequestBody
-import com.tiktokdownloader.app.data.youtubeResolveRequestBody
-import com.tiktokdownloader.app.data.youtubeStatusRequestBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -20,86 +13,6 @@ import org.junit.Test
 import java.io.IOException
 
 class SignedRequestValidationTest {
-
-    private val token = TestUrls.sessionToken
-
-    private fun format(
-        id: String = "IR8OOW9T3bAdt5Df",
-        kind: String = "video",
-        label: String = "1080p",
-        provider: String = "youtube",
-        vkey: String = "youtube:abc"
-    ) = YouTubeFormatOption(
-        id = id,
-        kind = kind,
-        label = label,
-        ext = "MP4",
-        size = "80.91 MB",
-        provider = provider,
-        vkey = vkey,
-        title = "Demo",
-        url = "",
-        dl = ""
-    )
-
-    @Test
-    fun soloAceptaElTokenConLaFormaDelFormulario() {
-        assertEquals(token, validatedSessionToken("  $token  "))
-
-        listOf("", "abc", "${token}x", token.replace('.', ':')).forEach { invalid ->
-            val error = assertThrows(IOException::class.java) {
-                validatedSessionToken(invalid)
-            }
-            assertTrue(error.message.orEmpty().contains("sesión válida"))
-        }
-    }
-
-    @Test
-    fun elCuerpoDeResolveUsaSoloElEnlaceDeYouTubeYLaSesion() {
-        val body = youtubeResolveRequestBody(TestUrls.youtubeWatch, token)
-
-        assertEquals(
-            "{\"url\":\"${TestUrls.youtubeWatch}\",\"token\":\"$token\",\"website\":\"\"," +
-                "\"lang\":\"es\",\"page\":\"$YOUTUBE_DOWNLOAD_PATH\"}",
-            body
-        )
-        assertFalse(body.contains(TestUrls.forbiddenHost))
-    }
-
-    @Test
-    fun elCuerpoDeRefreshMarcaLaPeticionComoFresca() {
-        val body = youtubeRefreshRequestBody(TestUrls.youtubeWatch, token)
-
-        assertTrue(body.contains("\"fresh\":true"))
-        assertTrue(body.contains("\"website\":\"\""))
-        assertTrue(body.contains("\"url\":\"${TestUrls.youtubeWatch}\""))
-    }
-
-    @Test
-    fun elCuerpoDeStatusIncluyeProveedorClaveYNombreDelFormato() {
-        val body = youtubeStatusRequestBody(format(), token)
-
-        assertEquals(
-            "{\"provider\":\"youtube\",\"id\":\"IR8OOW9T3bAdt5Df\",\"token\":\"$token\"," +
-                "\"vkey\":\"youtube:abc\",\"name\":\"Demo\",\"kind\":\"video\",\"fmt\":\"1080p\"}",
-            body
-        )
-    }
-
-    @Test
-    fun elCuerpoDeStatusRechazaFormatosQueNoPertenecenASuSesion() {
-        listOf(
-            format(provider = "otro"),
-            format(id = "../ruta"),
-            format(kind = "otro"),
-            format(label = "1080p\"}"),
-            format(vkey = "clave con espacios")
-        ).forEach { invalid ->
-            assertThrows(IllegalArgumentException::class.java) {
-                youtubeStatusRequestBody(invalid, token)
-            }
-        }
-    }
 
     @Test
     fun sanitizaElValorDeUnaCabecera() {
@@ -113,36 +26,44 @@ class SignedRequestValidationTest {
     }
 
     @Test
-    fun signedRequestHeadersIncluyeCookiesSoloCuandoExisten() {
-        val headers = signedRequestHeaders(" sid=abc; k=v ", "Mozilla/5.0 Android")
-
-        assertEquals("sid=abc; k=v", headers["Cookie"])
-        assertEquals("application/json; charset=UTF-8", headers["Content-Type"])
-        assertEquals("application/json, text/plain, */*", headers["Accept"])
-        assertEquals("Mozilla/5.0 Android", headers["User-Agent"])
-        assertEquals(trustedUrl(YOUTUBE_SITE_HOST), headers["Origin"])
-        assertEquals(trustedUrl(YOUTUBE_SITE_HOST, YOUTUBE_DOWNLOAD_PATH), headers["Referer"])
-        assertFalse(headers.containsKey("x-token"))
-    }
-
-    @Test
-    fun signedRequestHeadersOmiteCredencialesVaciasYSaneaInyecciones() {
-        val empty = signedRequestHeaders("", null)
-        assertFalse(empty.containsKey("Cookie"))
-        assertEquals(MOBILE_AGENT, empty["User-Agent"])
-
-        val headers = signedRequestHeaders("a\r\nX: 1", "Mozilla\r\nX: 1")
-        assertFalse(headers.getValue("Cookie").contains('\r'))
-        assertFalse(headers.getValue("Cookie").contains('\n'))
-        assertFalse(headers.getValue("User-Agent").contains('\r'))
-    }
-
-    @Test
     fun detectaLosErroresQuePidenVerificacion() {
         assertTrue(isVerificationError("captcha"))
         assertTrue(isVerificationError("CAPTCHA_REQUIRED"))
         assertTrue(isVerificationError("cf-mitigated"))
+        assertTrue(isVerificationError("turnstile"))
         assertTrue(isVerificationError("challenge_required"))
+        assertTrue(isVerificationError("Sign in to confirm you're not a bot"))
+        assertTrue(isVerificationError("Verificación requerida"))
+        assertFalse(isVerificationError("UNPLAYABLE"))
         assertFalse(isVerificationError("busy"))
+    }
+
+    @Test
+    fun jsonQuoteEscapaCaracteresDeControl() {
+        assertEquals("\"a\\\"b\\\\c\\n\"", jsonQuote("a\"b\\c\n"))
+        assertEquals("\"\\u0001\"", jsonQuote("\u0001"))
+    }
+
+    @Test
+    fun elCuerpoDePlayerUsaSoloElContextoDelClienteYElIdValidado() {
+        val body = innertubePlayerBody(TestUrls.youtubeId, ANDROID_VR_PROFILE)
+
+        assertTrue(body.contains("\"clientName\":\"ANDROID_VR\""))
+        assertTrue(body.contains("\"clientVersion\":\"1.65.10\""))
+        assertTrue(body.contains("\"videoId\":\"${TestUrls.youtubeId}\""))
+        assertTrue(body.contains("\"contentCheckOk\":true"))
+        assertTrue(body.contains("\"racyCheckOk\":true"))
+        assertFalse(body.contains("token"))
+        assertFalse(body.contains("visitorData"))
+        assertFalse(body.contains("\"key\""))
+    }
+
+    @Test
+    fun elCuerpoDePlayerRechazaIdentificadoresInvalidos() {
+        listOf("", "abc", TestUrls.youtubeId + "x", "../" + TestUrls.youtubeId).forEach { invalid ->
+            assertThrows(IOException::class.java) {
+                innertubePlayerBody(invalid, ANDROID_VR_PROFILE)
+            }
+        }
     }
 }

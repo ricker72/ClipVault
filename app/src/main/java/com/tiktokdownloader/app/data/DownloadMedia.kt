@@ -10,6 +10,8 @@ data class DownloadMedia(
     val previewUrl: String? = null,
     val posterUrl: String? = null,
     val mp3Url: String? = null,
+    /** Extensión real del stream de audio; YouTube entrega AAC en M4A, no MP3. */
+    val audioExtension: String = "m4a",
     val imageUrls: List<String> = emptyList(),
     val title: String? = null,
     val author: String? = null,

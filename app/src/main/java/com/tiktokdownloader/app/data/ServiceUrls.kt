@@ -36,12 +36,23 @@ internal val SERVICE_RESOLVE_URL: String by lazy { "${SERVICE_BASE_URL}abc?url=d
 
 internal fun serviceOrigin(): String = "$HTTPS_PREFIX$SERVICE_HOST"
 
-/** Sitio que entrega la sesión y atiende las peticiones de resolución de YouTube. */
-internal val YOUTUBE_SITE_HOST: String by lazy { decodeObfuscated("eW91dHViZXZpZGVvZG93bmxvYWRlci5zaXRl") }
-internal val YOUTUBE_DOWNLOAD_PATH: String by lazy { decodeObfuscated("L2VzL2Rvd25sb2FkMi8=") }
-internal val YOUTUBE_RESOLVE_PATH: String by lazy { decodeObfuscated("L2FwaS9yZXNvbHZl") }
-internal val YOUTUBE_TRACK_PATH: String by lazy { decodeObfuscated("L2FwaS90cmFjaw==") }
-internal val YOUTUBE_STATUS_PATH: String by lazy { decodeObfuscated("L2FwaS9zdGF0dXM=") }
+/** Endpoint del reproductor de YouTube, contactado directamente desde Kotlin. */
+internal val YOUTUBE_API_HOST: String by lazy { decodeObfuscated("d3d3LnlvdXR1YmUuY29t") }
+internal val YOUTUBE_PLAYER_PATH: String by lazy {
+    decodeObfuscated("L3lvdXR1YmVpL3YxL3BsYXllcj9wcmV0dHlQcmludD1mYWxzZQ==")
+}
+
+/** Agentes de los clientes públicos usados para consultar el reproductor. */
+internal val YOUTUBE_VR_AGENT: String by lazy {
+    decodeObfuscated(
+        "Y29tLmdvb2dsZS5hbmRyb2lkLmFwcHMueW91dHViZS52ci5vY3VsdXMvMS42NS4xMCAoTGludXg7IFU7IEFuZHJvaWQgMTJMOyBldXJla2EtdXNlciBCdWlsZC9TUTNBLjIyMDYwNS4wMDkuQTEpIGd6aXA="
+    )
+}
+internal val YOUTUBE_IOS_AGENT: String by lazy {
+    decodeObfuscated(
+        "Y29tLmdvb2dsZS5pb3MueW91dHViZS8yMS4yNi40IChpUGhvbmUxNiwyOyBVOyBDUFUgaU9TIDE4XzNfMSBsaWtlIE1hYyBPUyBYOyk="
+    )
+}
 
 internal val FACEBOOK_SITE_HOST: String by lazy { decodeObfuscated("ZmRvd25sb2FkZXIubmV0") }
 internal val FACEBOOK_SITE_PATH: String by lazy { decodeObfuscated("L2Vz") }

@@ -7,21 +7,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.InnertubePlayerResult
 import com.tiktokdownloader.app.data.Platform
-import com.tiktokdownloader.app.data.SignedRequestBridge
-import com.tiktokdownloader.app.data.YouTubeSession
+import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.ui.theme.TikTokDownloaderTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private val fakeYouTubeBridge = object : SignedRequestBridge {
-    override suspend fun session(): YouTubeSession = YouTubeSession(
-        token = "1764400000000." + "a".repeat(64),
-        cookies = null,
-        userAgent = "test-agent"
-    )
-}
+private val fakeYouTubeResolver = YouTubeResolver(
+    playerCall = { _, _ -> InnertubePlayerResult("Demo", 1L, emptyList()) }
+)
 
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
@@ -40,7 +36,7 @@ class NavigationTest {
                         label = "Video MP4",
                         preview = DownloadPreview(format = DownloadFormat.VIDEO)
                     ),
-                    testBridge = fakeYouTubeBridge
+                    testYouTubeResolver = fakeYouTubeResolver
                 )
             }
         }
@@ -58,7 +54,7 @@ class NavigationTest {
             TikTokDownloaderTheme {
                 AppNavigation(
                     initialScreen = Screen.Hub(Platform.YOUTUBE),
-                    testBridge = fakeYouTubeBridge
+                    testYouTubeResolver = fakeYouTubeResolver
                 )
             }
         }
