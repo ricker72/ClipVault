@@ -1,0 +1,89 @@
+package com.tiktokdownloader.app.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Registro de descargas de la app.
+ *
+ * Es la unica fuente de verdad para la pestana Descargas: conserva el historial
+ * entre sesiones y se actualiza cuando el motor reporta un estado terminal. No
+ * inicia ni cancela trabajos; eso sigue en `DownloadLauncher` y `HdDownloadRepository`.
+ */
+internal object DownloadRegistry {
+
+    private const val MAX_RECORDS = DownloadRecordCodec.MAX_RECORDS
+
+    private val lock = Any()
+    private val _records = MutableStateFlow<List<DownloadRecord>>(emptyList())
+    val records: StateFlow<List<DownloadRecord>> = _records.asStateFlow()
+
+    private var store: DownloadHistoryStore? = null
+
+    fun ensureLoaded(context: Context) {
+        synchronized(lock) {
+            if (store != null) return
+            val history = DownloadHistoryStore(context)
+            store = history
+            _records.value = history.read()
+                .distinctBy { it.id }
+                .sortedByDescending { it.createdAt }
+                .take(MAX_RECORDS)
+        }
+    }
+
+    fun add(context: Context, record: DownloadRecord) {
+        ensureLoaded(context)
+        mutate { current ->
+            (listOf(record) + current.filterNot { it.id == record.id }).take(MAX_RECORDS)
+        }
+    }
+
+    fun saveSnapshot(context: Context, id: String, snapshot: DownloadSnapshot) {
+        ensureLoaded(context)
+        mutate { current ->
+            current.map { record ->
+                if (record.id == id && record.lastSnapshot != snapshot) {
+                    record.copy(lastSnapshot = snapshot)
+                } else {
+                    record
+                }
+            }
+        }
+    }
+
+    /**
+     * Marca una descarga como cancelada por el usuario.
+     *
+     * El motor puede seguir devolviendo el ultimo progreso activo (o dejar de
+     * conocer el trabajo), asi que el historial conserva la intencion para que
+     * la tarjeta no quede atrapada en "En curso".
+     */
+    fun markCancelled(context: Context, id: String) {
+        ensureLoaded(context)
+        mutate { current ->
+            current.map { record ->
+                if (record.id == id && !record.cancelled) record.copy(cancelled = true) else record
+            }
+        }
+    }
+
+    /** Quita registros del historial; nunca elimina archivos del dispositivo. */
+    fun remove(context: Context, ids: Collection<String>) {
+        ensureLoaded(context)
+        if (ids.isEmpty()) return
+        val toRemove = ids.toSet()
+        mutate { current -> current.filterNot { it.id in toRemove } }
+    }
+
+    private fun mutate(transform: (List<DownloadRecord>) -> List<DownloadRecord>) {
+        synchronized(lock) {
+            val next = transform(_records.value)
+            if (next == _records.value) return
+            _records.value = next
+            store?.write(next)
+        }
+    }
+}

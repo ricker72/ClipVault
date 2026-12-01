@@ -65,7 +65,7 @@ class NavigationTest {
         composeRule.onNodeWithText("Descarga sin marca de agua").assertIsDisplayed()
 
         composeRule.onNodeWithTag("tab_descargas").performClick()
-        composeRule.onNodeWithText("Centro de descargas").assertIsDisplayed()
+        composeRule.onNodeWithTag("downloads_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("tab_ajustes").performClick()
         composeRule.onNodeWithText("Tema, AMOLED y preferencias. Llegan en una etapa posterior.")

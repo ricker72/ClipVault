@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -30,15 +29,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.DownloadRegistry
 import com.tiktokdownloader.app.data.DownloadSource
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.YouTubeResolver
+import com.tiktokdownloader.app.data.downloadRecord
 import com.tiktokdownloader.app.ui.DownloadScreen
 import com.tiktokdownloader.app.ui.HomeScreen
 import com.tiktokdownloader.app.ui.IntroScreen
 import com.tiktokdownloader.app.ui.components.AppBottomBar
 import com.tiktokdownloader.app.ui.components.PlaceholderScreen
+import com.tiktokdownloader.app.ui.downloads.DownloadsScreen
 import com.tiktokdownloader.app.ui.theme.LocalAppColors
 import com.tiktokdownloader.app.ui.theme.TikTokDownloaderTheme
 import kotlinx.parcelize.Parcelize
@@ -62,7 +65,8 @@ internal sealed interface Screen : Parcelable {
         val platform: Platform,
         val source: DownloadSource,
         val label: String,
-        val preview: DownloadPreview
+        val preview: DownloadPreview,
+        val returnTab: AppTab = AppTab.HOME
     ) : Screen
 }
 
@@ -115,6 +119,7 @@ internal fun AppNavigation(
     var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
     val defaultResolver = remember { YouTubeResolver() }
     val youtubeResolver = testYouTubeResolver ?: defaultResolver
+    val context = LocalContext.current
 
     when (val current = screen) {
         Screen.Intro -> IntroScreen(onFinished = { screen = Screen.Root() })
@@ -124,7 +129,17 @@ internal fun AppNavigation(
             youtubeResolver = youtubeResolver,
             onTabChange = { screen = current.copy(tab = it, initialUrl = null) },
             onDownloadStarted = { platform, source, label, preview ->
-                screen = Screen.Download(platform, source, label, preview)
+                DownloadRegistry.add(
+                    context,
+                    downloadRecord(platform, source, label, preview)
+                )
+                screen = Screen.Download(
+                    platform = platform,
+                    source = source,
+                    label = label,
+                    preview = preview,
+                    returnTab = current.tab
+                )
             },
             requestNotifications = requestNotifications,
             requestStorage = requestStorage
@@ -134,7 +149,7 @@ internal fun AppNavigation(
             source = current.source,
             label = current.label,
             preview = current.preview,
-            onBack = { screen = Screen.Root() }
+            onBack = { screen = Screen.Root(tab = current.returnTab) }
         )
     }
 }
@@ -178,10 +193,8 @@ private fun AppShell(
                         onRequestStorage = requestStorage
                     )
 
-                    AppTab.DOWNLOADS -> PlaceholderScreen(
-                        title = "Centro de descargas",
-                        message = "Aquí verás el progreso y el historial de tus descargas. Llega en la siguiente etapa.",
-                        icon = Icons.Rounded.Download
+                    AppTab.DOWNLOADS -> DownloadsScreen(
+                        onGoHome = { onTabChange(AppTab.HOME) }
                     )
 
                     AppTab.SETTINGS -> PlaceholderScreen(
