@@ -9,7 +9,6 @@ import android.os.Build
 import android.text.format.Formatter
 import android.widget.Toast
 import android.widget.VideoView
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,20 +18,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -41,8 +36,6 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -68,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,6 +83,8 @@ import com.tiktokdownloader.app.data.VerificationRequiredException
 import com.tiktokdownloader.app.data.VideoQuality
 import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.data.buildDownloadPreview
+import com.tiktokdownloader.app.data.detectPlatform
+import com.tiktokdownloader.app.data.extractSingleUrl
 import com.tiktokdownloader.app.data.extractUrl
 import com.tiktokdownloader.app.data.mediaFileName
 import com.tiktokdownloader.app.data.platformUserAgent
@@ -98,10 +94,10 @@ import com.tiktokdownloader.app.service.HdDownloadService
 import com.tiktokdownloader.app.ui.components.EmptyState
 import com.tiktokdownloader.app.ui.components.FormatCard
 import com.tiktokdownloader.app.ui.components.LinkInput
+import com.tiktokdownloader.app.ui.components.PlatformSelectorRow
+import com.tiktokdownloader.app.ui.components.PrimaryActionButton
 import com.tiktokdownloader.app.ui.components.SectionHeader
 import com.tiktokdownloader.app.ui.components.brandColor
-import com.tiktokdownloader.app.ui.components.headline
-import com.tiktokdownloader.app.ui.components.tagline
 import com.tiktokdownloader.app.ui.theme.LocalAppColors
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -110,23 +106,24 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun DownloadHubScreen(
-    platform: Platform,
+internal fun HomeScreen(
     initialUrl: String? = null,
     youtubeResolver: YouTubeResolver,
-    onBack: () -> Unit,
     onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
     onRequestNotifications: () -> Unit = {},
-    onRequestStorage: () -> Unit = {}
+    onRequestStorage: () -> Unit = {},
+    autoDetectClipboard: Boolean = true
 ) {
     val colors = LocalAppColors.current
-    var url by rememberSaveable(platform) { mutableStateOf(initialUrl.orEmpty()) }
-    var isResolving by remember(platform) { mutableStateOf(false) }
-    var media by rememberSaveable(platform) { mutableStateOf<DownloadMedia?>(null) }
-    var showPreviewDialog by rememberSaveable(platform) { mutableStateOf(false) }
+    var platform by rememberSaveable { mutableStateOf(Platform.TIKTOK) }
+    var url by rememberSaveable { mutableStateOf(initialUrl.orEmpty()) }
+    var isResolving by remember { mutableStateOf(false) }
+    var media by rememberSaveable { mutableStateOf<DownloadMedia?>(null) }
+    var showPreviewDialog by rememberSaveable { mutableStateOf(false) }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
-    var initialUrlConsumed by rememberSaveable(platform) { mutableStateOf(false) }
-    var notificationRequested by rememberSaveable(platform) { mutableStateOf(false) }
+    var initialUrlApplied by rememberSaveable { mutableStateOf(false) }
+    var clipboardDone by rememberSaveable { mutableStateOf(false) }
+    var notificationRequested by rememberSaveable { mutableStateOf(false) }
     var resolveJob by remember { mutableStateOf<Job?>(null) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -134,13 +131,14 @@ internal fun DownloadHubScreen(
 
     val accent = platform.brandColor
     val deviceUserAgent = MOBILE_AGENT
-    val resolver = remember(platform, youtubeResolver, deviceUserAgent) {
-        platform.resolver(
-            youtube = youtubeResolver,
-            facebook = FacebookResolver(platformUserAgent(Platform.FACEBOOK, deviceUserAgent))
-        )
+    val facebookResolver = remember(deviceUserAgent) {
+        FacebookResolver(platformUserAgent(Platform.FACEBOOK, deviceUserAgent))
     }
-    val allowedHosts = remember(platform) { AllowedHosts.forPlatform(platform) }
+
+    fun resolverFor(target: Platform) = target.resolver(
+        youtube = youtubeResolver,
+        facebook = facebookResolver
+    )
 
     fun ensureNotifications() {
         if (!notificationRequested) {
@@ -149,26 +147,47 @@ internal fun DownloadHubScreen(
         }
     }
 
-    BackHandler(onBack = onBack)
+    fun switchPlatform(target: Platform) {
+        if (target == platform) return
+        resolveJob?.cancel()
+        isResolving = false
+        media = null
+        platform = target
+    }
+
+    fun readClipboardText(): String? = runCatching {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clip = clipboard?.primaryClip
+        if (clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).coerceToText(context)?.toString()?.trim()
+        } else {
+            null
+        }
+    }.getOrNull()
 
     fun resolveMedia(raw: String) {
         if (raw.isBlank()) {
             Toast.makeText(context, "Pega un enlace de ${platform.displayName}", Toast.LENGTH_SHORT).show()
             return
         }
-        val link = platform.extractUrl(raw)
+        // La plataforma detectada manda: validar y resolver con ella, no con la
+        // seleccion previa (que puede haberse quedado atras al pegar un enlace).
+        val target = detectPlatform(raw) ?: platform
+        val link = target.extractUrl(raw)
         if (link == null) {
-            Toast.makeText(context, "Pega un enlace de ${platform.displayName} válido", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Pega un enlace de ${target.displayName} válido", Toast.LENGTH_SHORT).show()
             return
         }
+        if (target != platform) switchPlatform(target)
         keyboardController?.hide()
         // Una sola resolucion viva: si el usuario pulsa varias veces, gana la ultima.
         resolveJob?.cancel()
         isResolving = true
         media = null
+        val activeResolver = resolverFor(target)
         resolveJob = scope.launch {
             try {
-                val result = resolver.resolve(link)
+                val result = activeResolver.resolve(link)
                 // Si otra resolucion tomo el relevo, esta ya no debe pintar nada.
                 if (!isActive) return@launch
                 media = result
@@ -194,12 +213,36 @@ internal fun DownloadHubScreen(
         }
     }
 
-    LaunchedEffect(platform, initialUrl) {
-        if (!initialUrlConsumed && !initialUrl.isNullOrBlank()) {
-            initialUrlConsumed = true
-            url = initialUrl
-            resolveMedia(initialUrl)
+    fun pasteAndResolve() {
+        val pasted = readClipboardText()
+        if (pasted.isNullOrBlank()) {
+            Toast.makeText(context, "Portapapeles vacío", Toast.LENGTH_SHORT).show()
+            return
         }
+        url = pasted
+        detectPlatform(pasted)?.let(::switchPlatform)
+        Toast.makeText(context, "Enlace pegado ✓", Toast.LENGTH_SHORT).show()
+        resolveMedia(pasted)
+    }
+
+    LaunchedEffect(initialUrl) {
+        if (!initialUrlApplied && !initialUrl.isNullOrBlank()) {
+            initialUrlApplied = true
+            url = initialUrl
+            detectPlatform(initialUrl)?.let(::switchPlatform)
+        }
+    }
+
+    // El portapapeles solo prellena: nunca navega ni descarga por su cuenta.
+    LaunchedEffect(Unit) {
+        if (!autoDetectClipboard || clipboardDone) return@LaunchedEffect
+        clipboardDone = true
+        if (url.isNotBlank()) return@LaunchedEffect
+        val text = readClipboardText() ?: return@LaunchedEffect
+        val detected = detectPlatform(text) ?: return@LaunchedEffect
+        val link = extractSingleUrl(text) ?: return@LaunchedEffect
+        url = link
+        switchPlatform(detected)
     }
 
     fun notifyEnqueueError(error: Throwable) {
@@ -214,6 +257,7 @@ internal fun DownloadHubScreen(
         ensureNotifications()
         val current = media ?: return
         val fileName = mediaFileName(platform, DownloadFormat.VIDEO, "mp4", System.currentTimeMillis())
+        val allowedHosts = AllowedHosts.forPlatform(platform)
         if (quality.requiresMux) {
             val missing = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
                 ContextCompat.checkSelfPermission(
@@ -267,6 +311,7 @@ internal fun DownloadHubScreen(
         val urls = current.imageUrls.ifEmpty { listOfNotNull(current.posterUrl) }
         if (urls.isEmpty()) return
         ensureNotifications()
+        val allowedHosts = AllowedHosts.forPlatform(platform)
         val timestamp = System.currentTimeMillis()
         val ids = mutableListOf<Long>()
         urls.forEachIndexed { index, imageUrl ->
@@ -292,6 +337,7 @@ internal fun DownloadHubScreen(
         val current = media ?: return
         val mp3Url = current.mp3Url ?: return
         ensureNotifications()
+        val allowedHosts = AllowedHosts.forPlatform(platform)
         DownloadLauncher.enqueue(
             context,
             mp3Url,
@@ -308,34 +354,33 @@ internal fun DownloadHubScreen(
         }.onFailure(::notifyEnqueueError)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
         ) {
+            Spacer(modifier = Modifier.height(16.dp))
+
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Cambiar plataforma",
-                        tint = colors.textPrimary
-                    )
-                }
+                AppLogo(size = 44.dp)
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "TikTok Downloader",
                         color = colors.textPrimary,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "${platform.tagline} · ${platform.displayName}",
+                        text = "Videos · Imágenes · MP3",
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -349,155 +394,135 @@ internal fun DownloadHubScreen(
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Descarga sin marca de agua",
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.headlineMedium
+            )
+            Text(
+                text = "Elige la plataforma, pega el enlace y descarga.",
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            PlatformSelectorRow(
+                selected = platform,
+                onSelect = ::switchPlatform
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            LinkInput(
+                value = url,
+                onValueChange = { text ->
+                    url = text
+                    if (text.isBlank()) media = null
+                    detectPlatform(text)?.let(::switchPlatform)
+                },
+                placeholder = "Pega el enlace de ${platform.displayName} aquí...",
+                label = "Enlace de ${platform.displayName}",
+                accent = accent,
+                enabled = !isResolving,
+                onDone = { resolveMedia(url) },
+                modifier = Modifier.testTag("home_link_input")
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Text(
-                    text = platform.headline,
-                    color = colors.textPrimary,
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Text(
-                    text = "Pega un enlace, mira la vista previa y elige el formato.",
-                    color = colors.textSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                LinkInput(
-                    value = url,
-                    onValueChange = {
-                        url = it
-                        if (it.isBlank()) media = null
-                    },
-                    placeholder = "Pega el enlace de ${platform.displayName} aquí...",
-                    label = "Enlace de ${platform.displayName}",
-                    accent = accent,
-                    enabled = !isResolving,
-                    onDone = { resolveMedia(url) }
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                OutlinedButton(
+                    onClick = ::pasteAndResolve,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    enabled = !isResolving
                 ) {
-                    Button(
-                        onClick = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = clipboard.primaryClip
-                            if (clip != null && clip.itemCount > 0) {
-                                val pasted = clip.getItemAt(0).coerceToText(context).toString().trim()
-                                url = pasted
-                                Toast.makeText(context, "Enlace pegado ✓", Toast.LENGTH_SHORT).show()
-                                resolveMedia(pasted)
-                            } else {
-                                Toast.makeText(context, "Portapapeles vacío", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(54.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        enabled = !isResolving,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.surfaceElevated,
-                            contentColor = colors.textPrimary,
-                            disabledContainerColor = colors.surface,
-                            disabledContentColor = colors.textSecondary
-                        )
-                    ) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = colors.textPrimary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Pegar", style = MaterialTheme.typography.labelLarge)
-                    }
-
-                    OutlinedButton(
-                        onClick = { resolveMedia(url) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(54.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        enabled = !isResolving && url.isNotBlank()
-                    ) {
-                        Icon(Icons.Rounded.Search, contentDescription = null, tint = accent)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Vista previa", color = colors.textPrimary, style = MaterialTheme.typography.labelLarge)
-                    }
+                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = colors.textPrimary)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Pegar", color = colors.textPrimary, style = MaterialTheme.typography.labelLarge)
                 }
 
+                PrimaryActionButton(
+                    text = "Vista previa",
+                    onClick = { resolveMedia(url) },
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Rounded.Search,
+                    enabled = !isResolving && url.isNotBlank()
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            val current = media
+            if (current != null) {
+                PreviewCard(
+                    media = current,
+                    platform = platform,
+                    accent = accent,
+                    onPlay = { showPreviewDialog = true }
+                )
+
                 Spacer(modifier = Modifier.height(20.dp))
 
-                val current = media
-                if (current != null) {
-                    PreviewCard(
-                        media = current,
-                        platform = platform,
-                        accent = accent,
-                        onPlay = { showPreviewDialog = true }
+                SectionHeader(title = "Descargar como", subtitle = "Elige calidad y formato")
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                val qualities = current.videoQualities.ifEmpty {
+                    listOfNotNull(current.videoUrl?.let {
+                        VideoQuality(label = "Video", height = 0, videoUrl = it)
+                    })
+                }
+                qualities.forEach { quality ->
+                    FormatCard(
+                        icon = Icons.Rounded.Download,
+                        label = "Video ${quality.label}",
+                        detail = qualityDetail(quality, context),
+                        color = accent,
+                        enabled = true,
+                        onClick = { enqueueVideo(quality) }
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
 
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    SectionHeader(title = "Descargar como", subtitle = "Elige calidad y formato")
+                if (platform == Platform.TIKTOK) {
+                    FormatCard(
+                        icon = Icons.Rounded.Image,
+                        label = "Imágenes",
+                        detail = "${current.imageUrls.size} disponible(s)",
+                        color = colors.accent,
+                        enabled = current.hasImages,
+                        onClick = ::enqueueImages
+                    )
 
                     Spacer(modifier = Modifier.height(10.dp))
-
-                    val qualities = current.videoQualities.ifEmpty {
-                        listOfNotNull(current.videoUrl?.let {
-                            VideoQuality(label = "Video", height = 0, videoUrl = it)
-                        })
-                    }
-                    qualities.forEach { quality ->
-                        FormatCard(
-                            icon = Icons.Rounded.Download,
-                            label = "Video ${quality.label}",
-                            detail = qualityDetail(quality, context),
-                            color = accent,
-                            enabled = true,
-                            onClick = { enqueueVideo(quality) }
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-
-                    if (platform == Platform.TIKTOK) {
-                        FormatCard(
-                            icon = Icons.Rounded.Image,
-                            label = "Imágenes",
-                            detail = "${current.imageUrls.size} disponible(s)",
-                            color = colors.accent,
-                            enabled = current.hasImages,
-                            onClick = ::enqueueImages
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-
-                    FormatCard(
-                        icon = Icons.Rounded.Audiotrack,
-                        label = "Audio MP3",
-                        detail = "Extrae el audio",
-                        color = colors.primary,
-                        enabled = current.hasAudio,
-                        onClick = ::enqueueAudio
-                    )
-                } else {
-                    EmptyState(
-                        title = "Pega un enlace para ver la vista previa",
-                        subtitle = "TikTok, YouTube o Facebook · sin marca de agua"
-                    )
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                FormatCard(
+                    icon = Icons.Rounded.Audiotrack,
+                    label = "Audio MP3",
+                    detail = "Extrae el audio",
+                    color = colors.primary,
+                    enabled = current.hasAudio,
+                    onClick = ::enqueueAudio
+                )
+            } else {
+                EmptyState(
+                    title = "Pega un enlace para ver la vista previa",
+                    subtitle = "${platform.displayName} · sin marca de agua"
+                )
             }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
 
         LoadingOverlay(visible = isResolving, accent = accent)

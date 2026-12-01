@@ -3,7 +3,9 @@ package com.tiktokdownloader.app
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadPreview
@@ -27,7 +29,7 @@ class NavigationTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun atrasDesdeDescargaVuelveAlHubDeLaPlataforma() {
+    fun atrasDesdeDescargaVuelveAlInicio() {
         composeRule.setContent {
             TikTokDownloaderTheme {
                 AppNavigation(
@@ -50,20 +52,26 @@ class NavigationTest {
     }
 
     @Test
-    fun atrasDesdeElHubVuelveAlSelector() {
+    fun laBarraInferiorNavegaEntrePestanas() {
         composeRule.setContent {
             TikTokDownloaderTheme {
                 AppNavigation(
-                    initialScreen = Screen.Hub(Platform.YOUTUBE),
+                    initialScreen = Screen.Root(),
                     testYouTubeResolver = fakeYouTubeResolver
                 )
             }
         }
 
-        composeRule.onNodeWithText("Descarga videos y MP3 de YouTube").assertIsDisplayed()
-        composeRule.activityRule.scenario.onActivity {
-            it.onBackPressedDispatcher.onBackPressed()
-        }
-        composeRule.onNodeWithText("¿Qué quieres descargar?").assertIsDisplayed()
+        composeRule.onNodeWithText("Descarga sin marca de agua").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("tab_descargas").performClick()
+        composeRule.onNodeWithText("Centro de descargas").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("tab_ajustes").performClick()
+        composeRule.onNodeWithText("Tema, AMOLED y preferencias. Llegan en una etapa posterior.")
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithTag("tab_inicio").performClick()
+        composeRule.onNodeWithText("Descarga sin marca de agua").assertIsDisplayed()
     }
 }
