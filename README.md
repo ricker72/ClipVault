@@ -12,6 +12,7 @@
 ![Versión](https://img.shields.io/badge/Version-2.1-FE2C55?style=flat-square)
 ![Licencia](https://img.shields.io/badge/License-MIT-25F4EE?style=flat-square)
 ![Analytics](https://img.shields.io/badge/Analytics-None-2E7D32?style=flat-square)
+[![Android CI](https://github.com/ricker72/SSSTikApp/actions/workflows/android-ci.yml/badge.svg)](https://github.com/ricker72/SSSTikApp/actions/workflows/android-ci.yml)
 ![Tráfico](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
 ![Plataformas](https://img.shields.io/badge/Platforms-3-7B2FF7?style=flat-square)
 
@@ -181,6 +182,13 @@ app\build\outputs\apk\release\ssdownloader.apk
 ```powershell
 adb install app\build\outputs\apk\release\ssdownloader.apk
 ```
+
+## 🔁 Integración continua
+
+- **Android CI** (`push`/`pull request` a `main` y ejecución manual): unit tests, lint, compilación de pruebas instrumentadas y APK de release. El APK se publica como artefacto `ssdownloader-apk`.
+- **Android instrumented tests** (ejecución manual): ejecuta `connectedDebugAndroidTest` en un emulador API 35 y publica los resultados como artefacto.
+
+Los workflows están en `.github/workflows/`. Puedes reproducir la validación principal en local con el comando de compilación anterior.
 
 <details>
 <summary><font color="#FE2C55">✍️ Detalles de la firma</font></summary>

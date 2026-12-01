@@ -18,6 +18,12 @@ class SafeDownloadTest {
     @Test
     fun descarga200YReportaBytes() = runBlocking {
         val server = MockWebServer()
+        // SafeDownload hace una sonda HEAD antes del GET; MockWebServer consume una respuesta por petición.
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Length", "4")
+        )
         server.enqueue(MockResponse().setBody("hola"))
         server.start()
         try {
@@ -31,6 +37,8 @@ class SafeDownloadTest {
             )
             assertEquals(4L, bytes)
             assertEquals("hola", file.readText())
+            assertEquals("HEAD", server.takeRequest().method)
+            assertEquals("GET", server.takeRequest().method)
         } finally {
             server.shutdown()
         }
@@ -39,6 +47,11 @@ class SafeDownloadTest {
     @Test
     fun acepta206() = runBlocking {
         val server = MockWebServer()
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Length", "16")
+        )
         server.enqueue(MockResponse().setResponseCode(206).setBody(Buffer().write(ByteArray(16))))
         server.start()
         try {
@@ -51,6 +64,8 @@ class SafeDownloadTest {
                 requireHttps = false
             )
             assertEquals(16L, bytes)
+            assertEquals("HEAD", server.takeRequest().method)
+            assertEquals("GET", server.takeRequest().method)
         } finally {
             server.shutdown()
         }
@@ -59,9 +74,12 @@ class SafeDownloadTest {
     @Test
     fun rechazaRedireccionAHostNoPermitido() {
         val redirectServer = MockWebServer()
-        redirectServer.enqueue(
-            MockResponse().setResponseCode(302).setHeader("Location", "http://evil.test/evil.bin")
-        )
+        // La sonda HEAD y el GET posterior deben recibir cada uno su redirección.
+        repeat(2) {
+            redirectServer.enqueue(
+                MockResponse().setResponseCode(302).setHeader("Location", "http://evil.test/evil.bin")
+            )
+        }
         redirectServer.start()
         try {
             val file = File.createTempFile("redir", ".bin")
@@ -82,6 +100,8 @@ class SafeDownloadTest {
             assertTrue("msg=${error?.message}", error is IOException)
             assertTrue("msg=${error?.message}", error?.message.orEmpty().contains("host", ignoreCase = true))
             assertTrue(!file.exists() || file.length() == 0L)
+            assertEquals("HEAD", redirectServer.takeRequest().method)
+            assertEquals("GET", redirectServer.takeRequest().method)
         } finally {
             redirectServer.shutdown()
         }
