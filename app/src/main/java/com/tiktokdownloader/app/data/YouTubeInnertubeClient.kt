@@ -33,7 +33,9 @@ internal data class InnertubeFormat(
     val audioBitrate: Int,
     val audioQuality: String,
     /** `true` cuando viene de `formats` (vídeo con audio); `false` en `adaptiveFormats`. */
-    val progressive: Boolean
+    val progressive: Boolean,
+    /** Bitrate declarado; desempata calidades iguales (60 fps frente a 30 fps). */
+    val bitrate: Int = 0
 )
 
 internal data class InnertubePlayerResult(
@@ -148,7 +150,8 @@ private fun parseFormat(raw: String, progressive: Boolean): InnertubeFormat? {
         audioBitrate = jsonInt(raw, "audioBitrate")
             .takeIf { it > 0 } ?: jsonInt(raw, "averageBitrate"),
         audioQuality = jsonString(raw, "audioQuality").orEmpty(),
-        progressive = progressive
+        progressive = progressive,
+        bitrate = jsonInt(raw, "bitrate")
     )
 }
 

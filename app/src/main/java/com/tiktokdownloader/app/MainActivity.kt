@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.DownloadSource
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.ui.DownloadHubScreen
@@ -39,7 +40,7 @@ internal sealed interface Screen : Parcelable {
     @Parcelize
     data class Download(
         val platform: Platform,
-        val ids: List<Long>,
+        val source: DownloadSource,
         val label: String,
         val preview: DownloadPreview
     ) : Screen
@@ -50,13 +51,19 @@ class MainActivity : ComponentActivity() {
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    private val requestStorage =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             TikTokDownloaderTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = TikTokBlack) {
-                    AppNavigation(requestNotifications = ::requestNotificationsIfNeeded)
+                    AppNavigation(
+                        requestNotifications = ::requestNotificationsIfNeeded,
+                        requestStorage = ::requestStorageIfNeeded
+                    )
                 }
             }
         }
@@ -67,13 +74,20 @@ class MainActivity : ComponentActivity() {
             requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+
+    private fun requestStorageIfNeeded() {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            requestStorage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+    }
 }
 
 @Composable
 internal fun AppNavigation(
     initialScreen: Screen = Screen.Intro,
     testYouTubeResolver: YouTubeResolver? = null,
-    requestNotifications: () -> Unit = {}
+    requestNotifications: () -> Unit = {},
+    requestStorage: () -> Unit = {}
 ) {
     var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
     val defaultResolver = remember { YouTubeResolver() }
@@ -86,14 +100,15 @@ internal fun AppNavigation(
             platform = current.platform,
             youtubeResolver = youtubeResolver,
             onBack = { screen = Screen.Selector },
-            onDownloadStarted = { platform, ids, label, preview ->
-                screen = Screen.Download(platform, ids, label, preview)
+            onDownloadStarted = { platform, source, label, preview ->
+                screen = Screen.Download(platform, source, label, preview)
             },
-            onRequestNotifications = requestNotifications
+            onRequestNotifications = requestNotifications,
+            onRequestStorage = requestStorage
         )
         is Screen.Download -> DownloadScreen(
             platform = current.platform,
-            downloadIds = current.ids,
+            source = current.source,
             label = current.label,
             preview = current.preview,
             onBack = { screen = Screen.Hub(current.platform) }

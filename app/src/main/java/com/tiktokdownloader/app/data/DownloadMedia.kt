@@ -15,9 +15,11 @@ data class DownloadMedia(
     val imageUrls: List<String> = emptyList(),
     val title: String? = null,
     val author: String? = null,
-    val duration: String? = null
+    val duration: String? = null,
+    /** Calidades listas para descargar; YouTube añade las adaptativas HD. */
+    val videoQualities: List<VideoQuality> = emptyList()
 ) {
-    val hasVideo: Boolean get() = !videoUrl.isNullOrBlank()
+    val hasVideo: Boolean get() = !videoUrl.isNullOrBlank() || videoQualities.isNotEmpty()
     val hasPreview: Boolean get() = !previewUrl.isNullOrBlank()
     val hasAudio: Boolean get() = !mp3Url.isNullOrBlank()
     val hasImages: Boolean get() = imageUrls.isNotEmpty()

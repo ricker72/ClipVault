@@ -2,9 +2,9 @@ package com.tiktokdownloader.app.ui
 
 import android.app.DownloadManager
 import android.content.Context
-import android.text.format.Formatter
 import android.content.Intent
 import android.net.Uri
+import android.text.format.Formatter
 import android.widget.Toast
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
@@ -19,21 +19,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,11 +69,15 @@ import coil.compose.AsyncImage
 import com.tiktokdownloader.app.data.DOWNLOAD_NOT_FOUND
 import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadOutcome
+import com.tiktokdownloader.app.data.DownloadPhase
 import com.tiktokdownloader.app.data.DownloadPreview
 import com.tiktokdownloader.app.data.DownloadSnapshot
+import com.tiktokdownloader.app.data.DownloadSource
+import com.tiktokdownloader.app.data.HdDownloadRepository
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.aggregateOutcome
 import com.tiktokdownloader.app.data.mergeSnapshots
+import com.tiktokdownloader.app.data.toSnapshot
 import com.tiktokdownloader.app.ui.theme.FacebookBlue
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokCyan
@@ -89,9 +94,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DownloadScreen(
+internal fun DownloadScreen(
     platform: Platform,
-    downloadIds: List<Long>,
+    source: DownloadSource,
     label: String,
     preview: DownloadPreview,
     onBack: () -> Unit
@@ -102,24 +107,40 @@ fun DownloadScreen(
         Platform.FACEBOOK -> FacebookBlue
     }
     val context = LocalContext.current
-    var snapshots by remember { mutableStateOf<List<DownloadSnapshot>>(emptyList()) }
-    var outcome by remember { mutableStateOf(DownloadOutcome.PENDING) }
-    var cancelled by remember { mutableStateOf(false) }
+    var snapshots by remember(source) { mutableStateOf<List<DownloadSnapshot>>(emptyList()) }
+    var outcome by remember(source) { mutableStateOf(DownloadOutcome.PENDING) }
+    var cancelled by remember(source) { mutableStateOf(false) }
+    val hdStates by HdDownloadRepository.states.collectAsState()
 
     BackHandler(onBack = onBack)
 
-    LaunchedEffect(downloadIds) {
-        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        while (true) {
-            // Binder + cursor van en IO: la UI sólo publica el estado resultante.
-            val next = withContext(Dispatchers.IO) {
-                downloadIds.map { id -> querySnapshot(manager, id) }
+    LaunchedEffect(source) {
+        when (source) {
+            is DownloadSource.System -> {
+                val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                while (true) {
+                    val next = withContext(Dispatchers.IO) {
+                        source.ids.map { id -> querySnapshot(manager, id) }
+                    }
+                    snapshots = next
+                    val nextOutcome = aggregateOutcome(next)
+                    outcome = nextOutcome
+                    if (nextOutcome != DownloadOutcome.PENDING) break
+                    delay(500)
+                }
             }
-            snapshots = next
-            val nextOutcome = aggregateOutcome(next)
-            outcome = nextOutcome
-            if (nextOutcome != DownloadOutcome.PENDING) break
-            delay(500)
+
+            is DownloadSource.Hd -> {
+                while (true) {
+                    val hdState = HdDownloadRepository.state(source.jobId)
+                    val snapshot = hdState?.toSnapshot()
+                        ?: DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
+                    snapshots = listOf(snapshot)
+                    outcome = aggregateOutcome(listOf(snapshot))
+                    if (outcome != DownloadOutcome.PENDING) break
+                    delay(350)
+                }
+            }
         }
     }
 
@@ -193,7 +214,7 @@ fun DownloadScreen(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
-                    text = statusLabel(outcome, status, cancelled),
+                    text = statusLabel(outcome, status, cancelled, state.phase),
                     color = TikTokWhite,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold,
@@ -225,7 +246,7 @@ fun DownloadScreen(
 
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = if (status == DownloadManager.STATUS_SUCCESSFUL) "100%" else "$progress%",
+                        text = if (outcome == DownloadOutcome.DONE) "100%" else "$progress%",
                         color = stateColor,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
@@ -249,21 +270,7 @@ fun DownloadScreen(
                     if (uri == null) {
                         Toast.makeText(context, "El archivo aún no está listo", Toast.LENGTH_SHORT).show()
                     } else {
-                        try {
-                            val mime = when {
-                                fileName.endsWith(".mp3", true) -> "audio/*"
-                                fileName.endsWith(".jpg", true) || fileName.endsWith(".jpeg", true) ||
-                                    fileName.endsWith(".png", true) || fileName.endsWith(".webp", true) -> "image/*"
-                                else -> "video/*"
-                            }
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri))
-                                    .setType(mime)
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            )
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "No hay app para abrir este archivo", Toast.LENGTH_SHORT).show()
-                        }
+                        openLocalFile(context, uri, fileName)
                     }
                 },
                 enabled = outcome == DownloadOutcome.DONE,
@@ -282,12 +289,12 @@ fun DownloadScreen(
 
             OutlinedButton(
                 onClick = {
-                    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                    downloadIds.forEach(manager::remove)
+                    cancelDownload(context, source)
                     cancelled = true
                     Toast.makeText(context, "Descarga cancelada", Toast.LENGTH_SHORT).show()
                     onBack()
                 },
+                enabled = outcome == DownloadOutcome.PENDING,
                 modifier = Modifier
                     .weight(1f)
                     .height(52.dp),
@@ -310,6 +317,35 @@ fun DownloadScreen(
         ) {
             Text("Volver al inicio", color = TikTokWhite)
         }
+    }
+}
+
+private fun openLocalFile(context: Context, uri: String, fileName: String) {
+    try {
+        val mime = when {
+            fileName.endsWith(".mp3", true) || fileName.endsWith(".m4a", true) -> "audio/*"
+            fileName.endsWith(".jpg", true) || fileName.endsWith(".jpeg", true) ||
+                fileName.endsWith(".png", true) || fileName.endsWith(".webp", true) -> "image/*"
+            else -> "video/*"
+        }
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+                .setDataAndType(Uri.parse(uri), mime)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        )
+    } catch (_: Exception) {
+        Toast.makeText(context, "No hay app para abrir este archivo", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun cancelDownload(context: Context, source: DownloadSource) {
+    when (source) {
+        is DownloadSource.System -> {
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            source.ids.forEach(manager::remove)
+        }
+
+        is DownloadSource.Hd -> HdDownloadRepository.cancel(source.jobId)
     }
 }
 
@@ -490,12 +526,18 @@ private fun querySnapshot(manager: DownloadManager, id: Long): DownloadSnapshot 
     }
 }
 
-private fun statusLabel(outcome: DownloadOutcome, status: Int, cancelled: Boolean): String = when {
+private fun statusLabel(
+    outcome: DownloadOutcome,
+    status: Int,
+    cancelled: Boolean,
+    phase: DownloadPhase
+): String = when {
     cancelled -> "Descarga cancelada"
     outcome == DownloadOutcome.NOT_FOUND -> "Descarga no encontrada"
     outcome == DownloadOutcome.FAILED -> "Error en la descarga"
     outcome == DownloadOutcome.DONE -> "¡Descarga completada!"
     outcome == DownloadOutcome.PAUSED -> "Descarga en pausa"
+    phase == DownloadPhase.POST_PROCESSING -> "Uniendo audio y vídeo..."
     status == DownloadManager.STATUS_PAUSED -> "Descarga en pausa"
     status == DownloadManager.STATUS_PENDING -> "Preparando descarga..."
     else -> "Descargando..."

@@ -7,13 +7,17 @@ internal const val DOWNLOAD_NOT_FOUND = -1
 
 internal enum class DownloadOutcome { PENDING, PAUSED, DONE, FAILED, NOT_FOUND }
 
+/** Etapa visible para el usuario; el muxing no es una descarga de red. */
+internal enum class DownloadPhase { DOWNLOADING, POST_PROCESSING, DONE }
+
 internal data class DownloadSnapshot(
     val status: Int = DownloadManager.STATUS_PENDING,
     val progress: Int = 0,
     val bytes: Long = 0L,
     val total: Long = 0L,
     val fileName: String? = null,
-    val localUri: String? = null
+    val localUri: String? = null,
+    val phase: DownloadPhase = DownloadPhase.DOWNLOADING
 )
 
 /** Estado agregado que consume la UI, tanto para un archivo como para un carrusel. */
@@ -39,6 +43,26 @@ internal fun mergeSnapshots(snapshots: List<DownloadSnapshot>): DownloadSnapshot
         bytes = downloaded,
         total = totalBytes,
         fileName = snapshots.firstNotNullOfOrNull { it.fileName },
-        localUri = snapshots.firstNotNullOfOrNull { it.localUri }
+        localUri = snapshots.firstNotNullOfOrNull { it.localUri },
+        phase = snapshots.first().phase
     )
 }
+
+/** Traduce el trabajo HD al mismo modelo que consume la pantalla de progreso. */
+internal fun HdJobState.toSnapshot(): DownloadSnapshot = DownloadSnapshot(
+    status = when (phase) {
+        HdPhase.DONE -> DownloadManager.STATUS_SUCCESSFUL
+        HdPhase.FAILED, HdPhase.CANCELLED -> DownloadManager.STATUS_FAILED
+        else -> DownloadManager.STATUS_RUNNING
+    },
+    progress = progress,
+    bytes = bytes,
+    total = total,
+    fileName = fileName,
+    localUri = localUri,
+    phase = when (phase) {
+        HdPhase.MUXING, HdPhase.PUBLISHING -> DownloadPhase.POST_PROCESSING
+        HdPhase.DONE -> DownloadPhase.DONE
+        else -> DownloadPhase.DOWNLOADING
+    }
+)

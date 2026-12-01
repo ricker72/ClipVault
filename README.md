@@ -9,7 +9,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-JetBrains-7F52FF?logo=kotlin&logoColor=white&style=flat-square)
 ![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?logo=android&logoColor=white&style=flat-square)
 ![Android](https://img.shields.io/badge/Android-24%2B-3DDC84?logo=android&logoColor=white&style=flat-square)
-![Versión](https://img.shields.io/badge/Version-2.0-FE2C55?style=flat-square)
+![Versión](https://img.shields.io/badge/Version-2.1-FE2C55?style=flat-square)
 ![Licencia](https://img.shields.io/badge/License-MIT-25F4EE?style=flat-square)
 ![Analytics](https://img.shields.io/badge/Analytics-None-2E7D32?style=flat-square)
 ![Tráfico](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
@@ -29,12 +29,13 @@
 - 🧭 **Selector de plataforma** con identidad visual propia para cada una.
 - 🔗 **Pegado automático** del enlace desde el portapapeles y validación antes de resolverlo.
 - 🖼️ **Vista previa real:** clip en bucle para MP4, imagen concreta para carruseles y carátula del video original para MP3.
-- ⬇️ **Tres formatos:** MP4, imágenes HD y MP3, cada uno con su propia carátula.
-- 📊 **Seguimiento en vivo:** progreso, tamaño, estado —incluido **en pausa**— y acciones de abrir o cancelar.
+- ⬇️ **Formatos por plataforma:** MP4, imágenes HD y audio, con selector de calidad en YouTube.
+- 🎚️ **YouTube HD local:** cuando el vídeo lo ofrece, puedes elegir 1080p, 720p o 480p; la app descarga vídeo y audio por separado y los une en el dispositivo.
+- 📊 **Seguimiento en vivo:** progreso, tamaño, estado —incluido **en pausa** y «Uniendo audio y vídeo…»— y acciones de abrir o cancelar.
 - 📂 **Salida ordenada:** todo queda en `Descargas/ssdownloader/` de tu dispositivo.
 - 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
 - 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
-- ✅ **Calidad verificada:** 86 pruebas JVM, lint sin errores y APK de release firmado.
+- ✅ **Calidad verificada:** pruebas JVM, lint sin errores y APK de release firmado.
 
 ## 🎬 Flujo de uso
 
@@ -59,12 +60,14 @@ Intro animada  →  Selector de plataforma  →  Pegar enlace
 | Plataforma | Identidad | Formatos disponibles |
 |---|---|---|
 | TikTok | <font color="#FE2C55">● Rosa</font> | MP4 · Imágenes HD · MP3 |
-| YouTube | <font color="#FF0000">● Rojo</font> | MP4 · MP3 |
+| YouTube | <font color="#FF0000">● Rojo</font> | MP4 360p/480p/720p/1080p* · Audio M4A (etiquetado MP3) |
 | Facebook | <font color="#1877F2">● Azul</font> | MP4 · HD |
+
+\* Las calidades HD dependen de lo que el vídeo ofrezca públicamente. Si una calidad no está disponible o no puede validarse con seguridad, no se muestra.
 
 > El flujo de descarga es compartido: cambia la resolución y el tema, no la forma de usar la app.
 
-> En YouTube, el archivo de audio que entrega el reproductor es **AAC en contenedor M4A**; la interfaz lo sigue etiquetando como «MP3» por familiaridad, pero se guarda con extensión `.m4a`. El MP4 disponible es progresivo, de 360p, con vídeo y audio en el mismo archivo.
+> En YouTube, las calidades HD se descargan como **vídeo MP4/AVC + audio MP4/AAC** y se unen localmente con `MediaMuxer`/`MediaExtractor`, sin recodificar. El archivo de audio suelto se guarda como `.m4a`; la interfaz lo etiqueta como «MP3» por familiaridad.
 
 ## 🏗️ Arquitectura del código
 
@@ -78,7 +81,8 @@ app/src/main/java/com/tiktokdownloader/app/
 ├── MainActivity.kt                 # Edge-to-Edge, permisos y navegación
 ├── data/
 │   ├── AllowedHosts.kt             # Lista blanca: HTTPS, host y credenciales
-│   ├── SafeHttp.kt                 # Conexiones y POST sin redirecciones
+│   ├── SafeHttp.kt                 # Conexiones, POST y descargas 200/206 validadas
+│   ├── SafeDownload.kt             # Descarga a archivo con progreso y cancelación
 │   ├── ServiceUrls.kt              # Hosts y rutas ofuscados
 │   ├── JsonSupport.kt              # Parseo JSON mínimo sin dependencias
 │   ├── SignedRequestValidation.kt  # Cabeceras saneadas y errores de verificación
@@ -86,22 +90,28 @@ app/src/main/java/com/tiktokdownloader/app/
 │   ├── PlatformResolvers.kt        # Resolución por plataforma
 │   ├── FacebookResolver.kt
 │   ├── YouTubeInnertubeClient.kt   # POST directo al reproductor de YouTube
-│   ├── YouTubeResolver.kt          # Selección de formatos y lista blanca
+│   ├── YouTubeResolver.kt          # Calidades HD, validación y fallback progresivo
 │   ├── DownloadLauncher.kt         # Encolado en DownloadManager
 │   ├── DownloadPaths.kt            # Ruta Descargas/ssdownloader/
-│   ├── DownloadMedia.kt
+│   ├── DownloadMedia.kt / VideoQuality.kt
 │   ├── DownloadPreview.kt          # Carátula por formato
-│   └── DownloadStatus.kt           # Estados, incluido PAUSED
+│   ├── DownloadSource.kt / DownloadStatus.kt
+│   └── HdDownloadRepository.kt     # Estado del trabajo HD
+├── media/
+│   ├── DashMuxer.kt                # Une vídeo+audio en MP4 sin recodificar
+│   └── MediaPublisher.kt           # Publica en Descargas/ssdownloader/
+├── service/
+│   └── HdDownloadService.kt        # Servicio en primer plano para descargas HD
 └── ui/
     ├── IntroScreen.kt
     ├── PlatformSelectorScreen.kt
-    ├── DownloadHubScreen.kt        # Enlace, vista previa y formatos
-    ├── DownloadScreen.kt           # Progreso y acciones
+    ├── DownloadHubScreen.kt        # Enlace, vista previa, calidades y formatos
+    ├── DownloadScreen.kt           # Progreso, muxing y acciones
     ├── PrivacyDialog.kt
     ├── AppLogo.kt
     └── theme/                      # Color.kt y Theme.kt
 
-app/src/test/          # 86 pruebas JVM (JUnit + MockWebServer)
+app/src/test/          # Pruebas JVM (JUnit + MockWebServer)
 app/src/androidTest/   # Navegación Compose, sin cargar sitios externos
 tools/                 # Generadores del icono y de estos assets animados
 docs/assets/           # banner.gif y privacy.gif
@@ -113,9 +123,10 @@ docs/assets/           # banner.gif y privacy.gif
 
 - **Una sola fuente de verdad para URLs:** `AllowedHosts` valida esquema, credenciales y host antes de cada salto de red.
 - **POST sin reenvío:** el cuerpo de la petición no se propaga a una redirección.
-- **YouTube sin vista web:** Kotlin consulta directamente el reproductor dos veces con el perfil público de Android; no hay cookies, claves de API ni tokens.
+- **YouTube sin vista web:** Kotlin consulta directamente el reproductor con el perfil público de Android; no hay cookies, claves de API ni tokens.
+- **HD local, sin servidor:** las calidades adaptativas se descargan con validación host por host, se unen con `MediaMuxer` y se publican en `Descargas/ssdownloader/`.
 - **Verificación respetada:** si el servicio pide captcha o challenge, la app falla con un mensaje limpio en lugar de intentar evadirlo.
-- **Estados explícitos:** `PAUSED` deja de sondear el progreso en lugar de disfrazar un error.
+- **Estados explícitos:** la UI distingue descarga, pausa, error y post-proceso de muxing.
 - **Notificaciones bajo demanda:** se piden solo cuando inicias una descarga, no al abrir la app.
 
 ## 🔐 Seguridad y privacidad
@@ -126,6 +137,7 @@ docs/assets/           # banner.gif y privacy.gif
 | HTTPS obligatorio · texto claro bloqueado | <font color="#2E7D32">**Activo**</font> |
 | Hosts permitidos y credenciales rechazadas | <font color="#2E7D32">**Activo**</font> |
 | Redirecciones validadas · POST sin body en redirect | <font color="#2E7D32">**Activo**</font> |
+| Descargas HD validadas por host (200/206) y mux local | <font color="#2E7D32">**Activo**</font> |
 | YouTube sin vista web, cookies ni tokens · verificación no evadida | <font color="#2E7D32">**Activo**</font> |
 | Sin logs con enlaces · backup desactivado | <font color="#2E7D32">**Activo**</font> |
 
@@ -134,14 +146,22 @@ docs/assets/           # banner.gif y privacy.gif
 
 - `network_security_config.xml` + `usesCleartextTraffic="false"`.
 - `allowBackup="false"` y `fullBackupContent="false"`.
-- Permisos mínimos: `INTERNET`, `ACCESS_NETWORK_STATE` y `POST_NOTIFICATIONS` (bajo demanda).
+- Permisos: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS` (bajo demanda), `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_DATA_SYNC` para descargas HD, y `WRITE_EXTERNAL_STORAGE` solo hasta API 28.
 - YouTube se resuelve con `POST` HTTPS directo desde Kotlin; la petición sólo lleva el contexto del cliente y el id validado del vídeo.
+- Las descargas HD usan GET validados contra la lista blanca, aceptan `200/206`, y no siguen redirecciones a hosts no permitidos.
 - Si YouTube devuelve `LOGIN_REQUIRED` u otra verificación, se muestra un error claro; la app no intenta sortearla.
 - Los hosts del código y de las pruebas están ofuscados: **0 hosts en claro** en `app/src` y en el APK.
 
 </details>
 
 La política completa está en [PRIVACY_POLICY.md](PRIVACY_POLICY.md) y también dentro de la app, en el icono de privacidad de la cabecera.
+
+## ⚠️ Limitaciones conocidas
+
+- **Disponibilidad por vídeo:** no todos los vídeos exponen 1080p/720p/480p o pistas MP4/AVC compatibles.
+- **Formatos/cifrado:** se rechazan formatos no compatibles con MP4/Muxer y URLs que no se puedan validar con seguridad.
+- **Rendimiento:** la descarga HD puede tardar más que 360p porque baja dos pistas y las une localmente; el caudal depende del CDN y de la red del dispositivo.
+- **Almacenamiento:** en Android 7–9 se usa permiso de almacenamiento legado para escribir en `Descargas/ssdownloader/`.
 
 ## 🛠️ Compilación
 

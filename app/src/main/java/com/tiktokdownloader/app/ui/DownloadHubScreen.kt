@@ -1,8 +1,12 @@
 package com.tiktokdownloader.app.ui
 
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.text.format.Formatter
 import android.widget.Toast
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
@@ -80,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.tiktokdownloader.app.data.AllowedHosts
 import com.tiktokdownloader.app.data.DownloadFormat
@@ -87,15 +92,20 @@ import com.tiktokdownloader.app.data.MOBILE_AGENT
 import com.tiktokdownloader.app.data.DownloadLauncher
 import com.tiktokdownloader.app.data.DownloadMedia
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.DownloadSource
 import com.tiktokdownloader.app.data.FacebookResolver
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.VerificationRequiredException
+import com.tiktokdownloader.app.data.VideoQuality
 import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.data.buildDownloadPreview
 import com.tiktokdownloader.app.data.extractUrl
 import com.tiktokdownloader.app.data.mediaFileName
 import com.tiktokdownloader.app.data.platformUserAgent
 import com.tiktokdownloader.app.data.resolver
+import com.tiktokdownloader.app.service.HdDownloadRequest
+import com.tiktokdownloader.app.service.HdDownloadService
+import java.util.UUID
 import com.tiktokdownloader.app.ui.theme.FacebookBlue
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokCyan
@@ -114,8 +124,9 @@ internal fun DownloadHubScreen(
     platform: Platform,
     youtubeResolver: YouTubeResolver,
     onBack: () -> Unit,
-    onDownloadStarted: (Platform, List<Long>, String, DownloadPreview) -> Unit,
-    onRequestNotifications: () -> Unit = {}
+    onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
+    onRequestNotifications: () -> Unit = {},
+    onRequestStorage: () -> Unit = {}
 ) {
     var url by remember(platform) { mutableStateOf("") }
     var isResolving by remember(platform) { mutableStateOf(false) }
@@ -194,21 +205,56 @@ internal fun DownloadHubScreen(
         ).show()
     }
 
-    fun enqueueVideo() {
-        val current = media ?: return
-        val videoUrl = current.videoUrl ?: return
+    fun enqueueVideo(quality: VideoQuality) {
         ensureNotifications()
+        val current = media ?: return
         val fileName = mediaFileName(platform, DownloadFormat.VIDEO, "mp4", System.currentTimeMillis())
-        DownloadLauncher.enqueue(
-            context, videoUrl, fileName, "Video HD de ${platform.displayName}", allowedHosts
-        ).onSuccess { id ->
+        if (quality.requiresMux) {
+            val missing = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE
+                ) != PackageManager.PERMISSION_GRANTED
+            if (missing) {
+                onRequestStorage()
+                Toast.makeText(
+                    context,
+                    "Concede permiso de almacenamiento y vuelve a pulsar descargar",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+            val jobId = UUID.randomUUID().toString()
+            HdDownloadService.start(
+                context,
+                HdDownloadRequest(
+                    jobId = jobId,
+                    platformName = platform.name,
+                    fileName = fileName,
+                    label = "Video ${quality.label}",
+                    videoUrl = quality.videoUrl,
+                    audioUrl = quality.audioUrl!!,
+                    sizeBytes = quality.sizeBytes
+                )
+            )
             onDownloadStarted(
                 platform,
-                listOf(id),
-                "Video MP4",
+                DownloadSource.Hd(jobId),
+                "Video ${quality.label}",
                 buildDownloadPreview(current, DownloadFormat.VIDEO)
             )
-        }.onFailure(::notifyEnqueueError)
+        } else {
+            DownloadLauncher.enqueue(
+                context, quality.videoUrl, fileName, "Video ${quality.label} de ${platform.displayName}", allowedHosts
+            ).onSuccess { id ->
+                onDownloadStarted(
+                    platform,
+                    DownloadSource.System(listOf(id)),
+                    "Video ${quality.label}",
+                    buildDownloadPreview(current, DownloadFormat.VIDEO)
+                )
+            }.onFailure(::notifyEnqueueError)
+        }
     }
 
     fun enqueueImages() {
@@ -230,7 +276,7 @@ internal fun DownloadHubScreen(
         if (ids.isNotEmpty()) {
             onDownloadStarted(
                 platform,
-                ids,
+                DownloadSource.System(ids),
                 "Imágenes (${urls.size})",
                 buildDownloadPreview(current, DownloadFormat.IMAGE, urls.first())
             )
@@ -250,7 +296,7 @@ internal fun DownloadHubScreen(
         ).onSuccess { id ->
             onDownloadStarted(
                 platform,
-                listOf(id),
+                DownloadSource.System(listOf(id)),
                 "Audio MP3",
                 buildDownloadPreview(current, DownloadFormat.AUDIO)
             )
@@ -442,18 +488,24 @@ internal fun DownloadHubScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    FormatButton(
-                        icon = Icons.Rounded.Download,
-                        label = "Video MP4",
-                        detail = "Mejor calidad disponible",
-                        color = accent,
-                        enabled = current.hasVideo,
-                        onClick = ::enqueueVideo
-                    )
+                    val qualities = current.videoQualities.ifEmpty {
+                        listOfNotNull(current.videoUrl?.let {
+                            VideoQuality(label = "Video", height = 0, videoUrl = it)
+                        })
+                    }
+                    qualities.forEach { quality ->
+                        FormatButton(
+                            icon = Icons.Rounded.Download,
+                            label = "Video ${quality.label}",
+                            detail = qualityDetail(quality, context),
+                            color = accent,
+                            enabled = true,
+                            onClick = { enqueueVideo(quality) }
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
 
                     if (platform == Platform.TIKTOK) {
-                        Spacer(modifier = Modifier.height(10.dp))
-
                         FormatButton(
                             icon = Icons.Rounded.Image,
                             label = "Imágenes",
@@ -462,9 +514,9 @@ internal fun DownloadHubScreen(
                             enabled = current.hasImages,
                             onClick = ::enqueueImages
                         )
-                    }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
 
                     FormatButton(
                         icon = Icons.Rounded.Audiotrack,
@@ -720,6 +772,16 @@ private fun FeatureItem(icon: ImageVector, label: String, color: Color) {
             textAlign = TextAlign.Center
         )
     }
+}
+
+@Composable
+private fun qualityDetail(quality: VideoQuality, context: Context): String {
+    val size = if (quality.sizeBytes > 0L) {
+        Formatter.formatShortFileSize(context, quality.sizeBytes)
+    } else {
+        "Tamaño variable"
+    }
+    return if (quality.requiresMux) "$size · HD con audio" else "$size · listo para descargar"
 }
 
 @Composable

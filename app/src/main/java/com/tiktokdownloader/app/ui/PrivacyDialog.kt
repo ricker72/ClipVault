@@ -15,7 +15,7 @@ No recopila datos personales, no tiene analytics ni publicidad y no guarda histo
 
 Qué procesa:
 • El enlace que pegas (TikTok, YouTube o Facebook) se envía a un servicio de conversión público para resolver el archivo; la app no lo almacena.
-• Para YouTube, una vista web oculta del servicio genera la firma de la petición. El sitio puede guardar su propio token de sesión en el almacenamiento de esa vista; la app borra caché, cookies y almacenamiento al salir.
+• Para YouTube, la app consulta directamente el reproductor público desde Kotlin; no usa vista web, cookies, claves de API ni tokens.
 • El archivo que descargas se guarda solo en Descargas/ssdownloader/ de tu dispositivo.
 • Las notificaciones las gestiona el sistema Android.
 

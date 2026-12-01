@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadPreview
+import com.tiktokdownloader.app.data.DownloadSource
 import com.tiktokdownloader.app.data.InnertubePlayerResult
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.YouTubeResolver
@@ -32,7 +33,7 @@ class NavigationTest {
                 AppNavigation(
                     initialScreen = Screen.Download(
                         platform = Platform.TIKTOK,
-                        ids = listOf(1L),
+                        source = DownloadSource.System(listOf(1L)),
                         label = "Video MP4",
                         preview = DownloadPreview(format = DownloadFormat.VIDEO)
                     ),

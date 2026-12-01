@@ -25,7 +25,9 @@ class YouTubeResolverTest {
         mimeType: String = progressiveMime,
         height: Int = 0,
         audioBitrate: Int = 0,
-        progressive: Boolean = true
+        progressive: Boolean = true,
+        bitrate: Int = 0,
+        contentLength: Long = 1_000L
     ) = InnertubeFormat(
         itag = 18,
         url = url,
@@ -33,10 +35,11 @@ class YouTubeResolverTest {
         qualityLabel = if (height > 0) "${height}p" else "",
         width = 0,
         height = height,
-        contentLength = 1_000L,
+        contentLength = contentLength,
         audioBitrate = audioBitrate,
         audioQuality = "AUDIO_QUALITY_MEDIUM",
-        progressive = progressive
+        progressive = progressive,
+        bitrate = bitrate
     )
 
     private fun player(
@@ -46,59 +49,58 @@ class YouTubeResolverTest {
     ) = InnertubePlayerResult(title, durationSeconds, formats)
 
     @Test
-    fun eligeProgresivoConAudioYElMejorStreamAac() = runBlocking {
-        val high = TestUrls.googleVideo("v/360.mp4")
-        val low = TestUrls.googleVideo("v/240.mp4")
+    fun exponeCalidadesAdaptativasHdYUsaProgresivoComoPreview() = runBlocking {
+        val progressive360 = TestUrls.googleVideo("v/18.mp4")
         val audio = TestUrls.googleVideo("a/140.m4a")
+        val v1080 = TestUrls.googleVideo("v/137.mp4")
+        val v720 = TestUrls.googleVideo("v/136.mp4")
+        val v480 = TestUrls.googleVideo("v/135.mp4")
         val calls = mutableListOf<InnertubeProfile>()
-        var invocation = 0
         val resolver = YouTubeResolver(playerCall = { _, profile ->
             calls += profile
-            invocation++
-            if (invocation == 1) {
-                player(listOf(format(high, height = 360), format(low, height = 240)))
-            } else {
-                player(
-                    listOf(
-                        format(TestUrls.googleVideo("a/140-low.m4a"), audioMime, audioBitrate = 64, progressive = false),
-                        format(audio, audioMime, audioBitrate = 128, progressive = false),
-                        format(
-                            TestUrls.googleVideo("a/251.webm"),
-                            "audio/webm; codecs=\"opus\"",
-                            audioBitrate = 256,
-                            progressive = false
-                        )
-                    )
+            player(
+                listOf(
+                    format(progressive360, height = 360),
+                    format(v1080, progressiveMime, height = 1080, progressive = false, bitrate = 4_000_000),
+                    format(v720, progressiveMime, height = 720, progressive = false, bitrate = 2_000_000),
+                    format(v480, progressiveMime, height = 480, progressive = false, bitrate = 1_000_000),
+                    format(audio, audioMime, audioBitrate = 128, progressive = false)
                 )
-            }
+            )
         })
 
         val media = resolver.resolve(TestUrls.youtubeWatch)
 
-        assertEquals(high, media.videoUrl)
-        assertEquals(low, media.previewUrl)
+        assertEquals(progressive360, media.videoUrl)
+        assertEquals(progressive360, media.previewUrl)
         assertEquals(audio, media.mp3Url)
         assertEquals("m4a", media.audioExtension)
-        assertEquals("Demo", media.title)
-        assertEquals("3:33", media.duration)
+        assertEquals(listOf("1080p", "720p", "480p", "360p"), media.videoQualities.map { it.label })
+        assertTrue(media.videoQualities.first { it.label == "1080p" }.requiresMux)
+        assertEquals(v1080, media.videoQualities.first { it.label == "1080p" }.videoUrl)
+        assertEquals(audio, media.videoQualities.first { it.label == "1080p" }.audioUrl)
+        assertEquals(progressive360, media.videoQualities.first { it.label == "360p" }.videoUrl)
+        assertNull(media.videoQualities.first { it.label == "360p" }.audioUrl)
         assertEquals(listOf(ANDROID_PROFILE, ANDROID_PROFILE), calls)
     }
 
     @Test
-    fun elFalloDelAudioNoRompeLaDescargaDelVideo() = runBlocking {
+    fun siFallaElAudioMantieneSoloCalidadesProgresivas() = runBlocking {
         val video = TestUrls.googleVideo("v/360.mp4")
+        val hd = TestUrls.googleVideo("v/137.mp4")
         var invocation = 0
         val resolver = YouTubeResolver(playerCall = { _, _ ->
             invocation++
-            if (invocation == 1) player(listOf(format(video, height = 360)))
+            if (invocation == 1) player(listOf(format(video, height = 360), format(hd, height = 1080, progressive = false)))
             else throw IOException("Audio no disponible")
         })
 
         val media = resolver.resolve(TestUrls.youtubeWatch)
 
         assertEquals(video, media.videoUrl)
-        assertEquals(video, media.previewUrl)
         assertNull(media.mp3Url)
+        assertEquals(listOf("360p"), media.videoQualities.map { it.label })
+        assertTrue(media.videoQualities.none { it.requiresMux })
     }
 
     @Test
@@ -113,6 +115,27 @@ class YouTubeResolverTest {
         assertThrows(VerificationRequiredException::class.java) {
             runBlocking { resolver.resolve(TestUrls.youtubeWatch) }
         }
+    }
+
+    @Test
+    fun descartaCodecsNoCompatiblesConMp4() = runBlocking {
+        val video = TestUrls.googleVideo("v/360.mp4")
+        val audio = TestUrls.googleVideo("a/140.m4a")
+        val bad = TestUrls.googleVideo("v/av1.mp4")
+        val resolver = YouTubeResolver(playerCall = { _, _ ->
+            player(
+                listOf(
+                    format(video, height = 360),
+                    format(audio, audioMime, audioBitrate = 128, progressive = false),
+                    format(bad, "video/mp4; codecs=\"av01.0.08M.08\"", height = 1080, progressive = false)
+                )
+            )
+        })
+
+        val media = resolver.resolve(TestUrls.youtubeWatch)
+
+        assertTrue(media.videoQualities.none { it.videoUrl == bad })
+        assertEquals(listOf("360p"), media.videoQualities.map { it.label })
     }
 
     @Test
@@ -137,14 +160,35 @@ class YouTubeResolverTest {
     }
 
     @Test
-    fun sinFormatoProgresivoFallaConUnMensajeClaro() {
+    fun sinFormatoProgresivoUsaAdaptativoSiHayAudio() = runBlocking {
+        val audio = TestUrls.googleVideo("a/140.m4a")
+        val hd = TestUrls.googleVideo("v/137.mp4")
         val resolver = YouTubeResolver(playerCall = { _, _ ->
-            player(listOf(format(TestUrls.googleVideo("a/140.m4a"), audioMime, progressive = false)))
+            player(
+                listOf(
+                    format(hd, height = 1080, progressive = false),
+                    format(audio, audioMime, audioBitrate = 128, progressive = false)
+                )
+            )
+        })
+
+        val media = resolver.resolve(TestUrls.youtubeWatch)
+
+        assertNull(media.videoUrl)
+        assertEquals(hd, media.previewUrl)
+        assertEquals(listOf("1080p"), media.videoQualities.map { it.label })
+        assertTrue(media.videoQualities.single().requiresMux)
+    }
+
+    @Test
+    fun sinAudioFallaCuandoSoloHayAdaptativos() {
+        val resolver = YouTubeResolver(playerCall = { _, _ ->
+            player(listOf(format(TestUrls.googleVideo("v/137.mp4"), height = 1080, progressive = false)))
         })
 
         val error = assertThrows(IOException::class.java) {
             runBlocking { resolver.resolve(TestUrls.youtubeWatch) }
         }
-        assertTrue(error.message.orEmpty().contains("MP4 con audio"))
+        assertTrue(error.message.orEmpty().contains("audio"))
     }
 }

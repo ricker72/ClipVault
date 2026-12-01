@@ -35,6 +35,7 @@ internal fun openTrustedConnection(
     maxRedirects: Int = 3,
     requireHttps: Boolean = true,
     cookieJar: TrustedCookieJar? = null,
+    acceptedCodes: Set<Int> = setOf(HttpURLConnection.HTTP_OK),
     operation: String = ""
 ): HttpURLConnection {
     var current = initialUrl
@@ -64,7 +65,7 @@ internal fun openTrustedConnection(
             current = uri.resolve(location).toString()
             continue
         }
-        if (code != HttpURLConnection.HTTP_OK) {
+        if (code !in acceptedCodes) {
             val errorBody = runCatching {
                 connection.errorStream?.use { stream ->
                     String(readBytesLimited(stream, 2_000, truncate = true), Charsets.UTF_8)
@@ -163,3 +164,29 @@ internal fun postTrusted(
         connection.disconnect()
     }
 }
+
+/**
+ * GET de descarga sobre la lista blanca. Acepta `200` y `206`, exige
+ * `Accept-Encoding: identity` para que el tamaño y el progreso sean reales y
+ * valida cada salto de redirección antes de seguirlo.
+ */
+internal fun openTrustedDownload(
+    url: String,
+    allowedHosts: Set<String>,
+    headers: Map<String, String> = emptyMap(),
+    maxRedirects: Int = 3,
+    requireHttps: Boolean = true,
+    operation: String = ""
+): HttpURLConnection = openTrustedConnection(
+    initialUrl = url,
+    allowHost = { host -> AllowedHosts.hostMatches(host, allowedHosts) },
+    configure = {
+        requestMethod = "GET"
+        headers.forEach { (key, value) -> setRequestProperty(key, value) }
+        setRequestProperty("Accept-Encoding", "identity")
+    },
+    maxRedirects = maxRedirects,
+    requireHttps = requireHttps,
+    acceptedCodes = setOf(HttpURLConnection.HTTP_OK, HttpURLConnection.HTTP_PARTIAL),
+    operation = operation
+)

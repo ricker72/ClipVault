@@ -3,8 +3,10 @@ package com.tiktokdownloader.app.data
 import java.io.IOException
 
 /**
- * Resolvedor de YouTube 100 % Kotlin: consulta el reproductor con dos clientes
- * públicos y valida contra la lista blanca cada URL final antes de devolverla.
+ * Resolvedor de YouTube 100 % Kotlin: consulta el reproductor con el cliente
+ * público de Android y valida contra la lista blanca cada URL final antes de
+ * devolverla. Las calidades adaptativas se ofrecen por separado para unirlas
+ * con la pista de audio antes de publicar el MP4.
  */
 internal class YouTubeResolver(
     private val playerCall: InnertubePlayerCall = YouTubeInnertubeClient()::player
@@ -18,9 +20,9 @@ internal class YouTubeResolver(
 
         val player = playerCall(videoId, ANDROID_PROFILE)
         val progressive = player.formats.filter { it.isProgressiveVideo() }
-        val video = progressive.maxByOrNull { it.height }
-            ?: throw IOException("YouTube no entregó un MP4 con audio para ese vídeo")
-        val preview = progressive.minByOrNull { it.height } ?: video
+        if (progressive.isEmpty() && player.formats.none { it.isAdaptiveVideo() }) {
+            throw IOException("YouTube no entregó un MP4 con audio para ese vídeo")
+        }
 
         val audio = runCatching { playerCall(videoId, ANDROID_PROFILE) }
             .onFailure { error ->
@@ -31,20 +33,99 @@ internal class YouTubeResolver(
             ?.filter { it.mimeType.startsWith("audio/mp4", ignoreCase = true) }
             ?.maxByOrNull { it.audioBitrate }
 
+        val qualities = buildVideoQualities(progressive, player.formats, audio)
+        if (qualities.isEmpty()) {
+            throw IOException("YouTube no entregó un audio MP4 para unir el vídeo")
+        }
+
+        val bestProgressive = progressive.maxByOrNull { it.height }
+        val preview = progressive.minByOrNull { it.height }
+            ?: player.formats.filter { it.isAdaptiveVideo() }.minByOrNull { it.height }
+
         return DownloadMedia(
-            videoUrl = resolveInnertubeUrl(video.url),
-            previewUrl = resolveInnertubeUrl(preview.url),
+            videoUrl = bestProgressive?.url?.let(::resolveInnertubeUrl),
+            previewUrl = preview?.url?.let(::resolveInnertubeUrl),
             posterUrl = null,
             mp3Url = audio?.url?.let(::resolveInnertubeUrl),
             audioExtension = audio?.let(::audioExtensionFor).orEmpty(),
             title = player.title.takeIf { it.isNotBlank() },
-            duration = formatDuration(player.durationSeconds)
+            duration = formatDuration(player.durationSeconds),
+            videoQualities = qualities
         )
     }
 }
 
+/**
+ * Construye las calidades descargables: primero los MP4 progresivos (con audio)
+ * y después los adaptativos MP4/AVC, cada uno emparejado con la mejor pista AAC.
+ */
+private fun buildVideoQualities(
+    progressive: List<InnertubeFormat>,
+    formats: List<InnertubeFormat>,
+    audio: InnertubeFormat?
+): List<VideoQuality> {
+    val progressiveByHeight = progressive
+        .groupBy { it.height }
+        .mapValues { (_, equal) -> equal.maxByOrNull { it.contentLength }!! }
+
+    val progressiveOptions = progressiveByHeight.map { (height, format) ->
+        VideoQuality(
+            label = heightLabel(height),
+            height = height,
+            videoUrl = resolveInnertubeUrl(format.url),
+            audioUrl = null,
+            sizeBytes = format.contentLength
+        )
+    }
+
+    val audioUrl = audio?.url?.let(::resolveInnertubeUrl)
+    val adaptiveOptions = if (audio != null && audioUrl != null) {
+        formats
+            .filter { it.isAdaptiveVideo() }
+            .filter { it.height !in progressiveByHeight }
+            .filter { it.height in 1..MAX_HD_HEIGHT }
+            .groupBy { it.height }
+            .map { (height, equal) ->
+                val best = equal.maxWithOrNull(
+                    compareBy<InnertubeFormat>({ it.bitrate }, { it.contentLength })
+                )!!
+                VideoQuality(
+                    label = heightLabel(height),
+                    height = height,
+                    videoUrl = resolveInnertubeUrl(best.url),
+                    audioUrl = audioUrl,
+                    sizeBytes = best.contentLength + audio.contentLength
+                )
+            }
+    } else {
+        emptyList()
+    }
+
+    return (progressiveOptions + adaptiveOptions)
+        .sortedWith(compareByDescending<VideoQuality> { it.height }.thenByDescending { it.sizeBytes })
+        .distinctBy { it.height }
+}
+
+private fun heightLabel(height: Int): String = if (height > 0) "${height}p" else "Video"
+
 private fun InnertubeFormat.isProgressiveVideo(): Boolean =
     progressive && mimeType.startsWith("video/", ignoreCase = true)
+
+/**
+ * Sólo se aceptan pistas MP4 con códecs que `MediaMuxer` puede escribir en un
+ * MP4 estándar. AV1/VP9/HEVC quedan fuera para no producir archivos rotos.
+ */
+private fun InnertubeFormat.isAdaptiveVideo(): Boolean {
+    if (progressive) return false
+    if (!mimeType.startsWith("video/mp4", ignoreCase = true)) return false
+    val codecs = mimeType.lowercase()
+    return CODECS_UNSUPPORTED.none { codecs.contains(it) }
+}
+
+private val CODECS_UNSUPPORTED = listOf("av01", "vp09", "hev1", "hvc1", "opus", "vorbis")
+
+/** Techo de calidad: el usuario pidió hasta 1080p. */
+private const val MAX_HD_HEIGHT = 1080
 
 /** Sólo se selecciona `audio/mp4`; la extensión se deriva del formato elegido. */
 private fun audioExtensionFor(format: InnertubeFormat): String =
