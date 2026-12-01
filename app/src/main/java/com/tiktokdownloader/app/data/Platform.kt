@@ -90,3 +90,18 @@ internal fun Platform.extractUrl(text: String): String? {
         Platform.FACEBOOK -> candidate.takeIf { host in FACEBOOK_HOSTS }
     }
 }
+
+/**
+ * Detecta automáticamente la plataforma a partir de un texto pegado.
+ * Devuelve null si no se puede determinar de forma segura.
+ */
+internal fun detectPlatform(text: String): Platform? {
+    val candidate = extractSingleUrl(text) ?: return null
+    val host = runCatching { URI(candidate).host?.lowercase() }.getOrNull() ?: return null
+    return when {
+        extractTikTokUrl(text) != null -> Platform.TIKTOK
+        host in YOUTUBE_HOSTS -> Platform.YOUTUBE
+        host in FACEBOOK_HOSTS -> Platform.FACEBOOK
+        else -> null
+    }
+}
