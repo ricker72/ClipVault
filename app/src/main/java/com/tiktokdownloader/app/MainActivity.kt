@@ -37,7 +37,7 @@ internal sealed interface Screen : Parcelable {
     @Parcelize
     data class Hub(
         val platform: Platform,
-        /** Si no es null, el Hub intentará resolver este enlace al aparecer. */
+        /** Reservado para auto-resolve cuando DownloadHubScreen acepte initialUrl. */
         val initialUrl: String? = null
     ) : Screen
 
@@ -105,7 +105,6 @@ internal fun AppNavigation(
         )
         is Screen.Hub -> DownloadHubScreen(
             platform = current.platform,
-            initialUrl = current.initialUrl,
             youtubeResolver = youtubeResolver,
             onBack = { screen = Screen.Selector },
             onDownloadStarted = { platform, source, label, preview ->
