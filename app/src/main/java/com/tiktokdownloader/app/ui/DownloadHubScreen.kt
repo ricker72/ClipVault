@@ -61,10 +61,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,23 +119,29 @@ import com.tiktokdownloader.app.ui.theme.TikTokPurple
 import com.tiktokdownloader.app.ui.theme.TikTokSurface
 import com.tiktokdownloader.app.ui.theme.TikTokWhite
 import com.tiktokdownloader.app.ui.theme.YouTubeRed
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DownloadHubScreen(
     platform: Platform,
+    initialUrl: String? = null,
     youtubeResolver: YouTubeResolver,
     onBack: () -> Unit,
     onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
     onRequestNotifications: () -> Unit = {},
     onRequestStorage: () -> Unit = {}
 ) {
-    var url by remember(platform) { mutableStateOf("") }
+    var url by rememberSaveable(platform) { mutableStateOf(initialUrl.orEmpty()) }
     var isResolving by remember(platform) { mutableStateOf(false) }
-    var media by remember(platform) { mutableStateOf<DownloadMedia?>(null) }
-    var showPreviewDialog by remember(platform) { mutableStateOf(false) }
-    var showPrivacy by remember { mutableStateOf(false) }
+    var media by rememberSaveable(platform) { mutableStateOf<DownloadMedia?>(null) }
+    var showPreviewDialog by rememberSaveable(platform) { mutableStateOf(false) }
+    var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    var initialUrlConsumed by rememberSaveable(platform) { mutableStateOf(false) }
+    var notificationRequested by rememberSaveable(platform) { mutableStateOf(false) }
+    var resolveJob by remember { mutableStateOf<Job?>(null) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -155,11 +164,10 @@ internal fun DownloadHubScreen(
         )
     }
     val allowedHosts = remember(platform) { AllowedHosts.forPlatform(platform) }
-    val notificationRequested = remember(platform) { mutableStateOf(false) }
 
     fun ensureNotifications() {
-        if (!notificationRequested.value) {
-            notificationRequested.value = true
+        if (!notificationRequested) {
+            notificationRequested = true
             onRequestNotifications()
         }
     }
@@ -167,20 +175,29 @@ internal fun DownloadHubScreen(
     BackHandler(onBack = onBack)
 
     fun resolveMedia(raw: String) {
+        if (raw.isBlank()) {
+            Toast.makeText(context, "Pega un enlace de ${platform.displayName}", Toast.LENGTH_SHORT).show()
+            return
+        }
         val link = platform.extractUrl(raw)
         if (link == null) {
             Toast.makeText(context, "Pega un enlace de ${platform.displayName} válido", Toast.LENGTH_SHORT).show()
             return
         }
         keyboardController?.hide()
+        // Una sola resolucion viva: si el usuario pulsa varias veces, gana la ultima.
+        resolveJob?.cancel()
         isResolving = true
-        scope.launch {
+        media = null
+        resolveJob = scope.launch {
             try {
                 val result = resolver.resolve(link)
                 media = result
                 if (!result.hasVideo && !result.hasImages) {
                     Toast.makeText(context, "No se encontraron medios en ese enlace", Toast.LENGTH_LONG).show()
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: VerificationRequiredException) {
                 media = null
                 Toast.makeText(
@@ -192,8 +209,17 @@ internal fun DownloadHubScreen(
                 media = null
                 Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
             } finally {
-                isResolving = false
+                // Si ya hay otra resolucion activa, no apagamos su indicador.
+                isResolving = resolveJob?.isActive == true
             }
+        }
+    }
+
+    LaunchedEffect(platform, initialUrl) {
+        if (!initialUrlConsumed && !initialUrl.isNullOrBlank()) {
+            initialUrlConsumed = true
+            url = initialUrl
+            resolveMedia(initialUrl)
         }
     }
 
@@ -458,7 +484,7 @@ internal fun DownloadHubScreen(
                             .weight(1f)
                             .height(50.dp),
                         shape = RoundedCornerShape(14.dp),
-                        enabled = !isResolving
+                        enabled = !isResolving && url.isNotBlank()
                     ) {
                         Icon(Icons.Rounded.Search, contentDescription = null, tint = accent)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -538,50 +564,10 @@ internal fun DownloadHubScreen(
 
         val previewUrl = media?.previewUrl
         if (showPreviewDialog && previewUrl != null) {
-            Dialog(
-                onDismissRequest = { showPreviewDialog = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = TikTokSurface)
-                ) {
-                    Box {
-                        AndroidView(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(320.dp),
-                            factory = { ctx ->
-                                VideoView(ctx).apply {
-                                    setVideoURI(Uri.parse(previewUrl))
-                                    setOnPreparedListener { player ->
-                                        player.isLooping = true
-                                        player.setVolume(0f, 0f)
-                                        player.start()
-                                    }
-                                }
-                            }
-                        )
-                        IconButton(
-                            onClick = { showPreviewDialog = false },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(8.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.55f))
-                        ) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = "Cerrar vista previa",
-                                tint = TikTokWhite
-                            )
-                        }
-                    }
-                }
-            }
+            PreviewPlayerDialog(
+                videoUrl = previewUrl,
+                onDismiss = { showPreviewDialog = false }
+            )
         }
 
         if (showPrivacy) {
@@ -782,6 +768,65 @@ private fun qualityDetail(quality: VideoQuality, context: Context): String {
         "Tamaño variable"
     }
     return if (quality.requiresMux) "$size · HD con audio" else "$size · listo para descargar"
+}
+
+/** Vista previa silenciada en bucle; libera el reproductor al cerrar el dialogo. */
+@Composable
+private fun PreviewPlayerDialog(videoUrl: String, onDismiss: () -> Unit) {
+    var videoView by remember(videoUrl) { mutableStateOf<VideoView?>(null) }
+
+    DisposableEffect(videoUrl) {
+        onDispose {
+            videoView?.stopPlayback()
+            videoView = null
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = TikTokSurface)
+        ) {
+            Box {
+                AndroidView(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(320.dp),
+                    factory = { ctx ->
+                        VideoView(ctx).apply {
+                            setVideoURI(Uri.parse(videoUrl))
+                            setOnPreparedListener { player ->
+                                player.isLooping = true
+                                player.setVolume(0f, 0f)
+                                player.start()
+                            }
+                        }
+                    },
+                    update = { view -> videoView = view }
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "Cerrar vista previa",
+                        tint = TikTokWhite
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

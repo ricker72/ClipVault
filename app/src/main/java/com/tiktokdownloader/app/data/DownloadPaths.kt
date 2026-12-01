@@ -8,6 +8,20 @@ internal fun downloadRelativePath(fileName: String): String {
     return "$DOWNLOAD_FOLDER/$safeName"
 }
 
+/** MIME que necesita el Intent de apertura; se deduce del nombre real del archivo. */
+internal fun mimeTypeFor(fileName: String): String = when {
+    fileName.endsWith(".mp3", ignoreCase = true) ||
+        fileName.endsWith(".m4a", ignoreCase = true) ||
+        fileName.endsWith(".aac", ignoreCase = true) -> "audio/*"
+
+    fileName.endsWith(".jpg", ignoreCase = true) ||
+        fileName.endsWith(".jpeg", ignoreCase = true) ||
+        fileName.endsWith(".png", ignoreCase = true) ||
+        fileName.endsWith(".webp", ignoreCase = true) -> "image/*"
+
+    else -> "video/*"
+}
+
 /** Nombre común para las tres plataformas, con prefijo visible y extensión correcta. */
 internal fun mediaFileName(
     platform: Platform,

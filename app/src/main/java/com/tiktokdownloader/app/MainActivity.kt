@@ -94,19 +94,33 @@ internal fun AppNavigation(
     requestStorage: () -> Unit = {}
 ) {
     var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
+    // La deteccion automatica del portapapeles solo se permite una vez por sesion.
+    // Sin esto, volver del Hub al selector relanzaba la deteccion y atrapaba al usuario.
+    var autoDetectDone by rememberSaveable { mutableStateOf(false) }
     val defaultResolver = remember { YouTubeResolver() }
     val youtubeResolver = testYouTubeResolver ?: defaultResolver
 
     when (val current = screen) {
         Screen.Intro -> IntroScreen(onFinished = { screen = Screen.Selector })
         Screen.Selector -> PlatformSelectorScreen(
-            onSelected = { screen = Screen.Hub(it) },
-            onAutoDetected = { platform, url -> screen = Screen.Hub(platform, url) }
+            autoDetect = !autoDetectDone,
+            onSelected = {
+                autoDetectDone = true
+                screen = Screen.Hub(it)
+            },
+            onAutoDetected = { platform, url ->
+                autoDetectDone = true
+                screen = Screen.Hub(platform, url)
+            }
         )
         is Screen.Hub -> DownloadHubScreen(
             platform = current.platform,
+            initialUrl = current.initialUrl,
             youtubeResolver = youtubeResolver,
-            onBack = { screen = Screen.Selector },
+            onBack = {
+                autoDetectDone = true
+                screen = Screen.Selector
+            },
             onDownloadStarted = { platform, source, label, preview ->
                 screen = Screen.Download(platform, source, label, preview)
             },

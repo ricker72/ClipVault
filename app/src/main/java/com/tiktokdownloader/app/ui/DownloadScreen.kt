@@ -1,6 +1,7 @@
 package com.tiktokdownloader.app.ui
 
 import android.app.DownloadManager
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -8,12 +9,6 @@ import android.text.format.Formatter
 import android.widget.Toast
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +59,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
 import com.tiktokdownloader.app.data.DOWNLOAD_NOT_FOUND
 import com.tiktokdownloader.app.data.DownloadFormat
@@ -77,6 +74,7 @@ import com.tiktokdownloader.app.data.HdDownloadRepository
 import com.tiktokdownloader.app.data.Platform
 import com.tiktokdownloader.app.data.aggregateOutcome
 import com.tiktokdownloader.app.data.mergeSnapshots
+import com.tiktokdownloader.app.data.mimeTypeFor
 import com.tiktokdownloader.app.data.toSnapshot
 import com.tiktokdownloader.app.ui.theme.FacebookBlue
 import com.tiktokdownloader.app.ui.theme.TikTokBlack
@@ -107,38 +105,48 @@ internal fun DownloadScreen(
         Platform.FACEBOOK -> FacebookBlue
     }
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var snapshots by remember(source) { mutableStateOf<List<DownloadSnapshot>>(emptyList()) }
     var outcome by remember(source) { mutableStateOf(DownloadOutcome.PENDING) }
     var cancelled by remember(source) { mutableStateOf(false) }
-    val hdStates by HdDownloadRepository.states.collectAsState()
 
     BackHandler(onBack = onBack)
 
-    LaunchedEffect(source) {
-        when (source) {
-            is DownloadSource.System -> {
-                val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                while (true) {
-                    val next = withContext(Dispatchers.IO) {
-                        source.ids.map { id -> querySnapshot(manager, id) }
+    // El sondeo se detiene cuando la pantalla deja de estar visible.
+    LaunchedEffect(source, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            when (source) {
+                is DownloadSource.System -> {
+                    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                    while (true) {
+                        val next = withContext(Dispatchers.IO) {
+                            source.ids.map { id -> querySnapshot(manager, id) }
+                        }
+                        snapshots = next
+                        val nextOutcome = aggregateOutcome(next)
+                        outcome = nextOutcome
+                        if (nextOutcome != DownloadOutcome.PENDING) break
+                        delay(500)
                     }
-                    snapshots = next
-                    val nextOutcome = aggregateOutcome(next)
-                    outcome = nextOutcome
-                    if (nextOutcome != DownloadOutcome.PENDING) break
-                    delay(500)
                 }
-            }
 
-            is DownloadSource.Hd -> {
-                while (true) {
-                    val hdState = HdDownloadRepository.state(source.jobId)
-                    val snapshot = hdState?.toSnapshot()
-                        ?: DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
-                    snapshots = listOf(snapshot)
-                    outcome = aggregateOutcome(listOf(snapshot))
-                    if (outcome != DownloadOutcome.PENDING) break
-                    delay(350)
+                is DownloadSource.Hd -> {
+                    // El servicio publica el primer estado desde otra corrutina.
+                    val first = HdDownloadRepository.awaitState(source.jobId)
+                    if (first != null) {
+                        val snapshot = first.toSnapshot()
+                        snapshots = listOf(snapshot)
+                        outcome = aggregateOutcome(listOf(snapshot))
+                    }
+                    while (true) {
+                        val hdState = HdDownloadRepository.state(source.jobId)
+                        val snapshot = hdState?.toSnapshot()
+                            ?: DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
+                        snapshots = listOf(snapshot)
+                        outcome = aggregateOutcome(listOf(snapshot))
+                        if (outcome != DownloadOutcome.PENDING) break
+                        delay(350)
+                    }
                 }
             }
         }
@@ -152,17 +160,9 @@ internal fun DownloadScreen(
     val fileName = state.fileName ?: label
     val localUri = state.localUri
 
-    val infinite = rememberInfiniteTransition(label = "download-glow")
-    val glow by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Reverse),
-        label = "glow"
-    )
+    // Fondo estatico: la animacion infinita gastaba bateria sin aportar informacion.
     val background = Brush.linearGradient(
-        colors = listOf(TikTokBlack, Color(0xFF160B22), accent.copy(alpha = 0.35f + glow * 0.15f)),
-        start = androidx.compose.ui.geometry.Offset(0f, 0f),
-        end = androidx.compose.ui.geometry.Offset(1000f, 1400f)
+        colors = listOf(TikTokBlack, Color(0xFF160B22), accent.copy(alpha = 0.22f))
     )
 
     Column(
@@ -266,12 +266,7 @@ internal fun DownloadScreen(
         Row(modifier = Modifier.fillMaxWidth()) {
             Button(
                 onClick = {
-                    val uri = localUri
-                    if (uri == null) {
-                        Toast.makeText(context, "El archivo aún no está listo", Toast.LENGTH_SHORT).show()
-                    } else {
-                        openLocalFile(context, uri, fileName)
-                    }
+                    openDownloadedFile(context, source, localUri, fileName)
                 },
                 enabled = outcome == DownloadOutcome.DONE,
                 modifier = Modifier
@@ -320,19 +315,37 @@ internal fun DownloadScreen(
     }
 }
 
-private fun openLocalFile(context: Context, uri: String, fileName: String) {
-    try {
-        val mime = when {
-            fileName.endsWith(".mp3", true) || fileName.endsWith(".m4a", true) -> "audio/*"
-            fileName.endsWith(".jpg", true) || fileName.endsWith(".jpeg", true) ||
-                fileName.endsWith(".png", true) || fileName.endsWith(".webp", true) -> "image/*"
-            else -> "video/*"
+/**
+ * Abre el archivo con una URI `content://`.
+ *
+ * Para descargas del sistema se pregunta al DownloadManager por su URI publica;
+ * `COLUMN_LOCAL_URI` devuelve `file://` y lanzaba FileUriExposedException en
+ * Android 7+.
+ */
+private fun openDownloadedFile(
+    context: Context,
+    source: DownloadSource,
+    localUri: String?,
+    fileName: String
+) {
+    val uri = when (source) {
+        is DownloadSource.System -> {
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            source.ids.firstOrNull()?.let(manager::getUriForDownloadedFile)
         }
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(uri))
-                .setDataAndType(Uri.parse(uri), mime)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        )
+
+        is DownloadSource.Hd -> localUri?.takeIf { it.isNotBlank() }?.let(Uri::parse)
+    }
+    if (uri == null) {
+        Toast.makeText(context, "El archivo aún no está listo", Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mimeTypeFor(fileName))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        intent.clipData = ClipData.newRawUri("", uri)
+        context.startActivity(intent)
     } catch (_: Exception) {
         Toast.makeText(context, "No hay app para abrir este archivo", Toast.LENGTH_SHORT).show()
     }

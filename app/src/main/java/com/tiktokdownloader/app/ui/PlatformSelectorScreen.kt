@@ -63,14 +63,17 @@ private data class PlatformOption(
 /** Selector que aparece justo despues de la intro animada. */
 @Composable
 fun PlatformSelectorScreen(
+    autoDetect: Boolean = true,
     onSelected: (Platform) -> Unit,
     onAutoDetected: (Platform, String) -> Unit = { _, _ -> }
 ) {
     var showPrivacy by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    // Auto-deteccion desde el portapapeles al entrar al selector
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    // Auto-deteccion desde el portapapeles al entrar al selector. Solo una vez
+    // por sesion: al volver desde el Hub no se vuelve a leer el portapapeles.
+    androidx.compose.runtime.LaunchedEffect(autoDetect) {
+        if (!autoDetect) return@LaunchedEffect
         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
             as? android.content.ClipboardManager
         val clipText = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
@@ -101,7 +104,7 @@ fun PlatformSelectorScreen(
             Platform.FACEBOOK,
             Icons.Rounded.Public,
             FacebookBlue,
-            "Videos publicos en HD"
+            "Videos públicos en HD"
         )
     )
 
@@ -130,7 +133,7 @@ fun PlatformSelectorScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Videos · Imagenes · MP3",
+                        text = "Videos · Imágenes · MP3",
                         color = TikTokLightGray,
                         fontSize = 12.sp
                     )
@@ -138,7 +141,7 @@ fun PlatformSelectorScreen(
                 IconButton(onClick = { showPrivacy = true }) {
                     Icon(
                         Icons.Rounded.PrivacyTip,
-                        contentDescription = "Politica de privacidad",
+                        contentDescription = "Política de privacidad",
                         tint = TikTokWhite
                     )
                 }
@@ -147,7 +150,7 @@ fun PlatformSelectorScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "Que quieres descargar?",
+                text = "¿Qué quieres descargar?",
                 color = TikTokWhite,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.SemiBold

@@ -1,10 +1,14 @@
 package com.tiktokdownloader.app.data
 
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+
 /**
  * Resultado de resolver un enlace de TikTok a través del servicio.
  * Todos los campos son opcionales porque el servicio puede devolver sólo
  * algunas variantes según el tipo de publicación (vídeo, carrusel, etc.).
  */
+@Parcelize
 data class DownloadMedia(
     val videoUrl: String? = null,
     val previewUrl: String? = null,
@@ -18,7 +22,7 @@ data class DownloadMedia(
     val duration: String? = null,
     /** Calidades listas para descargar; YouTube añade las adaptativas HD. */
     val videoQualities: List<VideoQuality> = emptyList()
-) {
+) : Parcelable {
     val hasVideo: Boolean get() = !videoUrl.isNullOrBlank() || videoQualities.isNotEmpty()
     val hasPreview: Boolean get() = !previewUrl.isNullOrBlank()
     val hasAudio: Boolean get() = !mp3Url.isNullOrBlank()

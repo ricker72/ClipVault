@@ -4,7 +4,9 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Fases del trabajo de descarga HD, incluido el muxing local. */
 internal enum class HdPhase {
@@ -57,6 +59,19 @@ internal object HdDownloadRepository {
     }
 
     fun state(jobId: String): HdJobState? = _states.value[jobId]
+
+    /**
+     * Espera al primer estado publicado para [jobId].
+     *
+     * El servicio publica su primer estado desde una corrutina, así que la UI
+     * puede abrir la pantalla de progreso antes de que exista. Sin esta espera,
+     * el primer sondeo veía `null`, lo interpretaba como "descarga no
+     * encontrada" y dejaba de actualizar un trabajo que seguía vivo.
+     */
+    suspend fun awaitState(jobId: String, timeoutMillis: Long = 5_000L): HdJobState? =
+        withTimeoutOrNull(timeoutMillis) {
+            states.first { it[jobId] != null }[jobId]
+        }
 
     fun registerCancel(jobId: String, handler: () -> Unit) {
         cancelHandlers[jobId] = handler

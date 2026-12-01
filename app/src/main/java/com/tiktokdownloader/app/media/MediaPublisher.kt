@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import com.tiktokdownloader.app.data.DOWNLOAD_FOLDER
 import java.io.File
 import java.io.IOException
@@ -25,7 +26,7 @@ internal object MediaPublisher {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             publishWithMediaStore(context, source, fileName)
         } else {
-            publishLegacy(source, fileName)
+            publishLegacy(context, source, fileName)
         }
     }
 
@@ -64,8 +65,9 @@ internal object MediaPublisher {
         return uri
     }
 
+    /** En API 24–28 se publica con FileProvider para no exponer un `file://`. */
     @Suppress("DEPRECATION")
-    private fun publishLegacy(source: File, fileName: String): Uri {
+    private fun publishLegacy(context: Context, source: File, fileName: String): Uri {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val folder = File(downloads, DOWNLOAD_FOLDER)
         if (!folder.exists() && !folder.mkdirs()) {
@@ -73,7 +75,11 @@ internal object MediaPublisher {
         }
         val target = File(folder, fileName)
         source.copyTo(target, overwrite = true)
-        return Uri.fromFile(target)
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            target
+        )
     }
 
     private const val MIME_MP4 = "video/mp4"
