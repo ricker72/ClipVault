@@ -1,7 +1,6 @@
 package com.tiktokdownloader.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,18 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayCircleFilled
 import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,29 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tiktokdownloader.app.data.Platform
-import com.tiktokdownloader.app.ui.theme.FacebookBlue
-import com.tiktokdownloader.app.ui.theme.TikTokBlack
-import com.tiktokdownloader.app.ui.theme.TikTokCyan
-import com.tiktokdownloader.app.ui.theme.TikTokLightGray
-import com.tiktokdownloader.app.ui.theme.TikTokPink
-import com.tiktokdownloader.app.ui.theme.TikTokPurple
-import com.tiktokdownloader.app.ui.theme.TikTokSurface
-import com.tiktokdownloader.app.ui.theme.TikTokWhite
-import com.tiktokdownloader.app.ui.theme.YouTubeRed
-
-private data class PlatformOption(
-    val platform: Platform,
-    val icon: ImageVector,
-    val color: Color,
-    val description: String
-)
+import com.tiktokdownloader.app.ui.components.AppCard
+import com.tiktokdownloader.app.ui.components.brandColor
+import com.tiktokdownloader.app.ui.components.brandIcon
+import com.tiktokdownloader.app.ui.components.tagline
+import com.tiktokdownloader.app.ui.theme.LocalAppColors
 
 /** Selector que aparece justo despues de la intro animada. */
 @Composable
@@ -67,6 +47,7 @@ fun PlatformSelectorScreen(
     onSelected: (Platform) -> Unit,
     onAutoDetected: (Platform, String) -> Unit = { _, _ -> }
 ) {
+    val colors = LocalAppColors.current
     var showPrivacy by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -87,31 +68,10 @@ fun PlatformSelectorScreen(
         }
     }
 
-    val options = listOf(
-        PlatformOption(
-            Platform.TIKTOK,
-            Icons.Rounded.MusicNote,
-            TikTokPink,
-            "Videos, fotos HD y MP3 sin marca de agua"
-        ),
-        PlatformOption(
-            Platform.YOUTUBE,
-            Icons.Rounded.PlayCircleFilled,
-            YouTubeRed,
-            "Videos MP4 y audio MP3"
-        ),
-        PlatformOption(
-            Platform.FACEBOOK,
-            Icons.Rounded.Public,
-            FacebookBlue,
-            "Videos públicos en HD"
-        )
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TikTokBlack)
+            .background(colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
@@ -127,22 +87,21 @@ fun PlatformSelectorScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Tiktok Downloader",
-                        color = TikTokWhite,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
+                        text = "TikTok Downloader",
+                        color = colors.textPrimary,
+                        style = MaterialTheme.typography.titleLarge
                     )
                     Text(
                         text = "Videos · Imágenes · MP3",
-                        color = TikTokLightGray,
-                        fontSize = 12.sp
+                        color = colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
                 IconButton(onClick = { showPrivacy = true }) {
                     Icon(
                         Icons.Rounded.PrivacyTip,
                         contentDescription = "Política de privacidad",
-                        tint = TikTokWhite
+                        tint = colors.textPrimary
                     )
                 }
             }
@@ -151,74 +110,70 @@ fun PlatformSelectorScreen(
 
             Text(
                 text = "¿Qué quieres descargar?",
-                color = TikTokWhite,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.headlineMedium
             )
             Text(
                 text = "Elige una plataforma para continuar.",
-                color = TikTokLightGray,
-                fontSize = 14.sp,
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 6.dp)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            options.forEachIndexed { index, option ->
-                Card(
-                    onClick = { onSelected(option.platform) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = TikTokSurface)
+            Platform.entries.forEach { platform ->
+                AppCard(
+                    onClick = { onSelected(platform) },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp)
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(52.dp)
+                                .clip(MaterialTheme.shapes.medium)
                                 .background(
-                                    Brush.linearGradient(listOf(option.color, TikTokPurple)),
-                                    RoundedCornerShape(14.dp)
+                                    Brush.linearGradient(
+                                        listOf(platform.brandColor, colors.primary)
+                                    )
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                option.icon,
+                                imageVector = platform.brandIcon,
                                 contentDescription = null,
-                                tint = TikTokWhite,
+                                tint = colors.textPrimary,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = option.platform.displayName,
-                                color = TikTokWhite,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
+                                text = platform.displayName,
+                                color = colors.textPrimary,
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = option.description,
-                                color = TikTokLightGray,
-                                fontSize = 12.sp,
+                                text = platform.tagline,
+                                color = colors.textSecondary,
+                                style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 3.dp)
                             )
                         }
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = null,
-                            tint = option.color
+                            tint = platform.brandColor
                         )
                     }
                 }
-                if (index < options.lastIndex) Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(14.dp))
         }
 
         if (showPrivacy) {

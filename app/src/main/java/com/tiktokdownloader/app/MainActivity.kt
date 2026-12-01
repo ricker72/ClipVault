@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +26,6 @@ import com.tiktokdownloader.app.ui.DownloadHubScreen
 import com.tiktokdownloader.app.ui.DownloadScreen
 import com.tiktokdownloader.app.ui.IntroScreen
 import com.tiktokdownloader.app.ui.PlatformSelectorScreen
-import com.tiktokdownloader.app.ui.theme.TikTokBlack
 import com.tiktokdownloader.app.ui.theme.TikTokDownloaderTheme
 import kotlinx.parcelize.Parcelize
 
@@ -63,7 +63,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TikTokDownloaderTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = TikTokBlack) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     AppNavigation(
                         requestNotifications = ::requestNotificationsIfNeeded,
                         requestStorage = ::requestStorageIfNeeded

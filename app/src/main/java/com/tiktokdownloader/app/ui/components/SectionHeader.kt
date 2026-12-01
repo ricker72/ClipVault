@@ -1,0 +1,34 @@
+package com.tiktokdownloader.app.ui.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.tiktokdownloader.app.ui.theme.LocalAppColors
+
+@Composable
+internal fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null
+) {
+    val colors = LocalAppColors.current
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            color = colors.textPrimary,
+            style = MaterialTheme.typography.titleMedium
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+    }
+}

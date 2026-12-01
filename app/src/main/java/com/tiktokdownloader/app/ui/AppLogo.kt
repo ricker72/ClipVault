@@ -13,25 +13,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.tiktokdownloader.app.ui.theme.TikTokCyan
-import com.tiktokdownloader.app.ui.theme.TikTokPink
+import com.tiktokdownloader.app.ui.theme.LocalAppColors
 
-/** Logo reutilizable: capa cian desplazada + capa rosa con flecha de descarga. */
+/** Logo reutilizable: capa de acento desplazada + capa principal con flecha. */
 @Composable
 fun AppLogo(
     modifier: Modifier = Modifier,
     size: Dp = 96.dp
 ) {
+    val colors = LocalAppColors.current
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .offset(x = 7.dp, y = 7.dp)
                 .clip(RoundedCornerShape(size * 0.3f))
-                .background(TikTokCyan.copy(alpha = 0.55f))
+                .background(colors.accent.copy(alpha = 0.45f))
         )
         Box(
             modifier = Modifier
@@ -39,14 +38,14 @@ fun AppLogo(
                 .offset(x = (-7).dp, y = (-7).dp)
                 .clip(RoundedCornerShape(size * 0.3f))
                 .background(
-                    Brush.linearGradient(listOf(TikTokPink, Color(0xFFFF0050)))
+                    Brush.linearGradient(listOf(colors.primary, colors.primaryAction))
                 ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.Download,
-                contentDescription = "Logo de Tiktok Downloader",
-                tint = Color.White,
+                contentDescription = "Logo de TikTok Downloader",
+                tint = colors.textPrimary,
                 modifier = Modifier.size(size * 0.48f)
             )
         }

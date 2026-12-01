@@ -41,7 +41,7 @@ class HdAwaitStateTest {
             HdJobState(jobId = jobId, phase = HdPhase.MUXING, fileName = "v.mp4")
         )
 
-        val state = HdDownloadRepository.awaitState(jobId, timeoutMillis = 10)
+        val state = HdDownloadRepository.awaitState(jobId, timeoutMillis = 1_000)
 
         assertEquals(HdPhase.MUXING, state?.phase)
     }

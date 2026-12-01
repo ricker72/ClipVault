@@ -37,6 +37,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,11 +54,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -76,17 +75,8 @@ import com.tiktokdownloader.app.data.aggregateOutcome
 import com.tiktokdownloader.app.data.mergeSnapshots
 import com.tiktokdownloader.app.data.mimeTypeFor
 import com.tiktokdownloader.app.data.toSnapshot
-import com.tiktokdownloader.app.ui.theme.FacebookBlue
-import com.tiktokdownloader.app.ui.theme.TikTokBlack
-import com.tiktokdownloader.app.ui.theme.TikTokCyan
-import com.tiktokdownloader.app.ui.theme.TikTokGray
-import com.tiktokdownloader.app.ui.theme.TikTokPink
-import com.tiktokdownloader.app.ui.theme.TikTokPurple
-import com.tiktokdownloader.app.ui.theme.TikTokSurface
-import com.tiktokdownloader.app.ui.theme.TikTokSuccess
-import com.tiktokdownloader.app.ui.theme.TikTokWarning
-import com.tiktokdownloader.app.ui.theme.TikTokWhite
-import com.tiktokdownloader.app.ui.theme.YouTubeRed
+import com.tiktokdownloader.app.ui.components.brandColor
+import com.tiktokdownloader.app.ui.theme.LocalAppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -99,11 +89,8 @@ internal fun DownloadScreen(
     preview: DownloadPreview,
     onBack: () -> Unit
 ) {
-    val accent = when (platform) {
-        Platform.TIKTOK -> TikTokPink
-        Platform.YOUTUBE -> YouTubeRed
-        Platform.FACEBOOK -> FacebookBlue
-    }
+    val colors = LocalAppColors.current
+    val accent = platform.brandColor
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var snapshots by remember(source) { mutableStateOf<List<DownloadSnapshot>>(emptyList()) }
@@ -162,7 +149,7 @@ internal fun DownloadScreen(
 
     // Fondo estatico: la animacion infinita gastaba bateria sin aportar informacion.
     val background = Brush.linearGradient(
-        colors = listOf(TikTokBlack, Color(0xFF160B22), accent.copy(alpha = 0.22f))
+        colors = listOf(colors.background, colors.surface, accent.copy(alpha = 0.18f))
     )
 
     Column(
@@ -177,15 +164,14 @@ internal fun DownloadScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Volver",
-                    tint = TikTokWhite
+                    tint = colors.textPrimary
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Descarga",
-                color = TikTokWhite,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.titleLarge
             )
         }
 
@@ -193,8 +179,8 @@ internal fun DownloadScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1626))
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = colors.surface)
         ) {
             Column(
                 modifier = Modifier
@@ -204,8 +190,8 @@ internal fun DownloadScreen(
             ) {
                 val stateColor = when {
                     cancelled || outcome == DownloadOutcome.FAILED ||
-                        outcome == DownloadOutcome.NOT_FOUND -> TikTokWarning
-                    outcome == DownloadOutcome.DONE -> TikTokSuccess
+                        outcome == DownloadOutcome.NOT_FOUND -> colors.warning
+                    outcome == DownloadOutcome.DONE -> colors.success
                     else -> accent
                 }
 
@@ -215,9 +201,8 @@ internal fun DownloadScreen(
 
                 Text(
                     text = statusLabel(outcome, status, cancelled, state.phase),
-                    color = TikTokWhite,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
                 )
 
@@ -225,8 +210,8 @@ internal fun DownloadScreen(
 
                 Text(
                     text = fileName,
-                    color = TikTokWhite.copy(alpha = 0.65f),
-                    fontSize = 13.sp,
+                    color = colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center
                 )
 
@@ -239,7 +224,7 @@ internal fun DownloadScreen(
                         .height(9.dp)
                         .clip(RoundedCornerShape(8.dp)),
                     color = stateColor,
-                    trackColor = TikTokGray
+                    trackColor = colors.outline
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -248,14 +233,13 @@ internal fun DownloadScreen(
                     Text(
                         text = if (outcome == DownloadOutcome.DONE) "100%" else "$progress%",
                         color = stateColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.labelLarge
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
                         text = readableSize(context, if (total > 0) total else bytes),
-                        color = TikTokWhite.copy(alpha = 0.6f),
-                        fontSize = 14.sp
+                        color = colors.textSecondary,
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
@@ -272,12 +256,17 @@ internal fun DownloadScreen(
                 modifier = Modifier
                     .weight(1f)
                     .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accent)
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryAction,
+                    contentColor = colors.onPrimaryAction,
+                    disabledContainerColor = colors.surfaceElevated,
+                    disabledContentColor = colors.textSecondary
+                )
             ) {
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = TikTokWhite)
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Abrir", color = TikTokWhite, fontWeight = FontWeight.Bold)
+                Text("Abrir", style = MaterialTheme.typography.labelLarge)
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -293,11 +282,15 @@ internal fun DownloadScreen(
                 modifier = Modifier
                     .weight(1f)
                     .height(52.dp),
-                shape = RoundedCornerShape(14.dp)
+                shape = MaterialTheme.shapes.medium
             ) {
-                Icon(Icons.Rounded.Cancel, contentDescription = null, tint = TikTokWhite)
+                Icon(Icons.Rounded.Cancel, contentDescription = null, tint = colors.textPrimary)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Cancelar", color = TikTokWhite, fontWeight = FontWeight.Medium)
+                Text(
+                    text = "Cancelar",
+                    color = colors.textPrimary,
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
 
@@ -308,9 +301,13 @@ internal fun DownloadScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = MaterialTheme.shapes.medium
         ) {
-            Text("Volver al inicio", color = TikTokWhite)
+            Text(
+                text = "Volver al inicio",
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }
@@ -364,6 +361,7 @@ private fun cancelDownload(context: Context, source: DownloadSource) {
 
 @Composable
 private fun DownloadPreviewCard(preview: DownloadPreview) {
+    val colors = LocalAppColors.current
     var videoView by remember { mutableStateOf<VideoView?>(null) }
     var videoFailed by remember { mutableStateOf(false) }
     val videoUrl = preview.videoUrl
@@ -385,8 +383,8 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
         modifier = Modifier
             .fillMaxWidth()
             .height(160.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(TikTokSurface),
+            .clip(MaterialTheme.shapes.medium)
+            .background(colors.surfaceElevated),
         contentAlignment = Alignment.Center
     ) {
         val imageUrl = preview.imageUrl
@@ -401,7 +399,11 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Brush.linearGradient(listOf(TikTokPink, TikTokPurple, TikTokCyan)))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(colors.primary, colors.primaryAction, colors.accent)
+                        )
+                    )
             )
         }
 
@@ -450,9 +452,8 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
                     DownloadFormat.IMAGE -> "IMAGEN"
                     DownloadFormat.AUDIO -> "MP3"
                 },
-                color = TikTokWhite,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall
             )
         }
 
@@ -464,7 +465,7 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
                     Icons.Rounded.PlayArrow
                 },
                 contentDescription = null,
-                tint = TikTokWhite,
+                tint = Color.White,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(12.dp)
@@ -480,16 +481,15 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
             preview.author?.let {
                 Text(
                     text = it,
-                    color = TikTokCyan,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    color = colors.accent,
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
             preview.title?.let {
                 Text(
                     text = it,
-                    color = TikTokWhite,
-                    fontSize = 12.sp,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
