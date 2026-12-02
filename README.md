@@ -15,6 +15,9 @@
 [![Android CI](https://github.com/ricker72/SSSTikApp/actions/workflows/android-ci.yml/badge.svg)](https://github.com/ricker72/SSSTikApp/actions/workflows/android-ci.yml)
 ![Tráfico](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
 ![Plataformas](https://img.shields.io/badge/Platforms-3-7B2FF7?style=flat-square)
+![Audio](https://img.shields.io/badge/Vista previa-con audio-7B2FF7?style=flat-square)
+![Calidad](https://img.shields.io/badge/Calidad-HD primero-FE2C55?style=flat-square)
+![Sin fines de lucro](https://img.shields.io/badge/Comunidad-Sin fines de lucro-2E7D32?style=flat-square)
 
 **Paquete:** `io.github.ricker72.clipvault` · **SDK mínimo:** 24 · **SDK objetivo:** 35
 
@@ -60,9 +63,9 @@ Intro animada  →  Selector de plataforma  →  Pegar enlace
 
 | Plataforma | Identidad | Formatos disponibles |
 |---|---|---|
-| TikTok | <font color="#FE2C55">● Rosa</font> | MP4 · Imágenes HD · MP3 |
-| YouTube | <font color="#FF0000">● Rojo</font> | MP4 360p/480p/720p/1080p* · Audio M4A (etiquetado MP3) |
-| Facebook | <font color="#1877F2">● Azul</font> | MP4 · HD |
+| 📱 TikTok | <font color="#FE2C55">● Rosa</font> | MP4 · Imágenes HD · MP3 · Vista previa con audio |
+| 📺 YouTube | <font color="#FF0000">● Rojo</font> | MP4 360p/480p/720p/1080p* · Audio M4A (etiquetado MP3) |
+| 👍 Facebook | <font color="#1877F2">● Azul</font> | MP4 · HD · Calidades mejor primero |
 
 \* Las calidades HD dependen de lo que el vídeo ofrezca públicamente. Si una calidad no está disponible o no puede validarse con seguridad, no se muestra.
 
@@ -223,4 +226,4 @@ Distribuido bajo licencia [MIT](LICENSE). Úsalo de forma responsable y respeta 
 
 ---
 
-<p align="center"><font color="#7B2FF7">Hecho con Kotlin, Compose y café ☕</font></p>
+<p align="center"><font color="#7B2FF7">Proyecto creado por @Ricker para la comunidad y sin motivos de lucro.</font></p>
