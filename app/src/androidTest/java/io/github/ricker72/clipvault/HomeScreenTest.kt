@@ -3,6 +3,7 @@ package io.github.ricker72.clipvault
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,6 +13,7 @@ import io.github.ricker72.clipvault.data.InnertubePlayerResult
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.ui.HomeScreen
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
+import kotlinx.coroutines.delay
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,5 +69,35 @@ class HomeScreenTest {
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         )
         composeRule.onNodeWithText("Enlace de YouTube").assertIsDisplayed()
+    }
+
+    @Test
+    fun laVistaPreviaApagaElIndicadorAlTerminar() {
+        val slowFailingResolver = YouTubeResolver(
+            playerCall = { _, _ ->
+                delay(300)
+                InnertubePlayerResult("Demo", 1L, emptyList())
+            }
+        )
+        composeRule.setContent {
+            ClipVaultTheme {
+                HomeScreen(
+                    youtubeResolver = slowFailingResolver,
+                    onDownloadStarted = { _, _, _, _ -> },
+                    autoDetectClipboard = false
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("home_link_input").performTextInput(
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        )
+        composeRule.onNodeWithTag("home_preview_button").performClick()
+        composeRule.onNodeWithText("Buscando el video...").assertIsDisplayed()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Buscando el video...").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithText("Pega un enlace para ver la vista previa").assertIsDisplayed()
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -111,6 +112,7 @@ internal fun HomeScreen(
     var clipboardDone by rememberSaveable { mutableStateOf(false) }
     var notificationRequested by rememberSaveable { mutableStateOf(false) }
     var resolveJob by remember { mutableStateOf<Job?>(null) }
+    var resolveRequestId by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -167,6 +169,8 @@ internal fun HomeScreen(
         if (target != platform) switchPlatform(target)
         keyboardController?.hide()
         // Una sola resolucion viva: si el usuario pulsa varias veces, gana la ultima.
+        val requestId = resolveRequestId + 1
+        resolveRequestId = requestId
         resolveJob?.cancel()
         isResolving = true
         media = null
@@ -193,8 +197,11 @@ internal fun HomeScreen(
                 media = null
                 Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
             } finally {
-                // Si ya hay otra resolucion activa, no apagamos su indicador.
-                isResolving = resolveJob?.isActive == true
+                // Solo la resolucion vigente apaga el indicador; una cancelada
+                // por otra mas nueva ya no debe tocar este estado.
+                if (requestId == resolveRequestId) {
+                    isResolving = false
+                }
             }
         }
     }
@@ -441,7 +448,9 @@ internal fun HomeScreen(
                 PrimaryActionButton(
                     text = "Vista previa",
                     onClick = { resolveMedia(url) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_preview_button"),
                     icon = Icons.Rounded.Search,
                     enabled = !isResolving && url.isNotBlank()
                 )
