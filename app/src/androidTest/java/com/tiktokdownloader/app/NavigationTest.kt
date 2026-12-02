@@ -68,8 +68,8 @@ class NavigationTest {
         composeRule.onNodeWithTag("downloads_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("tab_ajustes").performClick()
-        composeRule.onNodeWithText("Tema, AMOLED y preferencias. Llegan en una etapa posterior.")
-            .assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_screen").assertIsDisplayed()
+        composeRule.onNodeWithText("Apariencia").assertIsDisplayed()
 
         composeRule.onNodeWithTag("tab_inicio").performClick()
         composeRule.onNodeWithText("Descarga sin marca de agua").assertIsDisplayed()

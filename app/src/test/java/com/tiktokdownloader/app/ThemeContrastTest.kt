@@ -31,6 +31,8 @@ class ThemeContrastTest {
         assertContrast("secundario/surface2", Palette.TEXT_SECONDARY, Palette.SURFACE_2)
         assertContrast("primario/amoled", Palette.TEXT_PRIMARY, Palette.INK_AMOLED)
         assertContrast("secundario/amoled", Palette.TEXT_SECONDARY, Palette.INK_AMOLED)
+        assertContrast("primario/amoled-surface", Palette.TEXT_PRIMARY, Palette.SURFACE_1_AMOLED)
+        assertContrast("secundario/amoled-surface", Palette.TEXT_SECONDARY, Palette.SURFACE_1_AMOLED)
     }
 
     @Test

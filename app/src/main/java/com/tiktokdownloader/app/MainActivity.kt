@@ -1,6 +1,7 @@
 package com.tiktokdownloader.app
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
@@ -9,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -30,18 +30,22 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tiktokdownloader.app.data.AppSettings
 import com.tiktokdownloader.app.data.DownloadPreview
 import com.tiktokdownloader.app.data.DownloadRegistry
 import com.tiktokdownloader.app.data.DownloadSource
 import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.data.SettingsRepository
+import com.tiktokdownloader.app.data.ThemeMode
 import com.tiktokdownloader.app.data.YouTubeResolver
 import com.tiktokdownloader.app.data.downloadRecord
 import com.tiktokdownloader.app.ui.DownloadScreen
 import com.tiktokdownloader.app.ui.HomeScreen
 import com.tiktokdownloader.app.ui.IntroScreen
 import com.tiktokdownloader.app.ui.components.AppBottomBar
-import com.tiktokdownloader.app.ui.components.PlaceholderScreen
 import com.tiktokdownloader.app.ui.downloads.DownloadsScreen
+import com.tiktokdownloader.app.ui.settings.SettingsScreen
 import com.tiktokdownloader.app.ui.theme.LocalAppColors
 import com.tiktokdownloader.app.ui.theme.TikTokDownloaderTheme
 import kotlinx.parcelize.Parcelize
@@ -81,16 +85,26 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // El historial se lee antes del primer frame para que Descargas no
-        // muestre el estado vacio mientras carga SharedPreferences.
+        // El historial y las preferencias se leen antes del primer frame para
+        // que Descargas no parpadee y el tema guardado se aplique desde la intro.
         DownloadRegistry.ensureLoaded(applicationContext)
+        SettingsRepository.ensureLoaded(applicationContext)
+        val versionName = packageManager.versionName(packageName)
         setContent {
-            TikTokDownloaderTheme {
+            val systemDark = isSystemInDarkTheme()
+            val settings by SettingsRepository.settings.collectAsStateWithLifecycle()
+            TikTokDownloaderTheme(
+                darkTheme = settings.themeMode.isDark(systemDark),
+                amoled = settings.usesAmoled(systemDark)
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     AppNavigation(
+                        settings = settings,
+                        systemDark = systemDark,
+                        versionName = versionName,
                         requestNotifications = ::requestNotificationsIfNeeded,
                         requestStorage = ::requestStorageIfNeeded
                     )
@@ -115,7 +129,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 internal fun AppNavigation(
     initialScreen: Screen = Screen.Intro,
+    settings: AppSettings = AppSettings(),
+    systemDark: Boolean = isSystemInDarkTheme(),
+    versionName: String = "",
     testYouTubeResolver: YouTubeResolver? = null,
+    onThemeModeChange: ((ThemeMode) -> Unit)? = null,
+    onAmoledChange: ((Boolean) -> Unit)? = null,
     requestNotifications: () -> Unit = {},
     requestStorage: () -> Unit = {}
 ) {
@@ -123,6 +142,12 @@ internal fun AppNavigation(
     val defaultResolver = remember { YouTubeResolver() }
     val youtubeResolver = testYouTubeResolver ?: defaultResolver
     val context = LocalContext.current
+    val themeModeChange = onThemeModeChange ?: { mode: ThemeMode ->
+        SettingsRepository.setThemeMode(context, mode)
+    }
+    val amoledChange = onAmoledChange ?: { enabled: Boolean ->
+        SettingsRepository.setAmoled(context, enabled)
+    }
 
     when (val current = screen) {
         Screen.Intro -> IntroScreen(onFinished = { screen = Screen.Root() })
@@ -130,6 +155,11 @@ internal fun AppNavigation(
             tab = current.tab,
             initialUrl = current.initialUrl,
             youtubeResolver = youtubeResolver,
+            settings = settings,
+            systemDark = systemDark,
+            versionName = versionName,
+            onThemeModeChange = themeModeChange,
+            onAmoledChange = amoledChange,
             onTabChange = { screen = current.copy(tab = it, initialUrl = null) },
             onDownloadStarted = { platform, source, label, preview ->
                 DownloadRegistry.add(
@@ -162,6 +192,11 @@ private fun AppShell(
     tab: AppTab,
     initialUrl: String?,
     youtubeResolver: YouTubeResolver,
+    settings: AppSettings,
+    systemDark: Boolean,
+    versionName: String,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onAmoledChange: (Boolean) -> Unit,
     onTabChange: (AppTab) -> Unit,
     onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
     requestNotifications: () -> Unit,
@@ -200,13 +235,19 @@ private fun AppShell(
                         onGoHome = { onTabChange(AppTab.HOME) }
                     )
 
-                    AppTab.SETTINGS -> PlaceholderScreen(
-                        title = "Ajustes",
-                        message = "Tema, AMOLED y preferencias. Llegan en una etapa posterior.",
-                        icon = Icons.Rounded.Settings
+                    AppTab.SETTINGS -> SettingsScreen(
+                        settings = settings,
+                        systemDark = systemDark,
+                        versionName = versionName,
+                        onThemeModeChange = onThemeModeChange,
+                        onAmoledChange = onAmoledChange
                     )
                 }
             }
         }
     }
 }
+
+@Suppress("DEPRECATION")
+private fun PackageManager.versionName(packageName: String): String =
+    runCatching { getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
