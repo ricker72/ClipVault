@@ -15,9 +15,9 @@
 [![Android CI](https://github.com/ricker72/ClipVault/actions/workflows/android-ci.yml/badge.svg)](https://github.com/ricker72/ClipVault/actions/workflows/android-ci.yml)
 ![Tráfico](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
 ![Plataformas](https://img.shields.io/badge/Platforms-3-7B2FF7?style=flat-square)
-![Audio](https://img.shields.io/badge/Vista previa-con audio-7B2FF7?style=flat-square)
-![Calidad](https://img.shields.io/badge/Calidad-HD primero-FE2C55?style=flat-square)
-![Sin fines de lucro](https://img.shields.io/badge/Comunidad-Sin fines de lucro-2E7D32?style=flat-square)
+![Audio](https://img.shields.io/badge/Vista%20previa-con%20audio-7B2FF7?style=flat-square)
+![Calidad](https://img.shields.io/badge/Calidad-HD%20primero-FE2C55?style=flat-square)
+![Sin fines de lucro](https://img.shields.io/badge/Comunidad-Sin%20fines%20de%20lucro-2E7D32?style=flat-square)
 
 **Paquete:** `io.github.ricker72.clipvault` · **SDK mínimo:** 24 · **SDK objetivo:** 35
 
@@ -29,7 +29,7 @@
 
 > <font color="#FE2C55">**ClipVault**</font> resuelve un enlace que pegas y te deja elegir qué archivo quieres guardar. No pide cuenta, no muestra publicidad y no guarda historial de enlaces.
 
-- 🎬 **Overlay inicial profesional:** intro animada con entrada escalonada (logo → título → subtítulo), shimmer en el título, resplandores en movimiento, partículas opcionales y salida con fadeOut. Respetuosa con la reducción de animaciones del sistema y adaptable a pantallas pequeñas, tabletas y horizontal.
+- 🎬 **Intro animada** con degradado, partículas, logo y título animados, con botón **Omitir**.
 - 🧭 **Selector de plataforma** con identidad visual propia para cada una.
 - 🔗 **Pegado automático** del enlace desde el portapapeles y validación antes de resolverlo.
 - 🖼️ **Vista previa real:** clip en bucle para MP4, imagen concreta para carruseles y carátula del video original para MP3.
@@ -38,7 +38,7 @@
 - 📊 **Seguimiento en vivo:** progreso, tamaño, estado —incluido **en pausa** y «Uniendo audio y vídeo…»— y acciones de abrir o cancelar.
 - 📂 **Salida ordenada:** todo queda en `Descargas/clipvault/` de tu dispositivo.
 - 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
-- 🎨 **Iconos personalizados:** pack de iconos SSSTikApp con gradiente propio (logo, inicio, descargas, ajustes, vídeo HD, etc.) en todas las densidades e icono de lanzador a juego.
+- 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
 - ✅ **Calidad verificada:** pruebas JVM, lint sin errores y APK de release firmado.
 
 ## 🎬 Flujo de uso
@@ -107,18 +107,13 @@ app/src/main/java/io/github/ricker72/clipvault/
 ├── service/
 │   └── HdDownloadService.kt        # Servicio en primer plano para descargas HD
 └── ui/
-    ├── MainActivity.kt               # Navegación por `when` (sealed Screen)
-    ├── HomeScreen.kt                 # Enlace, vista previa, calidades y formatos
-    ├── IntroScreen.kt                # Overlay inicial animado y responsive
-    ├── DownloadScreen.kt             # Progreso, muxing y acciones
-    ├── DownloadsScreen.kt            # Centro de descargas e historial
-    ├── SettingsScreen.kt             # Tema, modo y AMOLED
+    ├── IntroScreen.kt
+    ├── PlatformSelectorScreen.kt
+    ├── DownloadHubScreen.kt        # Enlace, vista previa, calidades y formatos
+    ├── DownloadScreen.kt           # Progreso, muxing y acciones
     ├── PrivacyDialog.kt
     ├── AppLogo.kt
-    ├── components/                   # BottomBar, tarjetas, pills, preview, etc.
-    ├── downloads/                    # Tarjetas y acciones de descargas
-    ├── settings/                     # Ajustes
-    └── theme/                        # Color.kt y Theme.kt
+    └── theme/                      # Color.kt y Theme.kt
 
 app/src/test/          # Pruebas JVM (JUnit + MockWebServer)
 app/src/androidTest/   # Navegación Compose, sin cargar sitios externos
@@ -232,3 +227,4 @@ Distribuido bajo licencia [MIT](LICENSE). Úsalo de forma responsable y respeta 
 ---
 
 <p align="center"><font color="#7B2FF7">Proyecto creado por @Ricker para la comunidad y sin motivos de lucro.</font></p>
+```
