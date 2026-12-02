@@ -40,9 +40,9 @@ import io.github.ricker72.clipvault.data.SettingsRepository
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.downloadRecord
+import io.github.ricker72.clipvault.ui.ClipVaultIntroOverlay
 import io.github.ricker72.clipvault.ui.DownloadScreen
 import io.github.ricker72.clipvault.ui.HomeScreen
-import io.github.ricker72.clipvault.ui.IntroScreen
 import io.github.ricker72.clipvault.ui.components.AppBottomBar
 import io.github.ricker72.clipvault.ui.downloads.DownloadsScreen
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
@@ -150,7 +150,7 @@ internal fun AppNavigation(
     }
 
     when (val current = screen) {
-        Screen.Intro -> IntroScreen(onFinished = { screen = Screen.Root() })
+        Screen.Intro -> ClipVaultIntroOverlay(onFinished = { screen = Screen.Root() })
         is Screen.Root -> AppShell(
             tab = current.tab,
             initialUrl = current.initialUrl,

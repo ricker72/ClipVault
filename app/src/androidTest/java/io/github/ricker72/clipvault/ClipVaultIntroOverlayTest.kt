@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.ricker72.clipvault.ui.IntroScreen
+import io.github.ricker72.clipvault.ui.ClipVaultIntroOverlay
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -14,33 +14,42 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class IntroScreenTest {
+class ClipVaultIntroOverlayTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun elTituloYElSubtituloSeMuestran() {
+    fun elTituloYLasTarjetasSeMuestran() {
         composeRule.setContent {
             ClipVaultTheme {
-                IntroScreen(onFinished = {})
+                ClipVaultIntroOverlay(onFinished = {})
             }
         }
 
-        // Los textos aparecen de forma escalonada; solo interesa que existan
-        // en el arbol antes de que la intro termine (2.8 s + 0.4 s de salida).
+        // El titulo y el subtitulo aparecen de forma escalonada.
         composeRule.waitUntil(timeoutMillis = 3_000) {
             composeRule.onAllNodesWithText("ClipVault")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
         composeRule.waitUntil(timeoutMillis = 3_000) {
-            composeRule.onAllNodesWithText("Videos · Imágenes · MP3")
+            composeRule.onAllNodesWithText("Tu bóveda inteligente para video, música e imágenes en un solo lugar.")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
         composeRule.waitUntil(timeoutMillis = 3_000) {
-            composeRule.onAllNodesWithText("Sin marca de agua. Rápido y gratis.")
+            composeRule.onAllNodesWithText("Video")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Música")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Imágenes")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -51,7 +60,7 @@ class IntroScreenTest {
         var finished = false
         composeRule.setContent {
             ClipVaultTheme {
-                IntroScreen(onFinished = { finished = true })
+                ClipVaultIntroOverlay(onFinished = { finished = true })
             }
         }
 
@@ -66,15 +75,15 @@ class IntroScreenTest {
     }
 
     @Test
-    fun laIntroTerminaSolaAlCaboDelTiempo() {
+    fun laIntroTerminaSolaTrasElCierreAutomatico() {
         var finished = false
         composeRule.setContent {
             ClipVaultTheme {
-                IntroScreen(onFinished = { finished = true })
+                ClipVaultIntroOverlay(onFinished = { finished = true })
             }
         }
 
-        // El delay total es ~3.2 s (2800 + 400 de salida); esperamos hasta 6 s.
+        // El delay total es ~3.9 s (3500 + 400 de salida); esperamos hasta 6 s.
         composeRule.waitUntil(timeoutMillis = 6_000) { finished }
         assertTrue(finished)
     }
