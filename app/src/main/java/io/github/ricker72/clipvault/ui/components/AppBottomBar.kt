@@ -1,10 +1,6 @@
 package io.github.ricker72.clipvault.ui.components
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -12,9 +8,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import io.github.ricker72.clipvault.AppTab
+import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /** Navegacion principal: Inicio, Descargas y Ajustes. */
@@ -25,9 +23,9 @@ internal fun AppBottomBar(
 ) {
     val colors = LocalAppColors.current
     NavigationBar(containerColor = colors.surface) {
-        BottomItem(AppTab.HOME, "Inicio", Icons.Rounded.Home, selected, onSelect)
-        BottomItem(AppTab.DOWNLOADS, "Descargas", Icons.Rounded.Download, selected, onSelect)
-        BottomItem(AppTab.SETTINGS, "Ajustes", Icons.Rounded.Settings, selected, onSelect)
+        BottomItem(AppTab.HOME, "Inicio", painterResource(id = IconPack.home), selected, onSelect)
+        BottomItem(AppTab.DOWNLOADS, "Descargas", painterResource(id = IconPack.download), selected, onSelect)
+        BottomItem(AppTab.SETTINGS, "Ajustes", painterResource(id = IconPack.settings), selected, onSelect)
     }
 }
 
@@ -35,7 +33,7 @@ internal fun AppBottomBar(
 private fun RowScope.BottomItem(
     tab: AppTab,
     label: String,
-    icon: ImageVector,
+    icon: Painter,
     selected: AppTab,
     onSelect: (AppTab) -> Unit
 ) {
@@ -43,7 +41,7 @@ private fun RowScope.BottomItem(
     NavigationBarItem(
         selected = selected == tab,
         onClick = { onSelect(tab) },
-        icon = { Icon(imageVector = icon, contentDescription = null) },
+        icon = { Icon(painter = icon, contentDescription = null) },
         label = { Text(label) },
         modifier = Modifier.testTag(tab.testTag),
         colors = NavigationBarItemDefaults.colors(

@@ -5,16 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /** Logo reutilizable: capa de acento desplazada + capa principal con flecha. */
@@ -43,8 +44,9 @@ fun AppLogo(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            val icon: Painter = painterResource(id = IconPack.download)
             Icon(
-                imageVector = Icons.Rounded.Download,
+                painter = icon,
                 contentDescription = contentDescription,
                 tint = colors.textPrimary,
                 modifier = Modifier.size(size * 0.48f)

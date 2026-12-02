@@ -451,7 +451,7 @@ internal fun HomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .testTag("home_preview_button"),
-                    icon = Icons.Rounded.Search,
+                    icon = null,
                     enabled = !isResolving && url.isNotBlank()
                 )
             }

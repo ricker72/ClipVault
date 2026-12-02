@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 
 /** Etiqueta compacta para estados de descarga. */
@@ -23,7 +23,7 @@ internal fun StatusPill(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null
+    icon: Painter? = null
 ) {
     Row(
         modifier = modifier
@@ -33,7 +33,7 @@ internal fun StatusPill(
     ) {
         if (icon != null) {
             Icon(
-                imageVector = icon,
+                painter = icon,
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier.size(14.dp)

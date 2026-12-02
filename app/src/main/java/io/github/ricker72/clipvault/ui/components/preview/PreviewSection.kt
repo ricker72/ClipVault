@@ -11,12 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,13 +23,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
+import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.components.PrimaryActionButton
 import io.github.ricker72.clipvault.ui.components.StatusPill
 import io.github.ricker72.clipvault.ui.components.brandColor
@@ -103,7 +99,7 @@ internal fun PreviewSection(
             bestQualityLabel(media)?.let { label ->
                 add(
                     Fact(
-                        icon = Icons.Rounded.Movie,
+                        icon = painterResource(id = IconPack.videoHd),
                         text = if (label == "Video") "Vídeo" else "Hasta $label",
                         tag = "preview_fact_video"
                     )
@@ -112,7 +108,7 @@ internal fun PreviewSection(
             if (media.hasAudio) {
                 add(
                     Fact(
-                        icon = Icons.Rounded.MusicNote,
+                        icon = null,
                         text = audioFormatLabel(platform, media.audioExtension),
                         tag = "preview_fact_audio"
                     )
@@ -121,7 +117,7 @@ internal fun PreviewSection(
             if (media.hasImages) {
                 add(
                     Fact(
-                        icon = Icons.Rounded.PhotoLibrary,
+                        icon = null,
                         text = imageCountLabel(media.imageUrls.size),
                         tag = "preview_fact_images"
                     )
@@ -161,7 +157,7 @@ internal fun PreviewSection(
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
+                        painter = painterResource(id = IconPack.videoHd),
                         contentDescription = null,
                         tint = colors.textPrimary,
                         modifier = Modifier.size(20.dp)
@@ -178,7 +174,7 @@ internal fun PreviewSection(
             PrimaryActionButton(
                 text = "Descargar",
                 onClick = { showOptions = true },
-                icon = Icons.Rounded.Download,
+                icon = painterResource(id = IconPack.download),
                 enabled = media.hasVideo || media.hasAudio || media.hasImages,
                 modifier = Modifier
                     .weight(1f)
@@ -210,7 +206,7 @@ internal fun PreviewSection(
 }
 
 private data class Fact(
-    val icon: ImageVector,
+    val icon: Painter?,
     val text: String,
     val tag: String
 )

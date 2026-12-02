@@ -16,11 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Audiotrack
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -41,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
+import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.components.SectionHeader
 import io.github.ricker72.clipvault.ui.components.StatusPill
 import io.github.ricker72.clipvault.ui.components.brandColor
@@ -105,7 +102,7 @@ internal fun DownloadOptionsSheet(
                 Spacer(modifier = Modifier.height(8.dp))
                 qualities.forEach { quality ->
                     DownloadOptionRow(
-                        icon = Icons.Rounded.Download,
+                        icon = painterResource(id = IconPack.download),
                         title = "Vídeo ${quality.label}",
                         subtitle = qualityDetail(quality, context),
                         badge = qualityBadge(quality),
@@ -128,7 +125,7 @@ internal fun DownloadOptionsSheet(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 DownloadOptionRow(
-                    icon = Icons.Rounded.Image,
+                    icon = null,
                     title = "Descargar imágenes",
                     subtitle = imageCountLabel(media.imageUrls.size),
                     badge = null,
@@ -148,7 +145,7 @@ internal fun DownloadOptionsSheet(
                 SectionHeader(title = "Audio", subtitle = "Extrae la pista de audio")
                 Spacer(modifier = Modifier.height(8.dp))
                 DownloadOptionRow(
-                    icon = Icons.Rounded.Audiotrack,
+                    icon = null,
                     title = "Audio $audioLabel",
                     subtitle = "Sin vídeo · $audioLabel",
                     badge = null,
@@ -166,7 +163,7 @@ internal fun DownloadOptionsSheet(
 
 @Composable
 private fun DownloadOptionRow(
-    icon: ImageVector,
+    icon: Painter?,
     title: String,
     subtitle: String,
     badge: String?,
@@ -185,19 +182,21 @@ private fun DownloadOptionRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(MaterialTheme.shapes.small)
-                .background(accent.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(20.dp)
-            )
+        if (icon != null) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(accent.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -220,11 +219,6 @@ private fun DownloadOptionRow(
             StatusPill(text = badge, color = accent)
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = colors.textSecondary
-        )
     }
 }
 
