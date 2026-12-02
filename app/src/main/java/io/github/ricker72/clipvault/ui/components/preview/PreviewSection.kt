@@ -159,7 +159,6 @@ internal fun PreviewSection(
                     Icon(
                         painter = painterResource(id = IconPack.videoHd),
                         contentDescription = null,
-                        tint = colors.textPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))

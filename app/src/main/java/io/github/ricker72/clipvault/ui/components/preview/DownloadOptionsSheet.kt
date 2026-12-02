@@ -193,7 +193,6 @@ private fun DownloadOptionRow(
                 Icon(
                     painter = icon,
                     contentDescription = null,
-                    tint = accent,
                     modifier = Modifier.size(20.dp)
                 )
             }

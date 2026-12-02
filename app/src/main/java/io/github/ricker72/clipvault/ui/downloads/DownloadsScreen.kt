@@ -237,7 +237,6 @@ private fun DownloadsEmptyState(onGoHome: () -> Unit) {
             Icon(
                 painter = icon,
                 contentDescription = null,
-                tint = colors.primary,
                 modifier = Modifier.size(44.dp)
             )
         }

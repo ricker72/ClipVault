@@ -48,7 +48,6 @@ fun AppLogo(
             Icon(
                 painter = icon,
                 contentDescription = contentDescription,
-                tint = colors.textPrimary,
                 modifier = Modifier.size(size * 0.48f)
             )
         }
