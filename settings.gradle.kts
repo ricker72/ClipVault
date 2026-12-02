@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TiktokDownloader"
+rootProject.name = "ClipVault"
 include(":app")

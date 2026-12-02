@@ -113,8 +113,8 @@ def _banner_frame(index: int) -> Image.Image:
     subtitle_font = _font(27, bold=False)
     center_x = width // 2
 
-    _centered_text(draw, "Tiktok Downloader", title_font, center_x + 3, 81, DARK)
-    _centered_text(draw, "Tiktok Downloader", title_font, center_x, 78, _cycle(phase))
+    _centered_text(draw, "ClipVault", title_font, center_x + 3, 81, DARK)
+    _centered_text(draw, "ClipVault", title_font, center_x, 78, _cycle(phase))
     _centered_text(draw, "Kotlin  ·  Jetpack Compose  ·  Android 24+", subtitle_font, center_x, 172, CYAN)
 
     for dot in range(24):
@@ -251,7 +251,7 @@ def check(out_dir: Path) -> int:
                 return 1
             print(f"OK: {path.name} {image.size[0]}x{image.size[1]} {image.n_frames} frames")
 
-    with tempfile.TemporaryDirectory(prefix="ssd-docs-check-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="clipvault-docs-check-") as temporary:
         regenerated = generate_all(Path(temporary))
         for current, fresh in zip((item[0] for item in expected), regenerated):
             if _sha256(current) != _sha256(fresh):

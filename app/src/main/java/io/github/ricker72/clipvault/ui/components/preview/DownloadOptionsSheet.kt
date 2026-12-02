@@ -1,0 +1,238 @@
+package io.github.ricker72.clipvault.ui.components.preview
+
+import android.content.Context
+import android.text.format.Formatter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.ricker72.clipvault.data.DownloadMedia
+import io.github.ricker72.clipvault.data.Platform
+import io.github.ricker72.clipvault.data.VideoQuality
+import io.github.ricker72.clipvault.ui.components.SectionHeader
+import io.github.ricker72.clipvault.ui.components.StatusPill
+import io.github.ricker72.clipvault.ui.components.brandColor
+import io.github.ricker72.clipvault.ui.theme.LocalAppColors
+
+/**
+ * Hoja de descargas: reune todas las calidades, el audio y las imagenes en un
+ * unico lugar. Cada fila conserva el flujo de encolado existente.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DownloadOptionsSheet(
+    media: DownloadMedia,
+    platform: Platform,
+    onDismiss: () -> Unit,
+    onDownloadVideo: (VideoQuality) -> Unit,
+    onDownloadAudio: () -> Unit,
+    onDownloadImages: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    val accent = platform.brandColor
+    val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
+        modifier = Modifier.testTag("download_options_sheet")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Text(
+                text = "Descargar",
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                text = "${platform.displayName} · elige formato y calidad",
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+
+            val qualities = media.videoQualities.ifEmpty {
+                listOfNotNull(
+                    media.videoUrl?.let {
+                        VideoQuality(label = "Video", height = 0, videoUrl = it)
+                    }
+                )
+            }
+
+            if (qualities.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(18.dp))
+                SectionHeader(title = "Vídeo", subtitle = "Calidades disponibles")
+                Spacer(modifier = Modifier.height(8.dp))
+                qualities.forEach { quality ->
+                    DownloadOptionRow(
+                        icon = Icons.Rounded.Download,
+                        title = "Vídeo ${quality.label}",
+                        subtitle = qualityDetail(quality, context),
+                        badge = qualityBadge(quality),
+                        accent = accent,
+                        onClick = {
+                            onDismiss()
+                            onDownloadVideo(quality)
+                        },
+                        modifier = Modifier.testTag("quality_row_${quality.label}")
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+
+            if (media.hasImages) {
+                Spacer(modifier = Modifier.height(6.dp))
+                SectionHeader(
+                    title = "Imágenes",
+                    subtitle = "${imageCountLabel(media.imageUrls.size)} en JPG"
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                DownloadOptionRow(
+                    icon = Icons.Rounded.Image,
+                    title = "Descargar imágenes",
+                    subtitle = imageCountLabel(media.imageUrls.size),
+                    badge = null,
+                    accent = colors.accent,
+                    onClick = {
+                        onDismiss()
+                        onDownloadImages()
+                    },
+                    modifier = Modifier.testTag("option_images")
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            if (media.hasAudio) {
+                Spacer(modifier = Modifier.height(6.dp))
+                val audioLabel = audioFormatLabel(platform, media.audioExtension)
+                SectionHeader(title = "Audio", subtitle = "Extrae la pista de audio")
+                Spacer(modifier = Modifier.height(8.dp))
+                DownloadOptionRow(
+                    icon = Icons.Rounded.Audiotrack,
+                    title = "Audio $audioLabel",
+                    subtitle = "Sin vídeo · $audioLabel",
+                    badge = null,
+                    accent = colors.primary,
+                    onClick = {
+                        onDismiss()
+                        onDownloadAudio()
+                    },
+                    modifier = Modifier.testTag("option_audio")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadOptionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    badge: String?,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalAppColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(colors.surfaceElevated)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(accent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (badge != null) {
+            StatusPill(text = badge, color = accent)
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.textSecondary
+        )
+    }
+}
+
+private fun qualityDetail(quality: VideoQuality, context: Context): String {
+    val size = if (quality.sizeBytes > 0L) {
+        Formatter.formatShortFileSize(context, quality.sizeBytes)
+    } else {
+        "Tamaño variable"
+    }
+    return if (quality.requiresMux) "$size · HD con audio" else "$size · listo para descargar"
+}

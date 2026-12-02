@@ -1,8 +1,8 @@
 <div align="center">
 
-![Tiktok Downloader — banner animado](docs/assets/banner.gif)
+![ClipVault — banner animado](docs/assets/banner.gif)
 
-<h1><font color="#FE2C55">Tiktok Downloader</font></h1>
+<h1><font color="#FE2C55">ClipVault</font></h1>
 
 <p><font color="#25F4EE"><strong>Videos, imágenes y audio en un solo lugar · 100 % en tu dispositivo</strong></font></p>
 
@@ -16,7 +16,7 @@
 ![Tráfico](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
 ![Plataformas](https://img.shields.io/badge/Platforms-3-7B2FF7?style=flat-square)
 
-**Paquete:** `com.tiktokdownloader.app` · **SDK mínimo:** 24 · **SDK objetivo:** 35
+**Paquete:** `io.github.ricker72.clipvault` · **SDK mínimo:** 24 · **SDK objetivo:** 35
 
 </div>
 
@@ -24,7 +24,7 @@
 
 ## ✨ Qué hace
 
-> <font color="#FE2C55">**Tiktok Downloader**</font> resuelve un enlace que pegas y te deja elegir qué archivo quieres guardar. No pide cuenta, no muestra publicidad y no guarda historial de enlaces.
+> <font color="#FE2C55">**ClipVault**</font> resuelve un enlace que pegas y te deja elegir qué archivo quieres guardar. No pide cuenta, no muestra publicidad y no guarda historial de enlaces.
 
 - 🎬 **Intro animada** con degradado, partículas, logo y título animados, con botón **Omitir**.
 - 🧭 **Selector de plataforma** con identidad visual propia para cada una.
@@ -33,7 +33,7 @@
 - ⬇️ **Formatos por plataforma:** MP4, imágenes HD y audio, con selector de calidad en YouTube.
 - 🎚️ **YouTube HD local:** cuando el vídeo lo ofrece, puedes elegir 1080p, 720p o 480p; la app descarga vídeo y audio por separado y los une en el dispositivo.
 - 📊 **Seguimiento en vivo:** progreso, tamaño, estado —incluido **en pausa** y «Uniendo audio y vídeo…»— y acciones de abrir o cancelar.
-- 📂 **Salida ordenada:** todo queda en `Descargas/ssdownloader/` de tu dispositivo.
+- 📂 **Salida ordenada:** todo queda en `Descargas/clipvault/` de tu dispositivo.
 - 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
 - 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
 - ✅ **Calidad verificada:** pruebas JVM, lint sin errores y APK de release firmado.
@@ -78,7 +78,7 @@ Construida con **Kotlin**, **Jetpack Compose**, **Material 3** y **Coil**. Sin f
 <summary><font color="#7B2FF7">📁 Ver mapa de capas</font></summary>
 
 ```text
-app/src/main/java/com/tiktokdownloader/app/
+app/src/main/java/io/github/ricker72/clipvault/
 ├── MainActivity.kt                 # Edge-to-Edge, permisos y navegación
 ├── data/
 │   ├── AllowedHosts.kt             # Lista blanca: HTTPS, host y credenciales
@@ -93,14 +93,14 @@ app/src/main/java/com/tiktokdownloader/app/
 │   ├── YouTubeInnertubeClient.kt   # POST directo al reproductor de YouTube
 │   ├── YouTubeResolver.kt          # Calidades HD, validación y fallback progresivo
 │   ├── DownloadLauncher.kt         # Encolado en DownloadManager
-│   ├── DownloadPaths.kt            # Ruta Descargas/ssdownloader/
+│   ├── DownloadPaths.kt            # Ruta Descargas/clipvault/
 │   ├── DownloadMedia.kt / VideoQuality.kt
 │   ├── DownloadPreview.kt          # Carátula por formato
 │   ├── DownloadSource.kt / DownloadStatus.kt
 │   └── HdDownloadRepository.kt     # Estado del trabajo HD
 ├── media/
 │   ├── DashMuxer.kt                # Une vídeo+audio en MP4 sin recodificar
-│   └── MediaPublisher.kt           # Publica en Descargas/ssdownloader/
+│   └── MediaPublisher.kt           # Publica en Descargas/clipvault/
 ├── service/
 │   └── HdDownloadService.kt        # Servicio en primer plano para descargas HD
 └── ui/
@@ -125,7 +125,7 @@ docs/assets/           # banner.gif y privacy.gif
 - **Una sola fuente de verdad para URLs:** `AllowedHosts` valida esquema, credenciales y host antes de cada salto de red.
 - **POST sin reenvío:** el cuerpo de la petición no se propaga a una redirección.
 - **YouTube sin vista web:** Kotlin consulta directamente el reproductor con el perfil público de Android; no hay cookies, claves de API ni tokens.
-- **HD local, sin servidor:** las calidades adaptativas se descargan con validación host por host, se unen con `MediaMuxer` y se publican en `Descargas/ssdownloader/`.
+- **HD local, sin servidor:** las calidades adaptativas se descargan con validación host por host, se unen con `MediaMuxer` y se publican en `Descargas/clipvault/`.
 - **Verificación respetada:** si el servicio pide captcha o challenge, la app falla con un mensaje limpio en lugar de intentar evadirlo.
 - **Estados explícitos:** la UI distingue descarga, pausa, error y post-proceso de muxing.
 - **Notificaciones bajo demanda:** se piden solo cuando inicias una descarga, no al abrir la app.
@@ -162,7 +162,7 @@ La política completa está en [PRIVACY_POLICY.md](PRIVACY_POLICY.md) y también
 - **Disponibilidad por vídeo:** no todos los vídeos exponen 1080p/720p/480p o pistas MP4/AVC compatibles.
 - **Formatos/cifrado:** se rechazan formatos no compatibles con MP4/Muxer y URLs que no se puedan validar con seguridad.
 - **Rendimiento:** la descarga HD puede tardar más que 360p porque baja dos pistas y las une localmente; el caudal depende del CDN y de la red del dispositivo.
-- **Almacenamiento:** en Android 7–9 se usa permiso de almacenamiento legado para escribir en `Descargas/ssdownloader/`.
+- **Almacenamiento:** en Android 7–9 se usa permiso de almacenamiento legado para escribir en `Descargas/clipvault/`.
 
 ## 🛠️ Compilación
 
@@ -176,16 +176,16 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
 APK resultante:
 
 ```text
-app\build\outputs\apk\release\ssdownloader.apk
+app\build\outputs\apk\release\clipvault.apk
 ```
 
 ```powershell
-adb install app\build\outputs\apk\release\ssdownloader.apk
+adb install app\build\outputs\apk\release\clipvault.apk
 ```
 
 ## 🔁 Integración continua
 
-- **Android CI** (`push`/`pull request` a `main` y ejecución manual): unit tests, lint, compilación de pruebas instrumentadas y APK de release. El APK se publica como artefacto `ssdownloader-apk`.
+- **Android CI** (`push`/`pull request` a `main` y ejecución manual): unit tests, lint, compilación de pruebas instrumentadas y APK de release. El APK se publica como artefacto `clipvault-apk`.
 - **Android instrumented tests** (ejecución manual): ejecuta `connectedDebugAndroidTest` en un emulador API 35 y publica los resultados como artefacto.
 
 Los workflows están en `.github/workflows/`. Puedes reproducir la validación principal en local con el comando de compilación anterior.
@@ -195,7 +195,7 @@ Los workflows están en `.github/workflows/`. Puedes reproducir la validación p
 
 La variante release se firma con el `debug.keystore` local para que el APK sea instalable de inmediato. Por eso **no es válido para Google Play**: para publicar, genera tu propio keystore y actualiza `signingConfigs` en `app/build.gradle.kts`.
 
-El nombre del artefacto se fija en Gradle como `ssdownloader.apk`; no se genera `app-release.apk`.
+El nombre del artefacto se fija en Gradle como `clipvault.apk`; no se genera `app-release.apk`.
 
 </details>
 

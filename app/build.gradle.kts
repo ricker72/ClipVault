@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.tiktokdownloader.app"
+    namespace = "io.github.ricker72.clipvault"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.tiktokdownloader.app"
+        applicationId = "io.github.ricker72.clipvault"
         minSdk = 24
         targetSdk = 35
         versionCode = 3
@@ -70,7 +70,7 @@ android {
         outputs.all {
             if (buildType.name == "release") {
                 (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl)
-                    .outputFileName = "ssdownloader.apk"
+                    .outputFileName = "clipvault.apk"
             }
         }
     }

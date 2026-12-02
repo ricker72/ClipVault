@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           apk_dir="app/build/outputs/apk/release"
-          test -f "$apk_dir/ssdownloader.apk"
+          test -f "$apk_dir/clipvault.apk"
           if [ -e "$apk_dir/app-release.apk" ]; then
             echo "Unexpected APK name: app-release.apk" >&2
             exit 1
@@ -54,8 +54,8 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ssdownloader-apk
-          path: app/build/outputs/apk/release/ssdownloader.apk
+          name: clipvault-apk
+          path: app/build/outputs/apk/release/clipvault.apk
           if-no-files-found: error
           retention-days: 14
 
