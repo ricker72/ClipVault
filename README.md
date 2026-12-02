@@ -12,7 +12,7 @@
 ![Versión](https://img.shields.io/badge/Version-2.1-FE2C55?style=flat-square)
 ![Licencia](https://img.shields.io/badge/License-MIT-25F4EE?style=flat-square)
 ![Analytics](https://img.shields.io/badge/Analytics-None-2E7D32?style=flat-square)
-[![Android CI](https://github.com/ricker72/SSSTikApp/actions/workflows/android-ci.yml/badge.svg)](https://github.com/ricker72/SSSTikApp/actions/workflows/android-ci.yml)
+[![Android CI](https://github.com/ricker72/ClipVault/actions/workflows/android-ci.yml/badge.svg)](https://github.com/ricker72/ClipVault/actions/workflows/android-ci.yml)
 ![Tráfico](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
 ![Plataformas](https://img.shields.io/badge/Platforms-3-7B2FF7?style=flat-square)
 ![Audio](https://img.shields.io/badge/Vista previa-con audio-7B2FF7?style=flat-square)
@@ -29,7 +29,7 @@
 
 > <font color="#FE2C55">**ClipVault**</font> resuelve un enlace que pegas y te deja elegir qué archivo quieres guardar. No pide cuenta, no muestra publicidad y no guarda historial de enlaces.
 
-- 🎬 **Intro animada** con degradado, partículas, logo y título animados, con botón **Omitir**.
+- 🎬 **Overlay inicial profesional:** intro animada con entrada escalonada (logo → título → subtítulo), shimmer en el título, resplandores en movimiento, partículas opcionales y salida con fadeOut. Respetuosa con la reducción de animaciones del sistema y adaptable a pantallas pequeñas, tabletas y horizontal.
 - 🧭 **Selector de plataforma** con identidad visual propia para cada una.
 - 🔗 **Pegado automático** del enlace desde el portapapeles y validación antes de resolverlo.
 - 🖼️ **Vista previa real:** clip en bucle para MP4, imagen concreta para carruseles y carátula del video original para MP3.
@@ -38,7 +38,7 @@
 - 📊 **Seguimiento en vivo:** progreso, tamaño, estado —incluido **en pausa** y «Uniendo audio y vídeo…»— y acciones de abrir o cancelar.
 - 📂 **Salida ordenada:** todo queda en `Descargas/clipvault/` de tu dispositivo.
 - 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
-- 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
+- 🎨 **Iconos personalizados:** pack de iconos SSSTikApp con gradiente propio (logo, inicio, descargas, ajustes, vídeo HD, etc.) en todas las densidades e icono de lanzador a juego.
 - ✅ **Calidad verificada:** pruebas JVM, lint sin errores y APK de release firmado.
 
 ## 🎬 Flujo de uso
@@ -107,13 +107,18 @@ app/src/main/java/io/github/ricker72/clipvault/
 ├── service/
 │   └── HdDownloadService.kt        # Servicio en primer plano para descargas HD
 └── ui/
-    ├── IntroScreen.kt
-    ├── PlatformSelectorScreen.kt
-    ├── DownloadHubScreen.kt        # Enlace, vista previa, calidades y formatos
-    ├── DownloadScreen.kt           # Progreso, muxing y acciones
+    ├── MainActivity.kt               # Navegación por `when` (sealed Screen)
+    ├── HomeScreen.kt                 # Enlace, vista previa, calidades y formatos
+    ├── IntroScreen.kt                # Overlay inicial animado y responsive
+    ├── DownloadScreen.kt             # Progreso, muxing y acciones
+    ├── DownloadsScreen.kt            # Centro de descargas e historial
+    ├── SettingsScreen.kt             # Tema, modo y AMOLED
     ├── PrivacyDialog.kt
     ├── AppLogo.kt
-    └── theme/                      # Color.kt y Theme.kt
+    ├── components/                   # BottomBar, tarjetas, pills, preview, etc.
+    ├── downloads/                    # Tarjetas y acciones de descargas
+    ├── settings/                     # Ajustes
+    └── theme/                        # Color.kt y Theme.kt
 
 app/src/test/          # Pruebas JVM (JUnit + MockWebServer)
 app/src/androidTest/   # Navegación Compose, sin cargar sitios externos

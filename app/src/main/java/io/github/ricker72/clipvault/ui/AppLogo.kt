@@ -1,11 +1,11 @@
 package io.github.ricker72.clipvault.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +45,7 @@ fun AppLogo(
             contentAlignment = Alignment.Center
         ) {
             val icon: Painter = painterResource(id = IconPack.download)
-            Icon(
+            Image(
                 painter = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(size * 0.48f)
