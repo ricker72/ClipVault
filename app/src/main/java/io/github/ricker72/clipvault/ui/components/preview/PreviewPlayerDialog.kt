@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Card
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,8 +41,10 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /**
- * Vista previa silenciada en bucle. Libera el reproductor al cerrar y, si el
- * stream falla, muestra un estado honesto en lugar de un rectangulo negro.
+ * Vista previa en bucle con sonido por defecto. El usuario puede silenciarla;
+ * se recuerda la eleccion mientras este abierto el dialogo. Libera el
+ * reproductor al cerrar y, si el stream falla, muestra un estado honesto en
+ * lugar de un rectangulo negro.
  */
 @Composable
 internal fun PreviewPlayerDialog(
@@ -50,6 +54,7 @@ internal fun PreviewPlayerDialog(
 ) {
     val colors = LocalAppColors.current
     var videoFailed by remember(videoUrl) { mutableStateOf(false) }
+    var muted by rememberSaveable { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -86,15 +91,20 @@ internal fun PreviewPlayerDialog(
                             )
                         }
                     }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    IconButton(
+                        onClick = { muted = !muted },
+                        modifier = Modifier.testTag("preview_player_mute")
+                    ) {
+                        Icon(
+                            imageVector = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Silenciado",
+                        text = if (muted) "Silenciado" else "Con sonido",
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.labelSmall
                     )
@@ -119,6 +129,7 @@ internal fun PreviewPlayerDialog(
                     if (!videoFailed) {
                         LoopingVideo(
                             videoUrl = videoUrl,
+                            muted = muted,
                             modifier = Modifier.fillMaxSize(),
                             onError = { videoFailed = true }
                         )

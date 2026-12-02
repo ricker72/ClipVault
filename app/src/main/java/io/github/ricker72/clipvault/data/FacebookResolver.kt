@@ -129,8 +129,9 @@ internal fun parseFacebookHtml(html: String): DownloadMedia {
     }
 
     val usable = videos.filter { AllowedHosts.isAllowed(it.url, allowed) }.distinctBy { it.url }
-    val best = usable.maxByOrNull { it.quality }
-    val preview = usable.minByOrNull { it.quality }
+    val ranked = usable.sortedByDescending { it.quality }.distinctBy { it.quality }
+    val best = ranked.firstOrNull()
+    val preview = ranked.lastOrNull()
 
     val poster = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
         .findAll(decoded)
@@ -147,7 +148,10 @@ internal fun parseFacebookHtml(html: String): DownloadMedia {
         previewUrl = preview?.url ?: best?.url,
         posterUrl = poster,
         title = title,
-        duration = duration
+        duration = duration,
+        videoQualities = ranked.map {
+            VideoQuality(label = "${it.quality}p", height = it.quality, videoUrl = it.url)
+        }
     )
 }
 

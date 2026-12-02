@@ -99,7 +99,14 @@ class PreviewSectionTest {
 
         composeRule.onNodeWithTag("preview_play").performClick()
         composeRule.onNodeWithTag("preview_player").assertIsDisplayed()
+        // El preview lleva sonido activado por defecto.
+        composeRule.onNodeWithText("Con sonido").assertIsDisplayed()
+
+        // Silenciar y volver a activar.
+        composeRule.onNodeWithTag("preview_player_mute").performClick()
         composeRule.onNodeWithText("Silenciado").assertIsDisplayed()
+        composeRule.onNodeWithTag("preview_player_mute").performClick()
+        composeRule.onNodeWithText("Con sonido").assertIsDisplayed()
 
         composeRule.onNodeWithTag("preview_player_close").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {

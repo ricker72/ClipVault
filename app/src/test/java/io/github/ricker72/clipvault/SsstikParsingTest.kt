@@ -1,11 +1,16 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.data.HdDownloadRequest
+import io.github.ricker72.clipvault.data.buildTikTokQualities
 import io.github.ricker72.clipvault.data.extractTikTokUrl
 import io.github.ricker72.clipvault.data.isCdnHost
 import io.github.ricker72.clipvault.data.isTikTokHost
 import io.github.ricker72.clipvault.data.parseDownloadMedia
 import io.github.ricker72.clipvault.data.parseHdImageUrls
+import io.github.ricker72.clipvault.data.parseHdRedirect
+import io.github.ricker72.clipvault.data.parseHdRequest
 import io.github.ricker72.clipvault.data.parseVideoUrl
+import io.github.ricker72.clipvault.data.VideoQuality
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -189,5 +194,84 @@ class SsstikParsingTest {
             listOf(TestUrls.cdn("hd1.jpg?x=1"), TestUrls.cdn("hd2.jpg?x=2")),
             urls
         )
+    }
+
+    @Test
+    fun parseaLaPeticionHdDelBotonSinMarcaDeAgua() {
+        val direct = "/abc?url=YVJHSEw5==PT13TjNBak01QURONGdqTTFrVE41UVRNMlVqTQ__=="
+        val html = """
+            <a id="hd_download" data-directurl="$direct" class="download_link without_watermark_hd quality-best">
+            <span>Without watermark HD</span></a>
+            <input type="hidden" name="tt" value="YVJHSEw5">
+        """.trimIndent()
+
+        val request = parseHdRequest(html)
+
+        assertEquals(HdDownloadRequest(direct, "YVJHSEw5"), request)
+    }
+
+    @Test
+    fun parseaPeticionHdDevuelveNullSinToken() {
+        val html = """
+            <a id="hd_download" data-directurl="/abc?url=abc" class="download_link">
+            <span>HD</span></a>
+        """.trimIndent()
+
+        assertNull(parseHdRequest(html))
+    }
+
+    @Test
+    fun parseaPeticionHdDevuelveNullSinDirectUrl() {
+        val html = """
+            <input type="hidden" name="tt" value="YVJHSEw5">
+        """.trimIndent()
+
+        assertNull(parseHdRequest(html))
+    }
+
+    @Test
+    fun parseaRedireccionHdSoloAceptaHttpsYHostDeTiktok() {
+        val hd = "https://tikcdn.io/ssstik/aHR0cHM6Ly92MTYudG9rY2RuLmNvbS9kZjE="
+        assertEquals(hd, parseHdRedirect(hd))
+        assertEquals(hd, parseHdRedirect("  $hd  "))
+        assertTrue(parseHdRedirect(hd.uppercase()) != null)
+
+        assertNull(parseHdRedirect("http://tikcdn.io/ssstik/x"))
+        assertNull(parseHdRedirect("https://evil.com/ssstik/x"))
+        assertNull(parseHdRedirect("/abc?url=dl"))
+        assertNull(parseHdRedirect(""))
+        assertNull(parseHdRedirect(null))
+    }
+
+    @Test
+    fun construyeCalidadesHdPrimeroYDespuesSd() {
+        val sd = TestUrls.tiktok("7106594312292453675?st=abc&e=1795876251")
+        val hd = "https://tikcdn.io/ssstik/aHR0cHM6Ly92MTYudG9rY2RuLmNvbS9kZjE="
+
+        val ambas = buildTikTokQualities(sd, hd)
+        assertEquals(2, ambas.size)
+        assertEquals("HD", ambas[0].label)
+        assertEquals(720, ambas[0].height)
+        assertEquals(hd, ambas[0].videoUrl)
+        assertEquals("SD", ambas[1].label)
+        assertEquals(480, ambas[1].height)
+        assertEquals(sd, ambas[1].videoUrl)
+
+        val soloSd = buildTikTokQualities(sd, null)
+        assertEquals(1, soloSd.size)
+        assertEquals("SD", soloSd[0].label)
+        assertEquals(sd, soloSd[0].videoUrl)
+
+        val soloHd = buildTikTokQualities(null, hd)
+        assertEquals(1, soloHd.size)
+        assertEquals("HD", soloHd[0].label)
+        assertEquals(hd, soloHd[0].videoUrl)
+
+        val vacia = buildTikTokQualities(null, null)
+        assertTrue(vacia.isEmpty())
+
+        // Sin duplicados cuando sd == hd.
+        val sinDuplicados = buildTikTokQualities(sd, sd)
+        assertEquals(1, sinDuplicados.size)
     }
 }

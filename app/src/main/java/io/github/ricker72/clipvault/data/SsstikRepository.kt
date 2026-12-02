@@ -28,6 +28,53 @@ private val JSON_URL_PATTERN = Pattern.compile(
     "\"(" + Regex.escape(HTTPS_PREFIX.dropLast(2)) + "[^\"]+)\""
 )
 
+/** Ruta directa del boton HD y su token `tt`, extraidos del HTML de respuesta. */
+private val HD_DIRECT_PATTERN = Pattern.compile(
+    "data-directurl=\"(/abc\\?url=[^\"]+)\""
+)
+private val HD_TOKEN_PATTERN = Pattern.compile(
+    "<input[^>]+name=\"tt\"[^>]*value=\"([^\"]+)\""
+)
+
+internal data class HdDownloadRequest(val directPath: String, val token: String)
+
+/**
+ * Extrae la petición POST htmx del boton HD (`data-directurl` + `tt`). Devuelve
+ * null si faltan alguno de los dos campos.
+ */
+internal fun parseHdRequest(html: String): HdDownloadRequest? {
+    val direct = HD_DIRECT_PATTERN.matcher(html).let { m -> if (m.find()) m.group(1) else null } ?: return null
+    val token = HD_TOKEN_PATTERN.matcher(html).let { m -> if (m.find()) m.group(1) else null } ?: return null
+    return HdDownloadRequest(direct, token).takeIf { it.token.isNotBlank() }
+}
+
+/**
+ * Valida la cabecera `hx-redirect` del POST HD: solo https y host permitido de
+ * TikTok (incluye `tikcdn.io`). Cualquier otra cosa se descarta.
+ */
+internal fun parseHdRedirect(value: String?): String? {
+    val url = value?.trim() ?: return null
+    return if (url.startsWith(HTTPS_PREFIX, ignoreCase = true)
+        && AllowedHosts.isAllowed(url, AllowedHosts.forPlatform(Platform.TIKTOK))) {
+        url
+    } else null
+}
+
+/**
+ * Construye la lista de calidades de TikTok: HD primero (si se obtuvo) y SD
+ * despues, sin duplicados. Cuando no hay HD queda solo la fila SD.
+ */
+internal fun buildTikTokQualities(sdUrl: String?, hdUrl: String?): List<VideoQuality> {
+    val qualities = mutableListOf<VideoQuality>()
+    if (!hdUrl.isNullOrBlank()) {
+        qualities += VideoQuality(label = "HD", height = 720, videoUrl = hdUrl)
+    }
+    if (!sdUrl.isNullOrBlank() && sdUrl != hdUrl) {
+        qualities += VideoQuality(label = "SD", height = 480, videoUrl = sdUrl)
+    }
+    return qualities
+}
+
 class SsstikException(message: String) : IOException(message)
 
 private val TIKTOK_HOST: String by lazy { decodeObfuscated("dGlrdG9rLmNvbQ==") }
@@ -223,10 +270,16 @@ object SsstikRepository : PlatformResolver {
             } else media
         } else media
 
-        if (!enriched.hasVideo && !enriched.hasImages) {
+        val hd = fetchHdVideoUrl(responseHtml, cookie)
+        val finalMedia = enriched.copy(
+            videoUrl = hd ?: enriched.videoUrl,
+            videoQualities = buildTikTokQualities(enriched.videoUrl, hd)
+        )
+
+        if (!finalMedia.hasVideo && !finalMedia.hasImages) {
             throw SsstikException("El servicio no devolvió un video ni imágenes. Prueba con otro enlace público.")
         }
-        enriched
+        finalMedia
     }
 
     suspend fun resolveDownloadUrl(videoUrl: String): String =
@@ -252,6 +305,43 @@ object SsstikRepository : PlatformResolver {
         }
     } catch (_: Exception) {
         emptyList()
+    }
+
+    /**
+     * Mejor esfuerzo: ejecuta el POST htmx del boton HD y lee la cabecera
+     * `hx-redirect`. Cualquier fallo devuelve null sin romper la resolucion.
+     */
+    private fun fetchHdVideoUrl(responseHtml: String, cookie: String): String? {
+        val request = parseHdRequest(responseHtml) ?: return null
+        val directUrl = "$SERVICE_BASE_URL${request.directPath}"
+        val body = "tt=${URLEncoder.encode(request.token, "UTF-8")}"
+        return try {
+            val connection = openTrustedConnection(
+                initialUrl = directUrl,
+                allowHost = { host -> AllowedHosts.hostMatches(host, setOf(SERVICE_HOST)) },
+                configure = {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("User-Agent", USER_AGENT)
+                    setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                    setRequestProperty("Accept", "text/html,application/xhtml+xml")
+                    setRequestProperty("HX-Request", "true")
+                    setRequestProperty("HX-Current-URL", SERVICE_BASE_URL)
+                    setRequestProperty("Origin", serviceOrigin())
+                    setRequestProperty("Referer", SERVICE_BASE_URL)
+                    if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
+                    setFixedLengthStreamingMode(body.toByteArray(Charsets.UTF_8).size)
+                },
+                prepare = { outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) } }
+            )
+            try {
+                parseHdRedirect(connection.getHeaderField("hx-redirect"))
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun fetchToken(): Pair<String, String> {

@@ -172,6 +172,26 @@ class ResolverParsingTest {
         assertEquals(TestUrls.fbImage("v/t1.jpg"), media.posterUrl)
         assertEquals("Mi video", media.title)
         assertEquals("2:15", media.duration)
+        assertEquals(listOf("720p", "360p"), media.videoQualities.map { it.label })
+        assertEquals(high, media.videoQualities.first { it.label == "720p" }.videoUrl)
+        assertEquals(low, media.videoQualities.first { it.label == "360p" }.videoUrl)
+    }
+
+    @Test
+    fun facebookCalidadDuplicadaDevuelveUnaFilaPorResolucion() {
+        val high = TestUrls.snap("download?token=high")
+        val highDup = TestUrls.snap("download?token=high-dup")
+        val html = """
+            <a href="$high" title="Download 720p">HD</a>
+            <a href="$highDup" title="Download 720p">HD copia</a>
+        """.trimIndent()
+
+        val media = parseFacebookHtml(html)
+
+        assertEquals(1, media.videoQualities.size)
+        assertEquals("720p", media.videoQualities.first().label)
+        assertEquals(high, media.videoQualities.first().videoUrl)
+        assertEquals(high, media.videoUrl)
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.ricker72.clipvault
 
 import androidx.lifecycle.Lifecycle
 import io.github.ricker72.clipvault.ui.components.preview.PlaybackAction
+import io.github.ricker72.clipvault.ui.components.preview.previewVolume
 import io.github.ricker72.clipvault.ui.components.preview.playbackActionFor
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -13,6 +14,12 @@ class LoopingVideoTest {
     fun pausaAlPasarASegundoPlanoYReanudaAlVolver() {
         assertEquals(PlaybackAction.PAUSE, playbackActionFor(Lifecycle.Event.ON_STOP))
         assertEquals(PlaybackAction.RESUME, playbackActionFor(Lifecycle.Event.ON_START))
+    }
+
+    @Test
+    fun elPreviewLlevaSonidoPorDefectoYSePuedeSilenciar() {
+        assertEquals(1f, previewVolume(muted = false), 0f)
+        assertEquals(0f, previewVolume(muted = true), 0f)
     }
 
     @Test
