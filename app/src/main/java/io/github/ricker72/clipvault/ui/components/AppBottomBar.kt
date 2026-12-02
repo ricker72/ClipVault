@@ -48,10 +48,10 @@ private fun RowScope.BottomItem(
         label = { Text(label) },
         modifier = Modifier.testTag(tab.testTag),
         colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = Color.Unspecified,
+            selectedIconColor = Color.Transparent,
             selectedTextColor = colors.primaryAction,
             indicatorColor = colors.primary.copy(alpha = 0.16f),
-            unselectedIconColor = Color.Unspecified,
+            unselectedIconColor = Color.Transparent,
             unselectedTextColor = colors.textSecondary
         )
     )
