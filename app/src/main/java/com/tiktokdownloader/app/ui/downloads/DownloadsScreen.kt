@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -108,8 +110,8 @@ internal fun DownloadsContent(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
-    val sections = partitionDownloads(records, states)
-    val finishedIds = sections.history.map { it.id }
+    val sections = remember(records, states) { partitionDownloads(records, states) }
+    val finishedIds = remember(sections) { sections.history.map { it.id } }
 
     Column(
         modifier = modifier
@@ -121,7 +123,8 @@ internal fun DownloadsContent(
             Text(
                 text = "Descargas",
                 color = colors.textPrimary,
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = if (records.isEmpty()) {
@@ -272,7 +275,7 @@ private fun rememberDownloadStates(
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestRecords = rememberUpdatedState(records)
     var states by remember { mutableStateOf<Map<String, DownloadItemState>>(emptyMap()) }
-    val idsKey = records.joinToString("|") { it.id }
+    val idsKey = remember(records) { records.joinToString("|") { it.id } }
 
     LaunchedEffect(idsKey, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -283,7 +286,7 @@ private fun rememberDownloadStates(
                     break
                 }
                 val next = readDownloadStates(context, current)
-                states = next
+                if (next != states) states = next
                 persistFinished(context, current, next)
                 val anyActive = current.any { record ->
                     val state = record.effectiveState(next[record.id])
@@ -303,21 +306,17 @@ private suspend fun readDownloadStates(
 ): Map<String, DownloadItemState> {
     val systemStates = withContext(Dispatchers.IO) {
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        buildMap {
-            records.forEach { record ->
-                val source = record.source
-                if (source is DownloadSource.System) {
-                    val snapshots = source.ids.map { id -> querySnapshot(manager, id) }
-                    put(
-                        record.id,
-                        DownloadItemState(
-                            snapshot = mergeSnapshots(snapshots),
-                            outcome = aggregateOutcome(snapshots)
-                        )
-                    )
-                }
-            }
+        val systemRecords = records.mapNotNull { record ->
+            (record.source as? DownloadSource.System)?.let { record to it }
         }
+        val perSource = systemSnapshots(manager, systemRecords.map { it.second })
+        systemRecords.mapIndexed { index, (record, _) ->
+            val perRecord = perSource[index]
+            record.id to DownloadItemState(
+                snapshot = mergeSnapshots(perRecord),
+                outcome = aggregateOutcome(perRecord)
+            )
+        }.toMap()
     }
 
     return buildMap {
@@ -358,12 +357,8 @@ private fun persistFinished(
     records: List<DownloadRecord>,
     states: Map<String, DownloadItemState>
 ) {
-    records.forEach { record ->
-        val state = record.effectiveState(states[record.id])
-        if (!state.cancelled && !isActiveOutcome(state.outcome) && record.lastSnapshot != state.snapshot) {
-            DownloadRegistry.saveSnapshot(context, record.id, state.snapshot)
-        }
-    }
+    val finished = finishedSnapshots(records, states)
+    if (finished.isNotEmpty()) DownloadRegistry.saveSnapshots(context, finished)
 }
 
 private fun activeSubtitle(count: Int): String =

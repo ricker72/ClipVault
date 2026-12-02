@@ -81,6 +81,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // El historial se lee antes del primer frame para que Descargas no
+        // muestre el estado vacio mientras carga SharedPreferences.
+        DownloadRegistry.ensureLoaded(applicationContext)
         setContent {
             TikTokDownloaderTheme {
                 Surface(

@@ -9,9 +9,11 @@ import com.tiktokdownloader.app.data.DownloadRecord
 import com.tiktokdownloader.app.data.DownloadSnapshot
 import com.tiktokdownloader.app.data.DownloadSource
 import com.tiktokdownloader.app.data.Platform
+import com.tiktokdownloader.app.data.isTerminalOutcome
 import com.tiktokdownloader.app.ui.downloads.DownloadItemState
 import com.tiktokdownloader.app.ui.downloads.downloadCenterLabel
 import com.tiktokdownloader.app.ui.downloads.effectiveState
+import com.tiktokdownloader.app.ui.downloads.finishedSnapshots
 import com.tiktokdownloader.app.ui.downloads.formatBadge
 import com.tiktokdownloader.app.ui.downloads.isActiveOutcome
 import com.tiktokdownloader.app.ui.downloads.partitionDownloads
@@ -107,10 +109,79 @@ class DownloadCopyTest {
         assertFalse(isActiveOutcome(DownloadOutcome.NOT_FOUND))
     }
 
+    @Test
+    fun activoYTerminalSonComplementariosParaTodoOutcome() {
+        DownloadOutcome.entries.forEach { outcome ->
+            assertTrue(
+                "$outcome debe ser activo o terminal, no ambos",
+                isActiveOutcome(outcome) != isTerminalOutcome(outcome)
+            )
+        }
+    }
+
+    @Test
+    fun soloSePersistenLasTerminadasQueCambiaron() {
+        val done = record("done")
+        val failed = record("failed")
+        val active = record("active")
+        val unchangedSnapshot = DownloadSnapshot(
+            status = DownloadManager.STATUS_SUCCESSFUL,
+            progress = 100
+        )
+        val unchanged = record("unchanged", lastSnapshot = unchangedSnapshot)
+        val cancelled = record("cancelled", cancelled = true)
+
+        val states = mapOf(
+            done.id to state(DownloadOutcome.DONE, DownloadManager.STATUS_SUCCESSFUL),
+            failed.id to state(DownloadOutcome.FAILED, DownloadManager.STATUS_FAILED),
+            active.id to state(DownloadOutcome.PENDING, DownloadManager.STATUS_RUNNING),
+            unchanged.id to DownloadItemState(unchangedSnapshot, DownloadOutcome.DONE),
+            cancelled.id to DownloadItemState(
+                DownloadSnapshot(status = DownloadManager.STATUS_SUCCESSFUL),
+                DownloadOutcome.DONE
+            )
+        )
+
+        val finished = finishedSnapshots(
+            listOf(done, failed, active, unchanged, cancelled),
+            states
+        )
+
+        assertEquals(
+            mapOf(
+                done.id to states.getValue(done.id).snapshot,
+                failed.id to states.getValue(failed.id).snapshot
+            ),
+            finished
+        )
+    }
+
+    @Test
+    fun unCompletadoConservaSuSnapshotSiElMotorLoOlvida() {
+        val doneSnapshot = DownloadSnapshot(
+            status = DownloadManager.STATUS_SUCCESSFUL,
+            progress = 100,
+            fileName = "video.mp4",
+            localUri = "content://media/external/video/1"
+        )
+        val record = record("done", lastSnapshot = doneSnapshot)
+        val missing = DownloadItemState(
+            DownloadSnapshot(status = DownloadManager.STATUS_FAILED),
+            DownloadOutcome.NOT_FOUND
+        )
+
+        val state = record.effectiveState(missing)
+
+        assertEquals(DownloadOutcome.DONE, state.outcome)
+        assertEquals(doneSnapshot, state.snapshot)
+        assertTrue(finishedSnapshots(listOf(record), mapOf(record.id to missing)).isEmpty())
+    }
+
     private fun record(
         id: String,
         lastSnapshot: DownloadSnapshot? = null,
-        createdAt: Long = 1L
+        createdAt: Long = 1L,
+        cancelled: Boolean = false
     ) = DownloadRecord(
         id = id,
         source = DownloadSource.System(listOf(id.hashCode().toLong().coerceAtLeast(1L))),
@@ -118,7 +189,8 @@ class DownloadCopyTest {
         label = "Video $id",
         preview = DownloadPreview(format = DownloadFormat.VIDEO),
         createdAt = createdAt,
-        lastSnapshot = lastSnapshot
+        lastSnapshot = lastSnapshot,
+        cancelled = cancelled
     )
 
     private fun state(

@@ -1,13 +1,16 @@
 package com.tiktokdownloader.app.data
 
 import android.os.Parcelable
+import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
 
 /**
  * Resultado de resolver un enlace de TikTok a través del servicio.
  * Todos los campos son opcionales porque el servicio puede devolver sólo
  * algunas variantes según el tipo de publicación (vídeo, carrusel, etc.).
+ * Las listas se construyen al resolver y no se mutan después.
  */
+@Immutable
 @Parcelize
 data class DownloadMedia(
     val videoUrl: String? = null,

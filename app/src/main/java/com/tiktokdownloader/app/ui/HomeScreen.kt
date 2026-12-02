@@ -48,6 +48,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -78,6 +82,7 @@ import com.tiktokdownloader.app.ui.components.PlatformSelectorRow
 import com.tiktokdownloader.app.ui.components.PrimaryActionButton
 import com.tiktokdownloader.app.ui.components.brandColor
 import com.tiktokdownloader.app.ui.components.preview.PreviewSection
+import com.tiktokdownloader.app.ui.theme.appTween
 import com.tiktokdownloader.app.ui.theme.LocalAppColors
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -378,7 +383,8 @@ internal fun HomeScreen(
             Text(
                 text = "Descarga sin marca de agua",
                 color = colors.textPrimary,
-                style = MaterialTheme.typography.headlineMedium
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = "Elige la plataforma, pega el enlace y descarga.",
@@ -469,13 +475,18 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun LoadingOverlay(visible: Boolean, accent: Color) {
+internal fun LoadingOverlay(visible: Boolean, accent: Color) {
     val colors = LocalAppColors.current
-    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(animationSpec = appTween<Float>()),
+        exit = fadeOut(animationSpec = appTween<Float>())
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.background.copy(alpha = 0.82f)),
+                .background(colors.background.copy(alpha = 0.82f))
+                .semantics { liveRegion = LiveRegionMode.Polite },
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

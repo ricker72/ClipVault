@@ -1,0 +1,104 @@
+package com.tiktokdownloader.app.ui.components.preview
+
+import android.net.Uri
+import android.widget.VideoView
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+
+/**
+ * Reproduce un video silenciado en bucle.
+ *
+ * Pausa al pasar a segundo plano y reanuda al volver, para no mantener el
+ * decodificador activo cuando la pantalla ya no es visible. Al salir de la
+ * composicion libera el reproductor por completo.
+ */
+@Composable
+internal fun LoopingVideo(
+    videoUrl: String,
+    modifier: Modifier = Modifier,
+    onError: () -> Unit
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOnError = rememberUpdatedState(onError)
+    val playback = remember { VideoPlaybackState() }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (playbackActionFor(event)) {
+                PlaybackAction.PAUSE -> playback.pause()
+                PlaybackAction.RESUME -> playback.resume()
+                PlaybackAction.NONE -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            playback.release()
+        }
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            VideoView(context).apply {
+                setOnPreparedListener { player ->
+                    player.isLooping = true
+                    player.setVolume(0f, 0f)
+                    playback.prepared = true
+                    if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                        player.start()
+                    }
+                }
+                setOnErrorListener { _, _, _ ->
+                    playback.prepared = false
+                    latestOnError.value()
+                    true
+                }
+            }
+        },
+        update = { view ->
+            playback.view = view
+            if (view.tag != videoUrl) {
+                view.tag = videoUrl
+                playback.prepared = false
+                view.setVideoURI(Uri.parse(videoUrl))
+            }
+        }
+    )
+}
+
+internal enum class PlaybackAction { NONE, PAUSE, RESUME }
+
+/** Decision pura al cambiar el ciclo de vida; probada en JVM. */
+internal fun playbackActionFor(event: Lifecycle.Event): PlaybackAction = when (event) {
+    Lifecycle.Event.ON_STOP -> PlaybackAction.PAUSE
+    Lifecycle.Event.ON_START -> PlaybackAction.RESUME
+    else -> PlaybackAction.NONE
+}
+
+/** Estado mutable del reproductor, fuera de Compose para no recomponer al pausar. */
+private class VideoPlaybackState {
+    var view: VideoView? = null
+    var prepared: Boolean = false
+
+    fun pause() {
+        view?.pause()
+    }
+
+    fun resume() {
+        if (prepared) view?.start()
+    }
+
+    fun release() {
+        prepared = false
+        view?.stopPlayback()
+        view = null
+    }
+}

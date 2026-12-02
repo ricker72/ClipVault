@@ -42,6 +42,22 @@ class ThemeContrastTest {
         assertContrast("error/ink", Palette.ERROR, Palette.INK, minimum = 3.0)
     }
 
+    /**
+     * Las marcas solo se usan en iconos y fondos, nunca como texto pequeno:
+     * YouTube y Facebook no alcanzan 4.5:1 sobre las superficies oscuras.
+     */
+    @Test
+    fun lasMarcasSeUsanComoIconoNoComoTextoPequeno() {
+        listOf(
+            "tiktok" to Palette.BRAND_TIKTOK,
+            "youtube" to Palette.BRAND_YOUTUBE,
+            "facebook" to Palette.BRAND_FACEBOOK
+        ).forEach { (name, color) ->
+            assertContrast("$name/surface1 (icono)", color, Palette.SURFACE_1, minimum = 3.0)
+            assertContrast("$name/surface2 (icono)", color, Palette.SURFACE_2, minimum = 3.0)
+        }
+    }
+
     @Test
     fun temaClaroMantieneElContraste() {
         assertContrast("texto/fondo", Palette.LIGHT_TEXT, Palette.LIGHT_BACKGROUND)

@@ -1,6 +1,7 @@
 package com.tiktokdownloader.app.data
 
 import android.os.Parcelable
+import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
 
 /**
@@ -9,6 +10,7 @@ import kotlinx.parcelize.Parcelize
  * `System` representa archivos que gestiona `DownloadManager`; `Hd` apunta al
  * trabajo del servicio en primer plano que descarga y une audio y vídeo.
  */
+@Immutable
 @Parcelize
 internal sealed interface DownloadSource : Parcelable {
 

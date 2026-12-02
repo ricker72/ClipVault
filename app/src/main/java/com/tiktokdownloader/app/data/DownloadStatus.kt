@@ -1,6 +1,7 @@
 package com.tiktokdownloader.app.data
 
 import android.app.DownloadManager
+import androidx.compose.runtime.Immutable
 
 /** Valor propio para representar que DownloadManager ya no tiene la fila. */
 internal const val DOWNLOAD_NOT_FOUND = -1
@@ -10,6 +11,7 @@ internal enum class DownloadOutcome { PENDING, PAUSED, DONE, FAILED, NOT_FOUND }
 /** Etapa visible para el usuario; el muxing no es una descarga de red. */
 internal enum class DownloadPhase { DOWNLOADING, POST_PROCESSING, DONE }
 
+@Immutable
 internal data class DownloadSnapshot(
     val status: Int = DownloadManager.STATUS_PENDING,
     val progress: Int = 0,
@@ -28,6 +30,12 @@ internal fun aggregateOutcome(snapshots: List<DownloadSnapshot>): DownloadOutcom
     snapshots.any { it.status == DownloadManager.STATUS_PAUSED } -> DownloadOutcome.PAUSED
     else -> DownloadOutcome.PENDING
 }
+
+/** Estados que ya no van a cambiar sin una accion del usuario. */
+internal fun isTerminalOutcome(outcome: DownloadOutcome): Boolean =
+    outcome == DownloadOutcome.DONE ||
+        outcome == DownloadOutcome.FAILED ||
+        outcome == DownloadOutcome.NOT_FOUND
 
 internal fun mergeSnapshots(snapshots: List<DownloadSnapshot>): DownloadSnapshot {
     if (snapshots.isEmpty()) return DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)

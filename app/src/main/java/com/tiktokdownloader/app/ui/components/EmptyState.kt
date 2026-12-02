@@ -57,19 +57,19 @@ internal fun EmptyState(
         Spacer(modifier = Modifier.height(24.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FeatureItem(Icons.Rounded.VisibilityOff, "Sin marca de agua", colors.primary)
-            FeatureItem(Icons.Rounded.FlashOn, "Súper rápido", colors.accent)
-            FeatureItem(Icons.Rounded.PlayCircleFilled, "HD y MP3", colors.success)
+            FeatureItem(Icons.Rounded.VisibilityOff, "Sin marca de agua", colors.primary, Modifier.weight(1f))
+            FeatureItem(Icons.Rounded.FlashOn, "Súper rápido", colors.accent, Modifier.weight(1f))
+            FeatureItem(Icons.Rounded.PlayCircleFilled, "HD y MP3", colors.success, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun FeatureItem(icon: ImageVector, label: String, color: Color) {
+private fun FeatureItem(icon: ImageVector, label: String, color: Color, modifier: Modifier = Modifier) {
     val colors = LocalAppColors.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
                 .size(46.dp)
@@ -84,7 +84,8 @@ private fun FeatureItem(icon: ImageVector, label: String, color: Color) {
             text = label,
             color = colors.textSecondary,
             style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 3
         )
     }
 }

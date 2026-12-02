@@ -4,6 +4,7 @@ import android.app.DownloadManager
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.text.format.Formatter
 import android.widget.Toast
@@ -63,43 +64,90 @@ internal fun cancelDownload(context: Context, source: DownloadSource) {
 internal fun readableSize(context: Context, bytes: Long): String =
     Formatter.formatFileSize(context, bytes)
 
-internal fun querySnapshot(manager: DownloadManager, id: Long): DownloadSnapshot {
-    val cursor = manager.query(DownloadManager.Query().setFilterById(id))
-        ?: return DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
-    return cursor.use { c ->
-        if (!c.moveToFirst()) {
-            DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
-        } else {
-            fun intValue(name: String): Int? {
-                val index = c.getColumnIndex(name)
-                return if (index >= 0) c.getInt(index) else null
-            }
-
-            fun longValue(name: String): Long? {
-                val index = c.getColumnIndex(name)
-                return if (index >= 0) c.getLong(index) else null
-            }
-
-            fun textValue(name: String): String? {
-                val index = c.getColumnIndex(name)
-                return if (index >= 0) c.getString(index) else null
-            }
-
-            val downloaded = longValue(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR) ?: 0L
-            val total = longValue(DownloadManager.COLUMN_TOTAL_SIZE_BYTES) ?: 0L
-            val rawStatus = intValue(DownloadManager.COLUMN_STATUS) ?: DOWNLOAD_NOT_FOUND
-            DownloadSnapshot(
-                status = rawStatus,
-                progress = if (rawStatus == DownloadManager.STATUS_SUCCESSFUL) {
-                    100
-                } else if (total > 0) {
-                    (downloaded * 100 / total).toInt().coerceIn(0, 100)
-                } else 0,
-                bytes = downloaded,
-                total = total,
-                fileName = textValue(DownloadManager.COLUMN_TITLE),
-                localUri = textValue(DownloadManager.COLUMN_LOCAL_URI)
-            )
+/**
+ * Snapshots de varios origenes en una sola consulta, en el orden de cada id.
+ * Agrupar aqui mantiene el lote unico y evita repetir el mapeo en cada pantalla.
+ */
+internal fun systemSnapshots(
+    manager: DownloadManager,
+    sources: List<DownloadSource.System>
+): List<List<DownloadSnapshot>> {
+    if (sources.isEmpty()) return emptyList()
+    val snapshots = querySnapshots(manager, sources.flatMap { it.ids })
+    return sources.map { source ->
+        source.ids.map { id ->
+            snapshots[id] ?: DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
         }
     }
+}
+
+/**
+ * SQLite limita las variables de una consulta (999 en Android antiguo). Un
+ * registro de carrusel aporta un id por archivo, asi que el historial puede
+ * superar ese tope; se consulta en tandas seguras.
+ */
+internal const val MAX_IDS_PER_QUERY = 500
+
+/** Ids unicos troceados en tandas que el DownloadManager puede filtrar. */
+internal fun uniqueIdBatches(ids: List<Long>): List<List<Long>> =
+    ids.distinct().chunked(MAX_IDS_PER_QUERY)
+
+/**
+ * Consulta varios ids del DownloadManager, en tandas si hace falta.
+ * Los ids ausentes en el cursor se reportan como NOT_FOUND para que la UI
+ * pueda mostrar el estado real en lugar de quedar atrapada en progreso.
+ */
+internal fun querySnapshots(
+    manager: DownloadManager,
+    ids: List<Long>
+): Map<Long, DownloadSnapshot> {
+    if (ids.isEmpty()) return emptyMap()
+    val batches = uniqueIdBatches(ids)
+    val found = mutableMapOf<Long, DownloadSnapshot>()
+    batches.forEach { batch ->
+        val cursor = runCatching {
+            manager.query(DownloadManager.Query().setFilterById(*batch.toLongArray()))
+        }.getOrNull() ?: return@forEach
+        cursor.use { c ->
+            val idIndex = c.getColumnIndex(DownloadManager.COLUMN_ID)
+            while (c.moveToNext()) {
+                val id = if (idIndex >= 0) c.getLong(idIndex) else continue
+                found[id] = c.toSnapshot()
+            }
+        }
+    }
+    return ids.associateWith { found[it] ?: DownloadSnapshot(status = DOWNLOAD_NOT_FOUND) }
+}
+
+private fun Cursor.toSnapshot(): DownloadSnapshot {
+    fun intValue(name: String): Int? {
+        val index = getColumnIndex(name)
+        return if (index >= 0) getInt(index) else null
+    }
+
+    fun longValue(name: String): Long? {
+        val index = getColumnIndex(name)
+        return if (index >= 0) getLong(index) else null
+    }
+
+    fun textValue(name: String): String? {
+        val index = getColumnIndex(name)
+        return if (index >= 0) getString(index) else null
+    }
+
+    val downloaded = longValue(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR) ?: 0L
+    val total = longValue(DownloadManager.COLUMN_TOTAL_SIZE_BYTES) ?: 0L
+    val rawStatus = intValue(DownloadManager.COLUMN_STATUS) ?: DOWNLOAD_NOT_FOUND
+    return DownloadSnapshot(
+        status = rawStatus,
+        progress = if (rawStatus == DownloadManager.STATUS_SUCCESSFUL) {
+            100
+        } else if (total > 0) {
+            (downloaded * 100 / total).toInt().coerceIn(0, 100)
+        } else 0,
+        bytes = downloaded,
+        total = total,
+        fileName = textValue(DownloadManager.COLUMN_TITLE),
+        localUri = textValue(DownloadManager.COLUMN_LOCAL_URI)
+    )
 }

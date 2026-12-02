@@ -21,7 +21,8 @@ import com.tiktokdownloader.app.ui.theme.LocalAppColors
 @Composable
 fun AppLogo(
     modifier: Modifier = Modifier,
-    size: Dp = 96.dp
+    size: Dp = 96.dp,
+    contentDescription: String? = null
 ) {
     val colors = LocalAppColors.current
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
@@ -44,7 +45,7 @@ fun AppLogo(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Download,
-                contentDescription = "Logo de TikTok Downloader",
+                contentDescription = contentDescription,
                 tint = colors.textPrimary,
                 modifier = Modifier.size(size * 0.48f)
             )

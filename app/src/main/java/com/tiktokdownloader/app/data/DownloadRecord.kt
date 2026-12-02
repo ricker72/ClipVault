@@ -1,5 +1,7 @@
 package com.tiktokdownloader.app.data
 
+import androidx.compose.runtime.Immutable
+
 /**
  * Registro persistente de una descarga.
  *
@@ -7,6 +9,7 @@ package com.tiktokdownloader.app.data
  * etiqueta, miniatura y el ultimo estado terminal conocido. El motor de
  * descargas sigue siendo la unica fuente de verdad mientras el trabajo vive.
  */
+@Immutable
 internal data class DownloadRecord(
     val id: String,
     val source: DownloadSource,

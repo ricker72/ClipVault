@@ -1,6 +1,7 @@
 package com.tiktokdownloader.app.data
 
 import android.os.Parcelable
+import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
 
 /** Formato que se está descargando; determina qué preview se muestra en la pantalla de progreso. */
@@ -11,6 +12,7 @@ enum class DownloadFormat { VIDEO, IMAGE, AUDIO }
  * `videoUrl` es un bucle silenciado (MP4 normal o preview del video para MP3).
  * `imageUrl` es la portada o la imagen concreta del carrusel.
  */
+@Immutable
 @Parcelize
 data class DownloadPreview(
     val format: DownloadFormat,

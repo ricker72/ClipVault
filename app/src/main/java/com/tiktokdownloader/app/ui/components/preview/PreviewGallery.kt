@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -72,7 +73,10 @@ internal fun PreviewGallery(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable { viewerIndex = page }
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Abrir imagen"
+                        ) { viewerIndex = page }
                         .testTag("preview_gallery_page_$page")
                 )
             }

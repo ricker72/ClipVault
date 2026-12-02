@@ -1,19 +1,23 @@
 package com.tiktokdownloader.app.ui.downloads
 
+import androidx.compose.runtime.Immutable
 import com.tiktokdownloader.app.data.DownloadFormat
 import com.tiktokdownloader.app.data.DownloadOutcome
 import com.tiktokdownloader.app.data.DownloadPhase
 import com.tiktokdownloader.app.data.DownloadRecord
 import com.tiktokdownloader.app.data.DownloadSnapshot
 import com.tiktokdownloader.app.data.aggregateOutcome
+import com.tiktokdownloader.app.data.isTerminalOutcome
 
 /** Estado calculado de una descarga: el motor manda, el historial es el respaldo. */
+@Immutable
 internal data class DownloadItemState(
     val snapshot: DownloadSnapshot,
     val outcome: DownloadOutcome,
     val cancelled: Boolean = false
 )
 
+@Immutable
 internal data class DownloadSections(
     val active: List<DownloadRecord>,
     val history: List<DownloadRecord>
@@ -22,14 +26,26 @@ internal data class DownloadSections(
 internal enum class DownloadStatusTone { SUCCESS, ERROR, WARNING, ACCENT }
 
 internal fun isActiveOutcome(outcome: DownloadOutcome): Boolean =
-    outcome == DownloadOutcome.PENDING || outcome == DownloadOutcome.PAUSED
+    !isTerminalOutcome(outcome)
 
 internal fun DownloadRecord.effectiveState(live: DownloadItemState?): DownloadItemState {
     val base = live ?: run {
         val snapshot = lastSnapshot ?: DownloadSnapshot()
         DownloadItemState(snapshot, aggregateOutcome(listOf(snapshot)))
     }
-    return if (cancelled) base.copy(cancelled = true) else base
+    // Si el motor ya no conoce un trabajo completado, el historial conserva el
+    // ultimo snapshot bueno para no perder el archivo abrible.
+    val kept = if (
+        base.outcome == DownloadOutcome.NOT_FOUND &&
+        !cancelled &&
+        lastSnapshot != null &&
+        aggregateOutcome(listOf(lastSnapshot)) == DownloadOutcome.DONE
+    ) {
+        DownloadItemState(lastSnapshot, DownloadOutcome.DONE)
+    } else {
+        base
+    }
+    return if (cancelled) kept.copy(cancelled = true) else kept
 }
 
 internal fun partitionDownloads(
@@ -62,6 +78,21 @@ internal fun formatBadge(format: DownloadFormat): String = when (format) {
     DownloadFormat.VIDEO -> "MP4"
     DownloadFormat.IMAGE -> "IMAGEN"
     DownloadFormat.AUDIO -> "MP3"
+}
+
+/**
+ * Snapshots que ya terminaron y aun no estan persistidos.
+ * La UI usa este mapa para escribir el historial una sola vez por tick.
+ */
+internal fun finishedSnapshots(
+    records: List<DownloadRecord>,
+    states: Map<String, DownloadItemState>
+): Map<String, DownloadSnapshot> = buildMap {
+    records.forEach { record ->
+        val state = record.effectiveState(states[record.id])
+        if (state.cancelled || !isTerminalOutcome(state.outcome)) return@forEach
+        if (record.lastSnapshot != state.snapshot) put(record.id, state.snapshot)
+    }
 }
 
 internal fun statusTone(

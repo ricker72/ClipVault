@@ -42,16 +42,17 @@ internal object DownloadRegistry {
     }
 
     fun saveSnapshot(context: Context, id: String, snapshot: DownloadSnapshot) {
+        saveSnapshots(context, mapOf(id to snapshot))
+    }
+
+    /**
+     * Guarda varios snapshots en una sola mutacion para que un tick con varias
+     * descargas terminadas no reescriba el historial una vez por archivo.
+     */
+    fun saveSnapshots(context: Context, snapshots: Map<String, DownloadSnapshot>) {
+        if (snapshots.isEmpty()) return
         ensureLoaded(context)
-        mutate { current ->
-            current.map { record ->
-                if (record.id == id && record.lastSnapshot != snapshot) {
-                    record.copy(lastSnapshot = snapshot)
-                } else {
-                    record
-                }
-            }
-        }
+        mutate { current -> applySnapshots(current, snapshots) }
     }
 
     /**
@@ -85,5 +86,22 @@ internal object DownloadRegistry {
             _records.value = next
             store?.write(next)
         }
+    }
+}
+
+/**
+ * Aplica un mapa de snapshots en una sola pasada. Los ids desconocidos se
+ * ignoran y los snapshots ya iguales no reescriben el registro; asi el
+ * historial conserva orden y no se toca si no hay cambios reales.
+ */
+internal fun applySnapshots(
+    records: List<DownloadRecord>,
+    snapshots: Map<String, DownloadSnapshot>
+): List<DownloadRecord> = records.map { record ->
+    val snapshot = snapshots[record.id]
+    if (snapshot != null && record.lastSnapshot != snapshot) {
+        record.copy(lastSnapshot = snapshot)
+    } else {
+        record
     }
 }

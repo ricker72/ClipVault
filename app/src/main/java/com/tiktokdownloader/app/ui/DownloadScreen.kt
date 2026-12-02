@@ -2,9 +2,7 @@ package com.tiktokdownloader.app.ui
 
 import android.app.DownloadManager
 import android.content.Context
-import android.net.Uri
 import android.widget.Toast
-import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -38,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,10 +48,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -72,9 +70,10 @@ import com.tiktokdownloader.app.data.aggregateOutcome
 import com.tiktokdownloader.app.data.mergeSnapshots
 import com.tiktokdownloader.app.data.toSnapshot
 import com.tiktokdownloader.app.ui.components.brandColor
+import com.tiktokdownloader.app.ui.components.preview.LoopingVideo
 import com.tiktokdownloader.app.ui.downloads.cancelDownload
 import com.tiktokdownloader.app.ui.downloads.openDownloadedFile
-import com.tiktokdownloader.app.ui.downloads.querySnapshot
+import com.tiktokdownloader.app.ui.downloads.systemSnapshots
 import com.tiktokdownloader.app.ui.downloads.readableSize
 import com.tiktokdownloader.app.ui.theme.LocalAppColors
 import kotlinx.coroutines.Dispatchers
@@ -107,7 +106,7 @@ internal fun DownloadScreen(
                     val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
                     while (true) {
                         val next = withContext(Dispatchers.IO) {
-                            source.ids.map { id -> querySnapshot(manager, id) }
+                            systemSnapshots(manager, listOf(source)).single()
                         }
                         snapshots = next
                         val nextOutcome = aggregateOutcome(next)
@@ -148,9 +147,11 @@ internal fun DownloadScreen(
     val localUri = state.localUri
 
     // Fondo estatico: la animacion infinita gastaba bateria sin aportar informacion.
-    val background = Brush.linearGradient(
-        colors = listOf(colors.background, colors.surface, accent.copy(alpha = 0.18f))
-    )
+    val background = remember(colors.background, colors.surface, accent) {
+        Brush.linearGradient(
+            colors = listOf(colors.background, colors.surface, accent.copy(alpha = 0.18f))
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -171,7 +172,8 @@ internal fun DownloadScreen(
             Text(
                 text = "Descarga",
                 color = colors.textPrimary,
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() }
             )
         }
 
@@ -237,7 +239,9 @@ internal fun DownloadScreen(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
-                        text = readableSize(context, if (total > 0) total else bytes),
+                        text = remember(context, total, bytes) {
+                            readableSize(context, if (total > 0) total else bytes)
+                        },
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.labelLarge
                     )
@@ -315,21 +319,15 @@ internal fun DownloadScreen(
 @Composable
 private fun DownloadPreviewCard(preview: DownloadPreview) {
     val colors = LocalAppColors.current
-    var videoView by remember { mutableStateOf<VideoView?>(null) }
-    var videoFailed by remember { mutableStateOf(false) }
-    val videoUrl = preview.videoUrl
+    var videoFailed by remember(preview.videoUrl) { mutableStateOf(false) }
+    val videoUrl = preview.videoUrl?.takeIf { it.isNotBlank() }
     val showVideo = (preview.format == DownloadFormat.VIDEO || preview.format == DownloadFormat.AUDIO) &&
-        !videoUrl.isNullOrBlank() && !videoFailed
-
-    LaunchedEffect(videoUrl) {
-        videoFailed = false
+        videoUrl != null && !videoFailed
+    val fallbackBackground = remember(colors.primary, colors.primaryAction, colors.accent) {
+        Brush.linearGradient(listOf(colors.primary, colors.primaryAction, colors.accent))
     }
-
-    DisposableEffect(showVideo) {
-        onDispose {
-            videoView?.stopPlayback()
-            videoView = null
-        }
+    val shadeBackground = remember {
+        Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)))
     }
 
     Box(
@@ -352,43 +350,22 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(colors.primary, colors.primaryAction, colors.accent)
-                        )
-                    )
+                    .background(fallbackBackground)
             )
         }
 
         if (showVideo) {
-            AndroidView(
+            LoopingVideo(
+                videoUrl = videoUrl,
                 modifier = Modifier.fillMaxSize(),
-                factory = { ctx ->
-                    VideoView(ctx).apply {
-                        setOnPreparedListener { player ->
-                            player.isLooping = true
-                            player.setVolume(0f, 0f)
-                            start()
-                        }
-                        setOnErrorListener { _, _, _ ->
-                            videoFailed = true
-                            true
-                        }
-                        setVideoURI(Uri.parse(videoUrl))
-                    }
-                },
-                update = { view -> videoView = view }
+                onError = { videoFailed = true }
             )
         }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))
-                    )
-                )
+                .background(shadeBackground)
         )
 
         Box(

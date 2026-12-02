@@ -1,7 +1,5 @@
 package com.tiktokdownloader.app.ui.components.preview
 
-import android.net.Uri
-import android.widget.VideoView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +34,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tiktokdownloader.app.ui.theme.LocalAppColors
@@ -53,15 +49,7 @@ internal fun PreviewPlayerDialog(
     onDismiss: () -> Unit
 ) {
     val colors = LocalAppColors.current
-    var videoView by remember(videoUrl) { mutableStateOf<VideoView?>(null) }
     var videoFailed by remember(videoUrl) { mutableStateOf(false) }
-
-    DisposableEffect(videoUrl) {
-        onDispose {
-            videoView?.stopPlayback()
-            videoView = null
-        }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -129,23 +117,10 @@ internal fun PreviewPlayerDialog(
                         .background(Color.Black)
                 ) {
                     if (!videoFailed) {
-                        AndroidView(
+                        LoopingVideo(
+                            videoUrl = videoUrl,
                             modifier = Modifier.fillMaxSize(),
-                            factory = { ctx ->
-                                VideoView(ctx).apply {
-                                    setVideoURI(Uri.parse(videoUrl))
-                                    setOnPreparedListener { player ->
-                                        player.isLooping = true
-                                        player.setVolume(0f, 0f)
-                                        player.start()
-                                    }
-                                    setOnErrorListener { _, _, _ ->
-                                        videoFailed = true
-                                        true
-                                    }
-                                }
-                            },
-                            update = { view -> videoView = view }
+                            onError = { videoFailed = true }
                         )
                     } else {
                         Column(

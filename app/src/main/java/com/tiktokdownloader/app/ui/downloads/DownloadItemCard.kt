@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,6 +73,9 @@ internal fun DownloadItemCard(
     val done = !state.cancelled && state.outcome == DownloadOutcome.DONE
     val toneColor = statusTone(state.outcome, state.cancelled).color(colors)
     val title = record.preview.title?.takeIf { it.isNotBlank() } ?: record.label
+    val sizeLabel = remember(context, snapshot.total, snapshot.bytes) {
+        readableSize(context, if (snapshot.total > 0L) snapshot.total else snapshot.bytes)
+    }
 
     AppCard(modifier = modifier.testTag("download_item")) {
         Row(verticalAlignment = Alignment.Top) {
@@ -100,7 +104,7 @@ internal fun DownloadItemCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = author,
-                        color = accent,
+                        color = colors.textSecondary,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -136,10 +140,7 @@ internal fun DownloadItemCard(
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = readableSize(
-                        context,
-                        if (snapshot.total > 0L) snapshot.total else snapshot.bytes
-                    ),
+                    text = sizeLabel,
                     color = colors.textSecondary,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -156,7 +157,7 @@ internal fun DownloadItemCard(
                 OutlinedButton(
                     onClick = onCancel,
                     modifier = Modifier
-                        .height(40.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("download_cancel"),
                     shape = MaterialTheme.shapes.small
                 ) {
@@ -179,7 +180,7 @@ internal fun DownloadItemCard(
                 Button(
                     onClick = onOpen,
                     modifier = Modifier
-                        .height(40.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("download_open"),
                     shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.buttonColors(
@@ -201,7 +202,7 @@ internal fun DownloadItemCard(
                 TextButton(
                     onClick = onRemove,
                     modifier = Modifier
-                        .height(40.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("download_remove")
                 ) {
                     Text(
@@ -220,6 +221,11 @@ private fun Thumbnail(record: DownloadRecord, accent: Color) {
     val colors = LocalAppColors.current
     var failed by remember(record.preview.imageUrl) { mutableStateOf(false) }
     val image = record.preview.imageUrl
+    val gradient = remember(accent, colors.primary) {
+        Brush.linearGradient(
+            listOf(accent.copy(alpha = 0.65f), colors.primary.copy(alpha = 0.45f))
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -240,11 +246,7 @@ private fun Thumbnail(record: DownloadRecord, accent: Color) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(accent.copy(alpha = 0.65f), colors.primary.copy(alpha = 0.45f))
-                        )
-                    ),
+                    .background(gradient),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -260,6 +262,7 @@ private fun Thumbnail(record: DownloadRecord, accent: Color) {
 
 @Composable
 private fun PlatformChip(record: DownloadRecord, accent: Color) {
+    val colors = LocalAppColors.current
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
@@ -276,7 +279,7 @@ private fun PlatformChip(record: DownloadRecord, accent: Color) {
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = record.platform.displayName,
-            color = accent,
+            color = colors.textPrimary,
             style = MaterialTheme.typography.labelSmall
         )
     }
