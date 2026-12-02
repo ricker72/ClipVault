@@ -1,0 +1,365 @@
+package io.github.ricker72.clipvault.ui.downloads
+
+import android.app.DownloadManager
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
+import io.github.ricker72.clipvault.data.DownloadOutcome
+import io.github.ricker72.clipvault.data.DownloadRecord
+import io.github.ricker72.clipvault.data.DownloadRegistry
+import io.github.ricker72.clipvault.data.DownloadSnapshot
+import io.github.ricker72.clipvault.data.DownloadSource
+import io.github.ricker72.clipvault.data.HdDownloadRepository
+import io.github.ricker72.clipvault.data.aggregateOutcome
+import io.github.ricker72.clipvault.data.mergeSnapshots
+import io.github.ricker72.clipvault.data.toSnapshot
+import io.github.ricker72.clipvault.ui.components.SectionHeader
+import io.github.ricker72.clipvault.ui.theme.LocalAppColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private const val POLL_INTERVAL_MILLIS = 700L
+private const val ORPHAN_GRACE_MILLIS = 15_000L
+
+/** Pestana Descargas: conecta el registro persistente con la lista y el sondeo. */
+@Composable
+internal fun DownloadsScreen(
+    onGoHome: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { DownloadRegistry.ensureLoaded(context) }
+
+    val records by DownloadRegistry.records.collectAsStateWithLifecycle()
+    val states = rememberDownloadStates(context, records)
+
+    DownloadsContent(
+        records = records,
+        states = states,
+        onOpen = { record, snapshot ->
+            openDownloadedFile(
+                context = context,
+                source = record.source,
+                localUri = snapshot.localUri,
+                fileName = snapshot.fileName ?: record.label
+            )
+        },
+        onCancel = { record ->
+            cancelDownload(context, record.source)
+            DownloadRegistry.markCancelled(context, record.id)
+        },
+        onRemove = { record -> DownloadRegistry.remove(context, listOf(record.id)) },
+        onClearHistory = { ids -> DownloadRegistry.remove(context, ids) },
+        onGoHome = onGoHome,
+        modifier = modifier
+    )
+}
+
+/** Composicion pura, sin registro ni sondeo, para poder probarla con datos fijos. */
+@Composable
+internal fun DownloadsContent(
+    records: List<DownloadRecord>,
+    states: Map<String, DownloadItemState>,
+    onOpen: (DownloadRecord, DownloadSnapshot) -> Unit,
+    onCancel: (DownloadRecord) -> Unit,
+    onRemove: (DownloadRecord) -> Unit,
+    onClearHistory: (List<String>) -> Unit,
+    onGoHome: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalAppColors.current
+    val sections = remember(records, states) { partitionDownloads(records, states) }
+    val finishedIds = remember(sections) { sections.history.map { it.id } }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .testTag("downloads_screen")
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Text(
+                text = "Descargas",
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() }
+            )
+            Text(
+                text = if (records.isEmpty()) {
+                    "Tu historial empieza con la primera descarga"
+                } else {
+                    "${records.size} en total"
+                },
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        if (records.isEmpty()) {
+            DownloadsEmptyState(onGoHome = onGoHome)
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (sections.active.isNotEmpty()) {
+                    item {
+                        SectionHeader(
+                            title = "En curso",
+                            subtitle = activeSubtitle(sections.active.size)
+                        )
+                    }
+                    items(sections.active, key = { it.id }) { record ->
+                        DownloadCard(
+                            record = record,
+                            state = record.effectiveState(states[record.id]),
+                            onOpen = onOpen,
+                            onCancel = onCancel,
+                            onRemove = onRemove
+                        )
+                    }
+                }
+
+                if (sections.history.isNotEmpty()) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SectionHeader(
+                                title = "Recientes",
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { onClearHistory(finishedIds) },
+                                modifier = Modifier.testTag("downloads_clear_history")
+                            ) {
+                                Text(
+                                    text = "Borrar historial",
+                                    color = colors.textSecondary,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                    }
+                    items(sections.history, key = { it.id }) { record ->
+                        DownloadCard(
+                            record = record,
+                            state = record.effectiveState(states[record.id]),
+                            onOpen = onOpen,
+                            onCancel = onCancel,
+                            onRemove = onRemove
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadCard(
+    record: DownloadRecord,
+    state: DownloadItemState,
+    onOpen: (DownloadRecord, DownloadSnapshot) -> Unit,
+    onCancel: (DownloadRecord) -> Unit,
+    onRemove: (DownloadRecord) -> Unit
+) {
+    DownloadItemCard(
+        record = record,
+        state = state,
+        onOpen = { onOpen(record, state.snapshot) },
+        onCancel = { onCancel(record) },
+        onRemove = { onRemove(record) }
+    )
+}
+
+@Composable
+private fun DownloadsEmptyState(onGoHome: () -> Unit) {
+    val colors = LocalAppColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 32.dp)
+            .testTag("downloads_empty"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(colors.primary.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Download,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(44.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = "Aún no hay descargas",
+            color = colors.textPrimary,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Los videos, imágenes y audios que descargues aparecerán aquí.",
+            color = colors.textSecondary,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            onClick = onGoHome,
+            shape = MaterialTheme.shapes.medium,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.primaryAction,
+                contentColor = colors.onPrimaryAction
+            )
+        ) {
+            Text(text = "Ir a Inicio", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun rememberDownloadStates(
+    context: Context,
+    records: List<DownloadRecord>
+): Map<String, DownloadItemState> {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestRecords = rememberUpdatedState(records)
+    var states by remember { mutableStateOf<Map<String, DownloadItemState>>(emptyMap()) }
+    val idsKey = remember(records) { records.joinToString("|") { it.id } }
+
+    LaunchedEffect(idsKey, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val current = latestRecords.value
+                if (current.isEmpty()) {
+                    states = emptyMap()
+                    break
+                }
+                val next = readDownloadStates(context, current)
+                if (next != states) states = next
+                persistFinished(context, current, next)
+                val anyActive = current.any { record ->
+                    val state = record.effectiveState(next[record.id])
+                    !state.cancelled && isActiveOutcome(state.outcome)
+                }
+                if (!anyActive) break
+                delay(POLL_INTERVAL_MILLIS)
+            }
+        }
+    }
+    return states
+}
+
+private suspend fun readDownloadStates(
+    context: Context,
+    records: List<DownloadRecord>
+): Map<String, DownloadItemState> {
+    val systemStates = withContext(Dispatchers.IO) {
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val systemRecords = records.mapNotNull { record ->
+            (record.source as? DownloadSource.System)?.let { record to it }
+        }
+        val perSource = systemSnapshots(manager, systemRecords.map { it.second })
+        systemRecords.mapIndexed { index, (record, _) ->
+            val perRecord = perSource[index]
+            record.id to DownloadItemState(
+                snapshot = mergeSnapshots(perRecord),
+                outcome = aggregateOutcome(perRecord)
+            )
+        }.toMap()
+    }
+
+    return buildMap {
+        putAll(systemStates)
+        records.forEach { record ->
+            val source = record.source
+            if (source is DownloadSource.Hd) {
+                put(record.id, readHdState(record, source))
+            }
+        }
+    }
+}
+
+private suspend fun readHdState(
+    record: DownloadRecord,
+    source: DownloadSource.Hd
+): DownloadItemState {
+    val live = HdDownloadRepository.state(source.jobId)?.toSnapshot()
+    val fresh = System.currentTimeMillis() - record.createdAt < ORPHAN_GRACE_MILLIS
+    val awaited = if (live == null && record.lastSnapshot == null && fresh) {
+        HdDownloadRepository.awaitState(source.jobId, timeoutMillis = 1_500L)?.toSnapshot()
+    } else {
+        null
+    }
+    val snapshot = live ?: awaited ?: record.lastSnapshot
+    return when {
+        snapshot != null -> DownloadItemState(snapshot, aggregateOutcome(listOf(snapshot)))
+        fresh -> DownloadItemState(DownloadSnapshot(), DownloadOutcome.PENDING)
+        else -> DownloadItemState(
+            snapshot = DownloadSnapshot(status = DOWNLOAD_NOT_FOUND),
+            outcome = DownloadOutcome.NOT_FOUND
+        )
+    }
+}
+
+private fun persistFinished(
+    context: Context,
+    records: List<DownloadRecord>,
+    states: Map<String, DownloadItemState>
+) {
+    val finished = finishedSnapshots(records, states)
+    if (finished.isNotEmpty()) DownloadRegistry.saveSnapshots(context, finished)
+}
+
+private fun activeSubtitle(count: Int): String =
+    if (count == 1) "1 descarga activa" else "$count descargas activas"

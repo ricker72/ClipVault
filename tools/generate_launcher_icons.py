@@ -1,4 +1,4 @@
-"""Generador determinista del icono de lanzador de Tiktok Downloader.
+"""Generador determinista del icono de lanzador de ClipVault.
 
 Única fuente de verdad para los PNG legacy, el foreground adaptativo y los
 XML vectoriales. Ejecutar desde la raíz del proyecto:

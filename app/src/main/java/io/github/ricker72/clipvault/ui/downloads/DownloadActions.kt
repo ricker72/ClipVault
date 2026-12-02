@@ -1,0 +1,153 @@
+package io.github.ricker72.clipvault.ui.downloads
+
+import android.app.DownloadManager
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.database.Cursor
+import android.net.Uri
+import android.text.format.Formatter
+import android.widget.Toast
+import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
+import io.github.ricker72.clipvault.data.DownloadSnapshot
+import io.github.ricker72.clipvault.data.DownloadSource
+import io.github.ricker72.clipvault.data.HdDownloadRepository
+import io.github.ricker72.clipvault.data.mimeTypeFor
+
+/**
+ * Abre el archivo con una URI `content://`.
+ *
+ * Para descargas del sistema se pregunta al DownloadManager por su URI publica;
+ * `COLUMN_LOCAL_URI` devuelve `file://` y lanzaba FileUriExposedException en
+ * Android 7+.
+ */
+internal fun openDownloadedFile(
+    context: Context,
+    source: DownloadSource,
+    localUri: String?,
+    fileName: String
+) {
+    val uri = when (source) {
+        is DownloadSource.System -> {
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            source.ids.firstOrNull()?.let(manager::getUriForDownloadedFile)
+        }
+
+        is DownloadSource.Hd -> localUri?.takeIf { it.isNotBlank() }?.let(Uri::parse)
+    }
+    if (uri == null) {
+        Toast.makeText(context, "El archivo aún no está listo", Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mimeTypeFor(fileName))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        intent.clipData = ClipData.newRawUri("", uri)
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        Toast.makeText(context, "No hay app para abrir este archivo", Toast.LENGTH_SHORT).show()
+    }
+}
+
+internal fun cancelDownload(context: Context, source: DownloadSource) {
+    when (source) {
+        is DownloadSource.System -> {
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            source.ids.forEach(manager::remove)
+        }
+
+        is DownloadSource.Hd -> HdDownloadRepository.cancel(source.jobId)
+    }
+}
+
+internal fun readableSize(context: Context, bytes: Long): String =
+    Formatter.formatFileSize(context, bytes)
+
+/**
+ * Snapshots de varios origenes en una sola consulta, en el orden de cada id.
+ * Agrupar aqui mantiene el lote unico y evita repetir el mapeo en cada pantalla.
+ */
+internal fun systemSnapshots(
+    manager: DownloadManager,
+    sources: List<DownloadSource.System>
+): List<List<DownloadSnapshot>> {
+    if (sources.isEmpty()) return emptyList()
+    val snapshots = querySnapshots(manager, sources.flatMap { it.ids })
+    return sources.map { source ->
+        source.ids.map { id ->
+            snapshots[id] ?: DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
+        }
+    }
+}
+
+/**
+ * SQLite limita las variables de una consulta (999 en Android antiguo). Un
+ * registro de carrusel aporta un id por archivo, asi que el historial puede
+ * superar ese tope; se consulta en tandas seguras.
+ */
+internal const val MAX_IDS_PER_QUERY = 500
+
+/** Ids unicos troceados en tandas que el DownloadManager puede filtrar. */
+internal fun uniqueIdBatches(ids: List<Long>): List<List<Long>> =
+    ids.distinct().chunked(MAX_IDS_PER_QUERY)
+
+/**
+ * Consulta varios ids del DownloadManager, en tandas si hace falta.
+ * Los ids ausentes en el cursor se reportan como NOT_FOUND para que la UI
+ * pueda mostrar el estado real en lugar de quedar atrapada en progreso.
+ */
+internal fun querySnapshots(
+    manager: DownloadManager,
+    ids: List<Long>
+): Map<Long, DownloadSnapshot> {
+    if (ids.isEmpty()) return emptyMap()
+    val batches = uniqueIdBatches(ids)
+    val found = mutableMapOf<Long, DownloadSnapshot>()
+    batches.forEach { batch ->
+        val cursor = runCatching {
+            manager.query(DownloadManager.Query().setFilterById(*batch.toLongArray()))
+        }.getOrNull() ?: return@forEach
+        cursor.use { c ->
+            val idIndex = c.getColumnIndex(DownloadManager.COLUMN_ID)
+            while (c.moveToNext()) {
+                val id = if (idIndex >= 0) c.getLong(idIndex) else continue
+                found[id] = c.toSnapshot()
+            }
+        }
+    }
+    return ids.associateWith { found[it] ?: DownloadSnapshot(status = DOWNLOAD_NOT_FOUND) }
+}
+
+private fun Cursor.toSnapshot(): DownloadSnapshot {
+    fun intValue(name: String): Int? {
+        val index = getColumnIndex(name)
+        return if (index >= 0) getInt(index) else null
+    }
+
+    fun longValue(name: String): Long? {
+        val index = getColumnIndex(name)
+        return if (index >= 0) getLong(index) else null
+    }
+
+    fun textValue(name: String): String? {
+        val index = getColumnIndex(name)
+        return if (index >= 0) getString(index) else null
+    }
+
+    val downloaded = longValue(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR) ?: 0L
+    val total = longValue(DownloadManager.COLUMN_TOTAL_SIZE_BYTES) ?: 0L
+    val rawStatus = intValue(DownloadManager.COLUMN_STATUS) ?: DOWNLOAD_NOT_FOUND
+    return DownloadSnapshot(
+        status = rawStatus,
+        progress = if (rawStatus == DownloadManager.STATUS_SUCCESSFUL) {
+            100
+        } else if (total > 0) {
+            (downloaded * 100 / total).toInt().coerceIn(0, 100)
+        } else 0,
+        bytes = downloaded,
+        total = total,
+        fileName = textValue(DownloadManager.COLUMN_TITLE),
+        localUri = textValue(DownloadManager.COLUMN_LOCAL_URI)
+    )
+}
