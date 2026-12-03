@@ -40,7 +40,7 @@
 - 📂 **Salida ordenada:** todo queda en `Descargas/clipvault/` de tu dispositivo.
 - 📱 **Edge-to-Edge:** respeta `WindowInsets.safeDrawing` para status bar y navigation bar.
 - 🎨 **Iconografía `Rounded`** en toda la interfaz e icono de lanzador vectorial centrado en el área segura.
-- ✅ **Calidad verificada:** pruebas JVM, lint sin errores y APK de release firmado.
+- ✅ **Calidad verificada:** 170 pruebas JVM, 74 pruebas instrumentadas en dispositivo, lint sin errores y APK de release instalable.
 
 ## 🎬 Flujo de uso
 
@@ -57,8 +57,19 @@ Intro animada  →  Selector de plataforma  →  Pegar enlace
 3. La app valida el enlace: exige HTTPS, rechaza credenciales embebidas y comprueba el dominio.
 4. Se resuelve el contenido y se muestra una vista previa acorde al formato elegido.
 5. `DownloadManager` encola el archivo y la pantalla consulta su progreso hasta completarlo, pausarlo o cancelarlo.
+6. Si el método principal de TikTok o Facebook falla, la app pide autorización antes de usar el método propio; puedes recordar la decisión o cambiarla en **Ajustes › Descargas**.
 
 </details>
+
+## ✅ Estado de la versión 2.2
+
+| Verificación | Resultado |
+|---|---|
+| Pruebas JVM | **170 tests · 0 fallos** |
+| Pruebas instrumentadas | **74 tests en dispositivo · 0 fallos** |
+| Lint de Android | **0 errores** (42 avisos preexistentes de iconos) |
+| APK de release | `clipvault.apk` generado, firmado e instalable |
+| Método propio | TikTok (MP4/imágenes/audio) y Facebook (HD/SD/portada) |
 
 ## 🧩 Plataformas soportadas
 
@@ -194,8 +205,10 @@ app\build\outputs\apk\release\clipvault.apk
 ```
 
 ```powershell
-adb install app\build\outputs\apk\release\clipvault.apk
+adb install -r app\build\outputs\apk\release\clipvault.apk
 ```
+
+> La variante release se firma con el `debug.keystore` local, así que este comando actualiza una instalación previa sin desinstalarla. Requiere depuración USB activa y el dispositivo autorizado en `adb devices`.
 
 ## 🔁 Integración continua
 
