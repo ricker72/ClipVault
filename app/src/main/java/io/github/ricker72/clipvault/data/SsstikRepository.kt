@@ -241,8 +241,11 @@ internal fun parseDownloadMedia(html: String): DownloadMedia {
 object SsstikRepository : PlatformResolver {
 
     override suspend fun resolve(videoUrl: String): DownloadMedia = withContext(Dispatchers.IO) {
-        val validated = extractTikTokUrl(videoUrl)
+        val link = extractTikTokUrl(videoUrl)
             ?: throw localizedException(R.string.error_invalid_platform_link, "TikTok")
+        // Los enlaces cortos (vm.tiktok.com, m.tiktok.com/v/…) se normalizan a la
+        // URL canónica @usuario/video/id antes de pedirla al servicio.
+        val validated = expandShortLink(link) ?: link
         val (token, cookie) = fetchToken()
 
         val body = buildString {
@@ -268,6 +271,12 @@ object SsstikRepository : PlatformResolver {
             body = body,
             headers = headers
         )
+
+        // Respuesta vacía o "rate limited": el servicio está sobrecargado, no que el
+        // enlace no tenga vídeo. Error claro y reintentable.
+        if (responseHtml.isBlank() || isServiceUnavailable(responseHtml)) {
+            throw localizedException(R.string.error_service_busy)
+        }
 
         val media = parseDownloadMedia(responseHtml)
         val enriched = if (!media.hasVideo || media.hasImages) {
@@ -379,4 +388,41 @@ object SsstikRepository : PlatformResolver {
         }
         return result
     }
+
+    /**
+     * Expande enlaces cortos de TikTok (`vm.tiktok.com/…`, `m.tiktok.com/v/…`) a la
+     * URL canónica `@usuario/video/…` siguiendo únicamente redirecciones dentro de
+     * tiktok.com. Devuelve null si no se puede expandir de forma segura.
+     */
+    internal fun expandShortLink(url: String, requireHttps: Boolean = true): String? {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        val host = uri.host.orEmpty().lowercase()
+        val path = uri.path.orEmpty()
+        // Ya es una URL canónica de vídeo de TikTok: no hace falta expandir.
+        if (host.endsWith("tiktok.com") && path.contains("/video/")) return url
+
+        return try {
+            val connection = openTrustedConnection(
+                initialUrl = url,
+                allowHost = { h -> h.endsWith("tiktok.com", ignoreCase = true) },
+                requireHttps = requireHttps
+            )
+            try {
+                val finalUrl = connection.url.toString()
+                val finalUri = runCatching { URI(finalUrl) }.getOrNull() ?: return null
+                val finalHost = finalUri.host.orEmpty().lowercase()
+                val finalPath = finalUri.path.orEmpty()
+                if (finalHost.endsWith("tiktok.com") && finalPath.contains("/video/")) finalUrl else null
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Respuesta vacía o "rate limited" del servicio: está sobrecargado, no es que falte vídeo. */
+    internal fun isServiceUnavailable(html: String): Boolean =
+        html.isBlank() ||
+            Regex("(?i)too many requests|rate limit|temporarily unavailable|service unavailable").containsMatchIn(html)
 }

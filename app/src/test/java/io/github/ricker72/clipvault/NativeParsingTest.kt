@@ -222,4 +222,82 @@ class NativeParsingTest {
         assertEquals(listOf(TestUrls.cdn("a/one.jpg")), jsonStringArray(array, "urlList"))
         assertEquals(emptyList<String>(), jsonStringArray(array, "missing"))
     }
+
+    private fun tiktokApiDataPage(): String {
+        val cover = TestUrls.jsonEscaped(TestUrls.cdn("img/cover.jpg"))
+        val playAddr = TestUrls.jsonEscaped(TestUrls.cdn("video/play.mp4"))
+        val downloadAddr = TestUrls.jsonEscaped(TestUrls.cdn("video/download.mp4"))
+        val audio = TestUrls.jsonEscaped(TestUrls.cdn("music/song.mp3"))
+        return """
+            <html><head></head><body>
+            <script id="api-data" type="application/json">
+            {"videoDetail":{"statusCode":0,"statusMessage":"","itemInfo":{"itemStruct":{
+              "id":"123",
+              "desc":"Gato bailando",
+              "createTime":"1538248586",
+              "author":{"uniqueId":"gato","nickname":"El Gato"},
+              "video":{
+                "id":"123",
+                "height":960,
+                "width":540,
+                "duration":15,
+                "cover":"$cover",
+                "originCover":"$cover",
+                "dynamicCover":"$cover",
+                "playAddr":"$playAddr",
+                "downloadAddr":"$downloadAddr"
+              },
+              "music":{"playUrl":"$audio"}
+            }}}}}
+            </script>
+            </body></html>
+        """.trimIndent()
+    }
+
+    private fun tiktokApiDataPageNoMedia(): String = """
+        <html><body>
+        <script id="api-data" type="application/json">
+        {"videoDetail":{"statusCode":10204,"statusMessage":"","extra_info":{"web_visit_cnt_more_than_3":"0"}}}
+        </script>
+        </body></html>
+    """.trimIndent()
+
+    @Test
+    fun tiktokExtraeDelScriptApiDataFormatoActual() {
+        val media = parseTikTokNativePage(tiktokApiDataPage())
+
+        assertEquals("Gato bailando", media.title)
+        assertEquals("gato", media.author)
+        assertEquals("0:15", media.duration)
+        assertEquals(TestUrls.cdn("video/download.mp4"), media.videoUrl)
+        assertEquals(TestUrls.cdn("music/song.mp3"), media.mp3Url)
+        assertEquals(TestUrls.cdn("img/cover.jpg"), media.posterUrl)
+        assertEquals(listOf("540p"), media.videoQualities.map { it.label })
+        assertEquals(listOf(540), media.videoQualities.map { it.height })
+        assertTrue(media.hasVideo)
+        assertTrue(media.hasAudio)
+        assertFalse(media.hasImages)
+    }
+
+    @Test
+    fun tiktokApiDataSinItemStructNoEsUtilizable() {
+        val media = parseTikTokNativePage(tiktokApiDataPageNoMedia())
+
+        assertFalse(media.hasVideo)
+        assertFalse(media.hasAudio)
+        assertFalse(media.hasImages)
+    }
+
+    @Test
+    fun tiktokApiDataTienePrioridadSobreRehydration() {
+        val rehy = tiktokPage()
+        val api = tiktokApiDataPage()
+        val html = "$rehy\n$api"
+
+        val media = parseTikTokNativePage(html)
+
+        // api-data se lee primero: usa downloadAddr de api-data (540p), no hd.mp4 de rehydration.
+        assertEquals(TestUrls.cdn("video/download.mp4"), media.videoUrl)
+        assertEquals(listOf("540p"), media.videoQualities.map { it.label })
+    }
 }

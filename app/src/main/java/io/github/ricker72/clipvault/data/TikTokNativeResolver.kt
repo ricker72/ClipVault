@@ -15,6 +15,12 @@ private val REHYDRATION_PATTERN = Regex(
     setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
 )
 
+/** TikTok movió los datos del vídeo a un script separado con id `api-data`. */
+private val API_DATA_PATTERN = Regex(
+    "<script[^>]+id=\"api-data\"[^>]*>(.*?)</script>",
+    setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+)
+
 private data class TikTokVariant(
     val url: String,
     val qualityHeight: Int,
@@ -48,7 +54,7 @@ internal class TikTokNativeResolver(
 
 /** Parser puro de la página pública de TikTok. */
 internal fun parseTikTokNativePage(html: String): DownloadMedia {
-    val source = REHYDRATION_PATTERN.find(html)?.groupValues?.get(1) ?: html
+    val source = extractApiData(html) ?: extractRehydration(html) ?: html
     val item = findJsonObject(source, "itemStruct")
         ?: findJsonObject(source, "itemInfo")?.let { info -> findJsonObject(info, "itemStruct") }
     val allowed = AllowedHosts.forPlatform(Platform.TIKTOK)
@@ -95,6 +101,14 @@ internal fun parseTikTokNativePage(html: String): DownloadMedia {
         videoQualities = qualities
     )
 }
+
+/** Extrae el cuerpo del script `api-data` (formato actual de TikTok sin login). */
+private fun extractApiData(html: String): String? =
+    API_DATA_PATTERN.find(html)?.groupValues?.get(1)?.takeIf { it.contains("itemStruct") }
+
+/** Extrae el cuerpo del script `__UNIVERSAL_DATA_FOR_REHYDRATION__` (formato previo). */
+private fun extractRehydration(html: String): String? =
+    REHYDRATION_PATTERN.find(html)?.groupValues?.get(1)?.takeIf { it.contains("itemStruct") }
 
 private fun buildBitrateQualities(video: String): List<VideoQuality> {
     val array = findJsonArray(video, "bitrateInfo") ?: return emptyList()

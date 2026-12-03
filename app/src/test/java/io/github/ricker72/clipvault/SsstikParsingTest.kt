@@ -1,6 +1,7 @@
 package io.github.ricker72.clipvault
 
 import io.github.ricker72.clipvault.data.HdDownloadRequest
+import io.github.ricker72.clipvault.data.SsstikRepository
 import io.github.ricker72.clipvault.data.buildTikTokQualities
 import io.github.ricker72.clipvault.data.extractTikTokUrl
 import io.github.ricker72.clipvault.data.isCdnHost
@@ -273,5 +274,28 @@ class SsstikParsingTest {
         // Sin duplicados cuando sd == hd.
         val sinDuplicados = buildTikTokQualities(sd, sd)
         assertEquals(1, sinDuplicados.size)
+    }
+
+    @Test
+    fun servicioVacioSeConsideraOcupado() {
+        assertTrue(SsstikRepository.isServiceUnavailable(""))
+        assertTrue(SsstikRepository.isServiceUnavailable("   "))
+    }
+
+    @Test
+    fun mensajeRateLimitSeConsideraOcupado() {
+        assertTrue(SsstikRepository.isServiceUnavailable("<html>Too Many Requests</html>"))
+        assertTrue(SsstikRepository.isServiceUnavailable("rate limit exceeded"))
+        assertTrue(SsstikRepository.isServiceUnavailable("Service Temporarily Unavailable"))
+    }
+
+    @Test
+    fun htmlConMediosNoSeConsideraOcupado() {
+        val html = """
+            <div class="result_viewer">
+              <a href="https://tikcdn.io/ssstik/123?st=x&e=1" class="download_link">Video</a>
+            </div>
+        """.trimIndent()
+        assertFalse(SsstikRepository.isServiceUnavailable(html))
     }
 }

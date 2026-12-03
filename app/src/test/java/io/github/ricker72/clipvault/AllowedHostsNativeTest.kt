@@ -70,6 +70,17 @@ class AllowedHostsNativeTest {
         assertFalse(AllowedHosts.isAllowed(TestUrls.forbidden("video.mp4"), rules))
     }
 
+    @Test
+    fun tiktokAceptaLosCdnDeVideoPrimeraYWebapp() {
+        val rules = AllowedHosts.forPlatform(Platform.TIKTOK)
+        val prime = decodeObfuscated("djE2LXdlYmFwcC1wcmltZS50aWt0b2suY29t") // v16-webapp-prime.tiktok.com
+        val webapp = decodeObfuscated("djE2LXdlYmFwcC50aWt0b2suY29t") // v16-webapp.tiktok.com
+
+        assertTrue(AllowedHosts.isAllowed("$HTTPS$prime/video.mp4", rules))
+        assertTrue(AllowedHosts.isAllowed("$HTTPS$webapp/video.mp4", rules))
+        assertFalse(AllowedHosts.isAllowed(TestUrls.forbidden("video.mp4"), rules))
+    }
+
     private companion object {
         val HTTPS: String = io.github.ricker72.clipvault.data.HTTPS_PREFIX
     }

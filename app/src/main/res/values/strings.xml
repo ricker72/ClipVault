@@ -36,11 +36,11 @@
     <!-- Home feedback -->
     <string name="toast_paste_link">Paste a %1$s link</string>
     <string name="toast_invalid_link">Paste a valid %1$s link</string>
-    <string name="toast_native_applied">App method used</string>
+    <string name="toast_native_applied">External service used</string>
     <string name="toast_no_media">No media found at that link</string>
     <string name="toast_link_error">Could not process the link</string>
-    <string name="toast_native_error">The app method could not resolve the link either</string>
-    <string name="toast_native_settings">You can enable the app method in Settings › Downloads</string>
+    <string name="toast_native_error">The external service could not resolve the link either</string>
+    <string name="toast_native_settings">You can enable the external service in Settings › Downloads</string>
     <string name="toast_clipboard_empty">Clipboard is empty</string>
     <string name="toast_link_pasted">Link pasted ✓</string>
     <string name="toast_download_start_failed">Could not start the download</string>
@@ -149,13 +149,13 @@
     <string name="settings_amoled">Pure black (AMOLED)</string>
     <string name="settings_amoled_description">Applies when the theme is dark</string>
     <string name="settings_downloads_title">Downloads</string>
-    <string name="settings_downloads_subtitle">App method for TikTok and Facebook</string>
+    <string name="settings_downloads_subtitle">Own method first for TikTok and Facebook; external service only with your consent</string>
     <string name="fallback_policy_ask">Always ask</string>
-    <string name="fallback_policy_ask_description">Ask for authorization if the primary method fails</string>
+    <string name="fallback_policy_ask_description">Ask for authorization before using the external service if the own method fails</string>
     <string name="fallback_policy_allow">Allow automatically</string>
-    <string name="fallback_policy_allow_description">Try the app method without asking if the primary method fails</string>
-    <string name="fallback_policy_deny">Do not use the app method</string>
-    <string name="fallback_policy_deny_description">Only the primary method will be tried</string>
+    <string name="fallback_policy_allow_description">Use the external service without asking if the own method fails</string>
+    <string name="fallback_policy_deny">Do not use the external service</string>
+    <string name="fallback_policy_deny_description">Only the own method will be tried</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_label">Privacy policy</string>
     <string name="settings_privacy_description">What the app processes and does not store</string>
@@ -165,10 +165,10 @@
     <string name="settings_footer">Made carefully for your gallery</string>
 
     <!-- Fallback consent -->
-    <string name="fallback_dialog_title">App method available</string>
-    <string name="fallback_dialog_message">The first method failed, but the app has its own method. Do you authorize using it?</string>
+    <string name="fallback_dialog_title">External service available</string>
+    <string name="fallback_dialog_message">The own method failed. Do you authorize using the external service (ssstik.io / fdownloader.net)?</string>
     <string name="fallback_remember_decision">Remember my decision</string>
-    <string name="fallback_allow">Use app method</string>
+    <string name="fallback_allow">Use external service</string>
     <string name="fallback_deny">No, thanks</string>
 
     <!-- Intro -->
@@ -191,7 +191,7 @@
     <!-- Privacy -->
     <string name="privacy_dialog_title">Privacy policy</string>
     <string name="privacy_accept">Got it</string>
-    <string name="privacy_body">ClipVault does not require an account or sign-in.\n\nIt does not collect personal data, has no analytics or advertising, and does not store a link history.\n\nWhat is processed:\n• The link you paste (TikTok, YouTube, or Facebook) is sent to the public sites needed to resolve the file; the app does not store it.\n• For YouTube, the app queries the public player directly from Kotlin; no web view, cookies, API keys, or tokens are used.\n• For TikTok and Facebook, if the primary method fails, the app asks for authorization before reading the content\'s public page. You can change this preference in Settings › Downloads; the app method does not sign in or bypass verification.\n• The downloaded file is saved only in Downloads/clipvault/ on your device.\n• Notifications are managed by Android.\n\nThe app does not read your gallery, access the microphone, read contacts, or obtain your location.\n\nPermissions: INTERNET and ACCESS_NETWORK_STATE for downloads; POST_NOTIFICATIONS is requested only when you start a download and can be denied.\n\nSecurity: all app traffic is HTTPS, clear text is blocked, redirects are validated, backup is disabled, and no logs containing links are written.\n\nYour data: because no data is collected, there are no profiles to review or delete. Delete downloaded files or uninstall the app whenever you want.\n\nThe full policy is in PRIVACY_POLICY.md in the repository.</string>
+    <string name="privacy_body">ClipVault does not require an account or sign-in.\n\nIt does not collect personal data, has no analytics or advertising, and does not store a link history.\n\nWhat is processed:\n• The link you paste (TikTok, YouTube, or Facebook) is sent to the public sites needed to resolve the file; the app does not store it.\n• For YouTube, the app queries the public player directly from Kotlin; no web view, cookies, API keys, or tokens are used.\n• For TikTok and Facebook, the app first tries its own method, reading the content\'s public page. If that fails, it asks for authorization before using the external service (ssstik.io for TikTok, fdownloader.net for Facebook); you can change this preference in Settings › Downloads. The external service does not sign in or bypass verification.\n• The downloaded file is saved only in Downloads/clipvault/ on your device.\n• Notifications are managed by Android.\n\nThe app does not read your gallery, access the microphone, read contacts, or obtain your location.\n\nPermissions: INTERNET and ACCESS_NETWORK_STATE for downloads; POST_NOTIFICATIONS is requested only when you start a download and can be denied.\n\nSecurity: all app traffic is HTTPS, clear text is blocked, redirects are validated, backup is disabled, and no logs containing links are written.\n\nYour data: because no data is collected, there are no profiles to review or delete. Delete downloaded files or uninstall the app whenever you want.\n\nThe full policy is in PRIVACY_POLICY.md in the repository.</string>
 
     <!-- Notifications -->
     <string name="notification_channel_hd">HD downloads</string>
@@ -229,7 +229,7 @@
     <string name="error_url_credentials">URLs containing credentials are not allowed</string>
     <string name="error_host_not_allowed">Host is not allowed</string>
     <string name="error_download_host_not_allowed">The download link is not from an allowed host</string>
-    <string name="error_no_native_method">This platform has no app method</string>
+    <string name="error_no_external_method">This platform has no external service</string>
     <string name="error_no_downloadable_media">The resolver returned no downloadable media</string>
     <string name="error_invalid_platform_link">Paste a valid %1$s link</string>
     <string name="error_invalid_youtube_link">The YouTube link does not contain a valid video ID</string>
@@ -251,6 +251,7 @@
     <string name="error_youtube_status">YouTube could not resolve the video (status: %1$s)</string>
     <string name="error_service_status">The service responded %1$d during %2$s</string>
     <string name="error_service_login_required">The service requested a login</string>
+    <string name="error_service_busy">The service is temporarily rate-limited. Wait a few seconds and try again.</string>
     <string name="error_verification">The service requires verification that the app does not perform automatically</string>
     <string name="error_no_redirect">Redirect has no destination</string>
     <string name="error_too_many_redirects">Too many redirects</string>

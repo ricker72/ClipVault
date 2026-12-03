@@ -33,11 +33,11 @@
     <!-- Уведомления главной -->
     <string name="toast_paste_link">Вставьте ссылку %1$s</string>
     <string name="toast_invalid_link">Вставьте корректную ссылку %1$s</string>
-    <string name="toast_native_applied">Использован собственный метод</string>
+    <string name="toast_native_applied">Использован внешний сервис</string>
     <string name="toast_no_media">По этой ссылке не найдено медиа</string>
     <string name="toast_link_error">Не удалось обработать ссылку</string>
-    <string name="toast_native_error">Собственный метод тоже не смог обработать ссылку</string>
-    <string name="toast_native_settings">Собственный метод можно включить в «Параметры › Загрузки»</string>
+    <string name="toast_native_error">Внешний сервис тоже не смог обработать ссылку</string>
+    <string name="toast_native_settings">Внешний сервис можно включить в «Параметры › Загрузки»</string>
     <string name="toast_clipboard_empty">Буфер обмена пуст</string>
     <string name="toast_link_pasted">Ссылка вставлена ✓</string>
     <string name="toast_download_start_failed">Не удалось начать загрузку</string>
@@ -144,13 +144,13 @@
     <string name="settings_amoled">Чистый черный (AMOLED)</string>
     <string name="settings_amoled_description">Применяется при темной теме</string>
     <string name="settings_downloads_title">Загрузки</string>
-    <string name="settings_downloads_subtitle">Собственный метод для TikTok и Facebook</string>
+    <string name="settings_downloads_subtitle">Сначала собственный метод для TikTok и Facebook; внешний сервис только с вашего согласия</string>
     <string name="fallback_policy_ask">Всегда спрашивать</string>
-    <string name="fallback_policy_ask_description">Запрашивать разрешение, если основной метод не сработал</string>
+    <string name="fallback_policy_ask_description">Запрашивать разрешение перед использованием внешнего сервиса, если собственный метод не сработал</string>
     <string name="fallback_policy_allow">Разрешать автоматически</string>
-    <string name="fallback_policy_allow_description">Использовать собственный метод без вопроса, если основной не сработал</string>
-    <string name="fallback_policy_deny">Не использовать собственный метод</string>
-    <string name="fallback_policy_deny_description">Будет использован только основной метод</string>
+    <string name="fallback_policy_allow_description">Использовать внешний сервис без вопроса, если собственный метод не сработал</string>
+    <string name="fallback_policy_deny">Не использовать внешний сервис</string>
+    <string name="fallback_policy_deny_description">Будет испытан только собственный метод</string>
     <string name="settings_privacy_title">Конфиденциальность</string>
     <string name="settings_privacy_label">Политика конфиденциальности</string>
     <string name="settings_privacy_description">Какие данные обрабатываются и что не сохраняется</string>
@@ -160,10 +160,10 @@
     <string name="settings_footer">Сделано бережно для вашей галереи</string>
 
     <!-- Согласие -->
-    <string name="fallback_dialog_title">Доступен собственный метод</string>
-    <string name="fallback_dialog_message">Первый метод не сработал, но у приложения есть собственный метод. Разрешаете его использовать?</string>
+    <string name="fallback_dialog_title">Доступен внешний сервис</string>
+    <string name="fallback_dialog_message">Собственный метод не сработал. Разрешить использовать внешний сервис (ssstik.io / fdownloader.net)?</string>
     <string name="fallback_remember_decision">Запомнить мой выбор</string>
-    <string name="fallback_allow">Использовать собственный метод</string>
+    <string name="fallback_allow">Использовать внешний сервис</string>
     <string name="fallback_deny">Нет, спасибо</string>
 
     <!-- Интро -->
@@ -181,7 +181,7 @@
     <!-- Конфиденциальность -->
     <string name="privacy_dialog_title">Политика конфиденциальности</string>
     <string name="privacy_accept">Понятно</string>
-    <string name="privacy_body">ClipVault не требует учетной записи или входа.\n\nПриложение не собирает личные данные, не содержит аналитику и рекламу и не сохраняет историю ссылок.\n\nЧто обрабатывается:\n• Вставленная ссылка (TikTok, YouTube или Facebook) отправляется на общедоступные сайты, необходимые для получения файла; приложение ее не сохраняет.\n• Для YouTube приложение напрямую обращается к открытому плееру из Kotlin; веб-представление, файлы cookie, ключи API и токены не используются.\n• Для TikTok и Facebook, если основной метод не сработал, приложение запрашивает разрешение перед чтением общедоступной страницы. Эту настройку можно изменить в «Параметры › Загрузки»; собственный метод не выполняет вход и не обходит проверки.\n• Скачанный файл сохраняется только в папке Downloads/clipvault/ на устройстве.\n• Уведомлениями управляет система Android.\n\nПриложение не читает галерею, не обращается к микрофону, не просматривает контакты и не определяет местоположение.\n\nРазрешения: INTERNET и ACCESS_NETWORK_STATE нужны для загрузки; POST_NOTIFICATIONS запрашивается только при начале загрузки и может быть отклонено.\n\nБезопасность: весь трафик использует HTTPS, открытый текст заблокирован, перенаправления проверяются, резервное копирование отключено, а журналы со ссылками не записываются.\n\nВаши данные: поскольку они не собираются, профили для просмотра или удаления отсутствуют. Удаляйте скачанные файлы или само приложение в любой момент.\n\nПолная политика находится в файле PRIVACY_POLICY.md в репозитории.</string>
+    <string name="privacy_body">ClipVault не требует учетной записи или входа.\n\nПриложение не собирает личные данные, не содержит аналитику и рекламу и не сохраняет историю ссылок.\n\nЧто обрабатывается:\n• Вставленная ссылка (TikTok, YouTube или Facebook) отправляется на общедоступные сайты, необходимые для получения файла; приложение ее не сохраняет.\n• Для YouTube приложение напрямую обращается к открытому плееру из Kotlin; веб-представление, файлы cookie, ключи API и токены не используются.\n• Для TikTok и Facebook приложение сначала пробует свой метод, читая общедоступную страницу. Если это не сработало, запрашивает разрешение перед использованием внешнего сервиса (ssstik.io для TikTok, fdownloader.net для Facebook); эту настройку можно изменить в «Параметры › Загрузки». Внешний сервис не выполняет вход и не обходит проверки.\n• Скачанный файл сохраняется только в папке Downloads/clipvault/ на устройстве.\n• Уведомлениями управляет система Android.\n\nПриложение не читает галерею, не обращается к микрофону, не просматривает контакты и не определяет местоположение.\n\nРазрешения: INTERNET и ACCESS_NETWORK_STATE нужны для загрузки; POST_NOTIFICATIONS запрашивается только при начале загрузки и может быть отклонено.\n\nБезопасность: весь трафик использует HTTPS, открытый текст заблокирован, перенаправления проверяются, резервное копирование отключено, а журналы со ссылками не записываются.\n\nВаши данные: поскольку они не собираются, профили для просмотра или удаления отсутствуют. Удаляйте скачанные файлы или само приложение в любой момент.\n\nПолная политика находится в файле PRIVACY_POLICY.md в репозитории.</string>
 
     <!-- Уведомления -->
     <string name="notification_channel_hd">HD-загрузки</string>
@@ -219,7 +219,7 @@
     <string name="error_url_credentials">URL с учетными данными запрещены</string>
     <string name="error_host_not_allowed">Хост не разрешен</string>
     <string name="error_download_host_not_allowed">Ссылка загрузки ведет на неразрешенный хост</string>
-    <string name="error_no_native_method">У этой платформы нет собственного метода</string>
+    <string name="error_no_external_method">У этой платформы нет внешнего сервиса</string>
     <string name="error_no_downloadable_media">Резолвер не вернул загружаемые медиа</string>
     <string name="error_invalid_platform_link">Вставьте корректную ссылку %1$s</string>
     <string name="error_invalid_youtube_link">Ссылка YouTube не содержит корректный идентификатор видео</string>
@@ -241,6 +241,7 @@
     <string name="error_youtube_status">YouTube не смог обработать видео (состояние: %1$s)</string>
     <string name="error_service_status">Сервис ответил %1$d во время операции: %2$s</string>
     <string name="error_service_login_required">Сервис требует входа в аккаунт</string>
+    <string name="error_service_busy">Сервис временно ограничил запросы. Подождите несколько секунд и попробуйте снова.</string>
     <string name="error_verification">Сервис требует проверку, которую приложение не выполняет автоматически</string>
     <string name="error_no_redirect">Перенаправление не имеет цели</string>
     <string name="error_too_many_redirects">Слишком много перенаправлений</string>

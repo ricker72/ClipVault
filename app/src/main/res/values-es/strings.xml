@@ -33,11 +33,11 @@
     <!-- Avisos del inicio -->
     <string name="toast_paste_link">Pega un enlace de %1$s</string>
     <string name="toast_invalid_link">Pega un enlace de %1$s válido</string>
-    <string name="toast_native_applied">Método propio aplicado</string>
+    <string name="toast_native_applied">Servicio externo usado</string>
     <string name="toast_no_media">No se encontraron medios en ese enlace</string>
     <string name="toast_link_error">Error al procesar el enlace</string>
-    <string name="toast_native_error">El método propio tampoco pudo resolver el enlace</string>
-    <string name="toast_native_settings">Puedes activar el método propio en Ajustes › Descargas</string>
+    <string name="toast_native_error">El servicio externo tampoco pudo resolver el enlace</string>
+    <string name="toast_native_settings">Puedes activar el servicio externo en Ajustes › Descargas</string>
     <string name="toast_clipboard_empty">Portapapeles vacío</string>
     <string name="toast_link_pasted">Enlace pegado ✓</string>
     <string name="toast_download_start_failed">No se pudo iniciar la descarga</string>
@@ -144,13 +144,13 @@
     <string name="settings_amoled">Negro puro (AMOLED)</string>
     <string name="settings_amoled_description">Se aplica cuando el tema es oscuro</string>
     <string name="settings_downloads_title">Descargas</string>
-    <string name="settings_downloads_subtitle">Método propio para TikTok y Facebook</string>
+    <string name="settings_downloads_subtitle">Método propio primero para TikTok y Facebook; servicio externo solo con tu consentimiento</string>
     <string name="fallback_policy_ask">Preguntar siempre</string>
-    <string name="fallback_policy_ask_description">Te pedirá autorización si el método principal falla</string>
+    <string name="fallback_policy_ask_description">Te pedirá autorización antes de usar el servicio externo si el método propio falla</string>
     <string name="fallback_policy_allow">Permitir automáticamente</string>
-    <string name="fallback_policy_allow_description">Prueba el método propio sin preguntar cuando falle el principal</string>
-    <string name="fallback_policy_deny">No usar el método propio</string>
-    <string name="fallback_policy_deny_description">Solo se intentará el método principal</string>
+    <string name="fallback_policy_allow_description">Usa el servicio externo sin preguntar si el método propio falla</string>
+    <string name="fallback_policy_deny">No usar el servicio externo</string>
+    <string name="fallback_policy_deny_description">Solo se intentará el método propio</string>
     <string name="settings_privacy_title">Privacidad</string>
     <string name="settings_privacy_label">Política de privacidad</string>
     <string name="settings_privacy_description">Qué procesa la app y qué no guarda</string>
@@ -160,10 +160,10 @@
     <string name="settings_footer">Hecho con cuidado para tu galería</string>
 
     <!-- Consentimiento del método propio -->
-    <string name="fallback_dialog_title">Método propio disponible</string>
-    <string name="fallback_dialog_message">El primer método ha fallado, pero existe el método propio de la aplicación. ¿Autorizas a usarlo?</string>
+    <string name="fallback_dialog_title">Servicio externo disponible</string>
+    <string name="fallback_dialog_message">El método propio falló. ¿Autorizas usar el servicio externo (ssstik.io / fdownloader.net)?</string>
     <string name="fallback_remember_decision">Recordar mi decisión</string>
-    <string name="fallback_allow">Usar método propio</string>
+    <string name="fallback_allow">Usar servicio externo</string>
     <string name="fallback_deny">No, gracias</string>
 
     <!-- Intro -->
@@ -181,7 +181,7 @@
     <!-- Privacidad -->
     <string name="privacy_dialog_title">Política de privacidad</string>
     <string name="privacy_accept">Entendido</string>
-    <string name="privacy_body">ClipVault no requiere cuenta ni inicio de sesión.\n\nNo recopila datos personales, no tiene analytics ni publicidad y no guarda historial de enlaces.\n\nQué procesa:\n• El enlace que pegas (TikTok, YouTube o Facebook) se envía a los sitios públicos necesarios para resolver el archivo; la app no lo almacena.\n• Para YouTube, la app consulta directamente el reproductor público desde Kotlin; no usa vista web, cookies, claves de API ni tokens.\n• En TikTok y Facebook, si el método principal falla, la app pide autorización antes de leer la página pública del contenido. Puedes cambiar esa preferencia en Ajustes › Descargas; el método propio no inicia sesión ni evita verificaciones.\n• El archivo que descargas se guarda solo en Descargas/clipvault/ de tu dispositivo.\n• Las notificaciones las gestiona el sistema Android.\n\nLa app no lee tu galería, no accede al micrófono, no lee contactos ni obtiene tu ubicación.\n\nPermisos: INTERNET y ACCESS_NETWORK_STATE para descargar; POST_NOTIFICATIONS se solicita solo cuando inicias una descarga y puedes denegarlo.\n\nSeguridad: todo el tráfico de la app es HTTPS, el texto claro está bloqueado, las redirecciones se validan, el backup está desactivado y no se escriben logs con enlaces.\n\nTus datos: como no se recopilan, no hay perfiles que revisar o eliminar. Borra los archivos descargados o desinstala la app cuando quieras.\n\nLa política completa está en PRIVACY_POLICY.md del repositorio.</string>
+    <string name="privacy_body">ClipVault no requiere cuenta ni inicio de sesión.\n\nNo recopila datos personales, no tiene analytics ni publicidad y no guarda historial de enlaces.\n\nQué procesa:\n• El enlace que pegas (TikTok, YouTube o Facebook) se envía a los sitios públicos necesarios para resolver el archivo; la app no lo almacena.\n• Para YouTube, la app consulta directamente el reproductor público desde Kotlin; no usa vista web, cookies, claves de API ni tokens.\n• En TikTok y Facebook, la app prueba primero su propio método, que lee la página pública del contenido. Si falla, pide autorización antes de usar el servicio externo (ssstik.io para TikTok, fdownloader.net para Facebook); puedes cambiar esa preferencia en Ajustes › Descargas; el servicio externo no inicia sesión ni evita verificaciones.\n• El archivo que descargas se guarda solo en Descargas/clipvault/ de tu dispositivo.\n• Las notificaciones las gestiona el sistema Android.\n\nLa app no lee tu galería, no accede al micrófono, no lee contactos ni obtiene tu ubicación.\n\nPermisos: INTERNET y ACCESS_NETWORK_STATE para descargar; POST_NOTIFICATIONS se solicita solo cuando inicias una descarga y puedes denegarlo.\n\nSeguridad: todo el tráfico de la app es HTTPS, el texto claro está bloqueado, las redirecciones se validan, el backup está desactivado y no se escriben logs con enlaces.\n\nTus datos: como no se recopilan, no hay perfiles que revisar o eliminar. Borra los archivos descargados o desinstala la app cuando quieras.\n\nLa política completa está en PRIVACY_POLICY.md del repositorio.</string>
 
     <!-- Notificaciones -->
     <string name="notification_channel_hd">Descargas HD</string>
@@ -219,7 +219,7 @@
     <string name="error_url_credentials">No se permiten URLs con credenciales</string>
     <string name="error_host_not_allowed">Host no permitido</string>
     <string name="error_download_host_not_allowed">El enlace de descarga no es de un host permitido</string>
-    <string name="error_no_native_method">Esta plataforma no tiene método propio</string>
+    <string name="error_no_external_method">Esta plataforma no tiene servicio externo</string>
     <string name="error_no_downloadable_media">El resolvedor no devolvió medios descargables</string>
     <string name="error_invalid_platform_link">Pega un enlace de %1$s válido</string>
     <string name="error_invalid_youtube_link">El enlace de YouTube no tiene un identificador válido</string>
@@ -241,6 +241,7 @@
     <string name="error_youtube_status">YouTube no pudo resolver el vídeo (estado: %1$s)</string>
     <string name="error_service_status">El servicio respondió %1$d durante %2$s</string>
     <string name="error_service_login_required">El servicio pide iniciar sesión</string>
+    <string name="error_service_busy">El servicio está limitado temporalmente. Espera unos segundos e inténtalo de nuevo.</string>
     <string name="error_verification">El servicio pide una verificación que la app no realiza automáticamente</string>
     <string name="error_no_redirect">Redirección sin destino</string>
     <string name="error_too_many_redirects">Demasiadas redirecciones</string>
