@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ricker72.clipvault.data.AppSettings
+import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.SettingsStore
 import io.github.ricker72.clipvault.data.ThemeMode
 import org.junit.After
@@ -89,6 +90,40 @@ class SettingsStoreTest {
         store.write(store.read().copy(themeMode = ThemeMode.LIGHT))
 
         assertEquals(AppSettings(themeMode = ThemeMode.LIGHT, amoled = true), store.read())
+    }
+
+    @Test
+    fun escribeYLeeLaPoliticaDeRespaldo() {
+        val store = freshStore()
+        store.write(AppSettings(nativeFallback = NativeFallbackPolicy.DENY))
+
+        assertEquals(NativeFallbackPolicy.DENY, store.read().nativeFallback)
+    }
+
+    @Test
+    fun unaPoliticaCorruptaCaeEnPreguntarSiempre() {
+        val name = "settings_test_${System.nanoTime()}"
+        created += name
+        prefs(name).edit().putString(SettingsStore.KEY_NATIVE_FALLBACK, "SIEMPRE").commit()
+
+        assertEquals(NativeFallbackPolicy.ASK, SettingsStore(context, name).read().nativeFallback)
+    }
+
+    @Test
+    fun cambiarSoloLaPoliticaConservaTemaYAmoled() {
+        val store = freshStore()
+        store.write(AppSettings(themeMode = ThemeMode.DARK, amoled = true))
+
+        store.write(store.read().copy(nativeFallback = NativeFallbackPolicy.ALLOW))
+
+        assertEquals(
+            AppSettings(
+                themeMode = ThemeMode.DARK,
+                amoled = true,
+                nativeFallback = NativeFallbackPolicy.ALLOW
+            ),
+            store.read()
+        )
     }
 
     @Test

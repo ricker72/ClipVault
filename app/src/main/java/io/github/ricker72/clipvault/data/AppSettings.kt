@@ -15,14 +15,25 @@ internal enum class ThemeMode {
     }
 }
 
+/** Política del método propio de respaldo para TikTok y Facebook. */
+internal enum class NativeFallbackPolicy {
+    ASK,
+    ALLOW,
+    DENY
+}
+
 /** Configuracion visual de la app. AMOLED solo aplica cuando el tema efectivo es oscuro. */
 @Immutable
 internal data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val amoled: Boolean = false
+    val amoled: Boolean = false,
+    val nativeFallback: NativeFallbackPolicy = NativeFallbackPolicy.ASK
 ) {
     fun usesAmoled(systemDark: Boolean): Boolean = amoled && themeMode.isDark(systemDark)
 }
 
 internal fun parseThemeMode(raw: String?): ThemeMode =
     ThemeMode.entries.firstOrNull { it.name == raw } ?: ThemeMode.SYSTEM
+
+internal fun parseNativeFallbackPolicy(raw: String?): NativeFallbackPolicy =
+    NativeFallbackPolicy.entries.firstOrNull { it.name == raw } ?: NativeFallbackPolicy.ASK

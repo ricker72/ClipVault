@@ -64,10 +64,15 @@ import io.github.ricker72.clipvault.data.DownloadLauncher
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadSource
+import io.github.ricker72.clipvault.data.FacebookNativeResolver
 import io.github.ricker72.clipvault.data.FacebookResolver
 import io.github.ricker72.clipvault.data.MOBILE_AGENT
+import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.Platform
-import io.github.ricker72.clipvault.data.VerificationRequiredException
+import io.github.ricker72.clipvault.data.PlatformResolverRegistry
+import io.github.ricker72.clipvault.data.ResolveEngine
+import io.github.ricker72.clipvault.data.ResolveOutcome
+import io.github.ricker72.clipvault.data.TikTokNativeResolver
 import io.github.ricker72.clipvault.data.VideoQuality
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.buildDownloadPreview
@@ -76,7 +81,6 @@ import io.github.ricker72.clipvault.data.extractSingleUrl
 import io.github.ricker72.clipvault.data.extractUrl
 import io.github.ricker72.clipvault.data.mediaFileName
 import io.github.ricker72.clipvault.data.platformUserAgent
-import io.github.ricker72.clipvault.data.resolver
 import io.github.ricker72.clipvault.service.HdDownloadRequest
 import io.github.ricker72.clipvault.service.HdDownloadService
 import io.github.ricker72.clipvault.ui.components.EmptyState
@@ -100,7 +104,10 @@ internal fun HomeScreen(
     onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
     onRequestNotifications: () -> Unit = {},
     onRequestStorage: () -> Unit = {},
-    autoDetectClipboard: Boolean = true
+    autoDetectClipboard: Boolean = true,
+    nativeFallback: NativeFallbackPolicy = NativeFallbackPolicy.ASK,
+    onNativeFallbackChange: (NativeFallbackPolicy) -> Unit = {},
+    testRegistry: PlatformResolverRegistry? = null
 ) {
     val colors = LocalAppColors.current
     var platform by rememberSaveable { mutableStateOf(Platform.TIKTOK) }
@@ -113,20 +120,22 @@ internal fun HomeScreen(
     var notificationRequested by rememberSaveable { mutableStateOf(false) }
     var resolveJob by remember { mutableStateOf<Job?>(null) }
     var resolveRequestId by remember { mutableIntStateOf(0) }
+    var pendingFallback by remember { mutableStateOf<PendingFallback?>(null) }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
     val accent = platform.brandColor
     val deviceUserAgent = MOBILE_AGENT
-    val facebookResolver = remember(deviceUserAgent) {
-        FacebookResolver(platformUserAgent(Platform.FACEBOOK, deviceUserAgent))
+    val registry = testRegistry ?: remember(deviceUserAgent, youtubeResolver) {
+        val facebookAgent = platformUserAgent(Platform.FACEBOOK, deviceUserAgent)
+        PlatformResolverRegistry(
+            youtube = youtubeResolver,
+            facebook = FacebookResolver(facebookAgent),
+            tiktokNative = TikTokNativeResolver(),
+            facebookNative = FacebookNativeResolver(facebookAgent)
+        )
     }
-
-    fun resolverFor(target: Platform) = target.resolver(
-        youtube = youtubeResolver,
-        facebook = facebookResolver
-    )
 
     fun ensureNotifications() {
         if (!notificationRequested) {
@@ -140,6 +149,7 @@ internal fun HomeScreen(
         resolveJob?.cancel()
         isResolving = false
         media = null
+        pendingFallback = null
         platform = target
     }
 
@@ -174,28 +184,39 @@ internal fun HomeScreen(
         resolveJob?.cancel()
         isResolving = true
         media = null
-        val activeResolver = resolverFor(target)
+        pendingFallback = null
+        val chain = registry.chain(target)
         resolveJob = scope.launch {
             try {
-                val result = activeResolver.resolve(link)
-                // Si otra resolucion tomo el relevo, esta ya no debe pintar nada.
-                if (!isActive) return@launch
-                media = result
-                if (!result.hasVideo && !result.hasImages) {
-                    Toast.makeText(context, "No se encontraron medios en ese enlace", Toast.LENGTH_LONG).show()
+                when (val outcome = chain.resolve(link, nativeFallback)) {
+                    is ResolveOutcome.Success -> {
+                        // Si otra resolucion tomo el relevo, esta ya no debe pintar nada.
+                        if (!isActive) return@launch
+                        media = outcome.media
+                        if (outcome.engine == ResolveEngine.NATIVE) {
+                            Toast.makeText(context, "Método propio aplicado", Toast.LENGTH_SHORT).show()
+                        }
+                        if (!outcome.media.hasVideo && !outcome.media.hasImages && !outcome.media.hasAudio) {
+                            Toast.makeText(context, "No se encontraron medios en ese enlace", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    ResolveOutcome.FallbackAvailable -> {
+                        if (!isActive) return@launch
+                        media = null
+                        pendingFallback = PendingFallback(link, target)
+                    }
+                    is ResolveOutcome.Failed -> {
+                        if (!isActive) return@launch
+                        media = null
+                        Toast.makeText(
+                            context,
+                            outcome.error.message ?: "Error al procesar el enlace",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (e: VerificationRequiredException) {
-                media = null
-                Toast.makeText(
-                    context,
-                    e.message ?: "El servicio pide una verificación",
-                    Toast.LENGTH_LONG
-                ).show()
-            } catch (e: Exception) {
-                media = null
-                Toast.makeText(context, e.message ?: "Error al procesar el enlace", Toast.LENGTH_LONG).show()
             } finally {
                 // Solo la resolucion vigente apaga el indicador; una cancelada
                 // por otra mas nueva ya no debe tocar este estado.
@@ -204,6 +225,55 @@ internal fun HomeScreen(
                 }
             }
         }
+    }
+
+    fun applyFallback(pending: PendingFallback, rememberDecision: Boolean) {
+        pendingFallback = null
+        if (rememberDecision) onNativeFallbackChange(NativeFallbackPolicy.ALLOW)
+        keyboardController?.hide()
+        val requestId = resolveRequestId + 1
+        resolveRequestId = requestId
+        resolveJob?.cancel()
+        isResolving = true
+        media = null
+        val chain = registry.chain(pending.target)
+        resolveJob = scope.launch {
+            try {
+                when (val outcome = chain.resolveNative(pending.link)) {
+                    is ResolveOutcome.Success -> {
+                        if (!isActive) return@launch
+                        media = outcome.media
+                        Toast.makeText(context, "Método propio aplicado", Toast.LENGTH_SHORT).show()
+                    }
+                    is ResolveOutcome.Failed -> {
+                        if (!isActive) return@launch
+                        media = null
+                        Toast.makeText(
+                            context,
+                            outcome.error.message ?: "El método propio tampoco pudo resolver el enlace",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    ResolveOutcome.FallbackAvailable -> Unit
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } finally {
+                if (requestId == resolveRequestId) {
+                    isResolving = false
+                }
+            }
+        }
+    }
+
+    fun refuseFallback(rememberDecision: Boolean) {
+        pendingFallback = null
+        if (rememberDecision) onNativeFallbackChange(NativeFallbackPolicy.DENY)
+        Toast.makeText(
+            context,
+            "Puedes activar el método propio en Ajustes › Descargas",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     fun pasteAndResolve() {
@@ -482,8 +552,22 @@ internal fun HomeScreen(
         if (showPrivacy) {
             PrivacyDialog(onDismiss = { showPrivacy = false })
         }
+
+        pendingFallback?.let { pending ->
+            FallbackConsentDialog(
+                onAllow = { rememberDecision -> applyFallback(pending, rememberDecision) },
+                onDeny = { rememberDecision -> refuseFallback(rememberDecision) },
+                onDismiss = { refuseFallback(rememberDecision = false) }
+            )
+        }
     }
 }
+
+/** Enlace que espera la autorización para probar el método propio. */
+private data class PendingFallback(
+    val link: String,
+    val target: Platform
+)
 
 @Composable
 internal fun LoadingOverlay(visible: Boolean, accent: Color) {

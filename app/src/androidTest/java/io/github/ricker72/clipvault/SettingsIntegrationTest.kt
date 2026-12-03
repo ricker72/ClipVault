@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ricker72.clipvault.data.AppSettings
 import io.github.ricker72.clipvault.data.ThemeMode
@@ -45,13 +46,13 @@ class SettingsIntegrationTest {
         }
 
         composeRule.onNodeWithTag("theme_DARK").assertIsSelected()
-        composeRule.onNodeWithText("ClipVault").assertIsDisplayed()
-        composeRule.onNodeWithText("Versión 8.8").assertIsDisplayed()
+        composeRule.onNodeWithText("ClipVault").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Versión 8.8").performScrollTo().assertIsDisplayed()
 
-        composeRule.onNodeWithTag("theme_LIGHT").performClick()
+        composeRule.onNodeWithTag("theme_LIGHT").performScrollTo().performClick()
         assertEquals(ThemeMode.LIGHT, selected)
 
-        composeRule.onNodeWithTag("amoled_switch").performClick()
+        composeRule.onNodeWithTag("amoled_switch").performScrollTo().performClick()
         assertTrue("Debe pedir desactivar AMOLED", amoled == false)
     }
 }

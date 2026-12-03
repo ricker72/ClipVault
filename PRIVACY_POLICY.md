@@ -12,7 +12,7 @@
 ![Almacenamiento local](https://img.shields.io/badge/Storage-Local%20only-7B2FF7?style=flat-square)
 ![HTTPS](https://img.shields.io/badge/Traffic-HTTPS%20only-1E88E5?style=flat-square)
 
-**Última actualización:** 2 de diciembre de 2026 · **Versión de la app:** 2.1
+**Última actualización:** 2 de diciembre de 2026 · **Versión de la app:** 2.2
 
 </div>
 
@@ -27,6 +27,7 @@
 - 🖥️ **No tiene servidores propios:** no enviamos tu información a ningún servidor controlado por nosotros.
 - 📱 **Los archivos se quedan en tu móvil**, en `Descargas/clipvault/`.
 - 🌐 **Solo usa Internet** para resolver el enlace que pegas y bajar el archivo que eliges.
+- 🔁 **El método propio de TikTok y Facebook es opcional:** si el método principal falla, la app te pide autorización antes de leer la página pública del contenido. Puedes permitirlo, denegarlo o preguntarlo siempre desde **Ajustes › Descargas**.
 - 🎚️ **Las calidades HD de YouTube se procesan en tu dispositivo:** si eliges una calidad adaptativa, la app descarga vídeo y audio y los une localmente antes de guardarlos.
 - 🔒 **Nada de historial:** la app no guarda los enlaces que introduces.
 
@@ -46,19 +47,20 @@ La app **no** lee tu galería, **no** accede al micrófono, **no** lee contactos
 
 1. Pegas un enlace. La app comprueba que sea HTTPS, que no incluya credenciales y que pertenezca a la plataforma elegida.
 2. La app contacta a los sitios públicos necesarios para obtener los formatos disponibles. En YouTube lo hace directamente desde Kotlin, con una petición HTTPS al reproductor que sólo contiene el contexto del cliente y el id del vídeo.
-3. Si el sitio pide una verificación, la descarga se detiene con un mensaje claro: la app no intenta evadir captchas ni challenges.
-4. Para formatos simples, `DownloadManager` baja el archivo. Para calidades HD de YouTube, un servicio en primer plano descarga vídeo y audio, los une localmente y publica el MP4 final.
-5. La app no conserva el enlace ni una copia del archivo: solo existe el archivo en tu carpeta de descargas. Las pistas temporales HD se borran tras el proceso. En YouTube el audio se guarda como `.m4a` (AAC), aunque en la interfaz aparezca bajo la etiqueta «MP3».
+3. En TikTok y Facebook se intenta primero el método principal. Si falla y la política lo permite, la app te pide autorización y, solo entonces, lee la página pública del contenido para extraer los medios que la plataforma expone.
+4. Si el sitio pide una verificación, la descarga se detiene con un mensaje claro: la app no intenta evadir captchas ni challenges, ni siquiera con el método propio.
+5. Para formatos simples, `DownloadManager` baja el archivo. Para calidades HD de YouTube, un servicio en primer plano descarga vídeo y audio, los une localmente y publica el MP4 final.
+6. La app no conserva el enlace ni una copia del archivo: solo existe el archivo en tu carpeta de descargas. Las pistas temporales HD se borran tras el proceso. En YouTube el audio se guarda como `.m4a` (AAC), aunque en la interfaz aparezca bajo la etiqueta «MP3».
 
 </details>
 
 ## 🌐 Servicios de terceros
 
-Para resolver un enlace, la app contacta directamente a los **sitios públicos que sirven el contenido**. En YouTube esa consulta es un `POST` HTTPS al reproductor, sin vista web, cookies, claves de API ni tokens. Cada sitio aplica sus propias condiciones de privacidad; la app no controla esas políticas.
+Para resolver un enlace, la app contacta directamente a los **sitios públicos que sirven el contenido**. En YouTube esa consulta es un `POST` HTTPS al reproductor, sin vista web, cookies, claves de API ni tokens. El método propio de TikTok y Facebook se limita a leer la página pública del contenido y los CDN de la propia plataforma, siempre con la lista blanca de hosts. Cada sitio aplica sus propias condiciones de privacidad; la app no controla esas políticas.
 
 - 🚫 No hay SDK de analytics, publicidad, *crash reporting* ni rastreadores.
 - 🚫 No hay servidores propios ni bases de datos en la nube.
-- ✅ Las descargas HD se validan contra la lista blanca de hosts y se procesan localmente.
+- ✅ Las descargas HD y el método propio se validan contra la lista blanca de hosts.
 - ✅ Las direcciones de red del código están ofuscadas: no aparecen hosts en claro ni en el APK.
 
 <details>

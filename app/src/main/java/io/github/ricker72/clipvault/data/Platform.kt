@@ -16,8 +16,11 @@ enum class Platform {
         }
 
     companion object {
-        fun from(name: String): Platform =
-            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: TIKTOK
+        fun from(name: String): Platform = fromOrNull(name) ?: TIKTOK
+
+        /** Devuelve null si el nombre no corresponde a una plataforma conocida. */
+        fun fromOrNull(name: String?): Platform? =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
     }
 }
 
@@ -35,6 +38,8 @@ private val FACEBOOK_HOSTS: Set<String> by lazy {
         decodeObfuscated("ZmFjZWJvb2suY29t"),
         decodeObfuscated("d3d3LmZhY2Vib29rLmNvbQ=="),
         decodeObfuscated("bS5mYWNlYm9vay5jb20="),
+        decodeObfuscated("d2ViLmZhY2Vib29rLmNvbQ=="),
+        decodeObfuscated("bWJhc2ljLmZhY2Vib29rLmNvbQ=="),
         decodeObfuscated("ZmIud2F0Y2g=")
     )
 }

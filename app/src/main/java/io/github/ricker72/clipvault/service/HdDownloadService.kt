@@ -21,7 +21,6 @@ import io.github.ricker72.clipvault.data.AllowedHosts
 import io.github.ricker72.clipvault.data.HdDownloadRepository
 import io.github.ricker72.clipvault.data.HdJobState
 import io.github.ricker72.clipvault.data.HdPhase
-import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.SafeDownload
 import io.github.ricker72.clipvault.media.DashMuxer
 import io.github.ricker72.clipvault.media.MediaPublisher
@@ -118,13 +117,16 @@ internal class HdDownloadService : Service() {
     }
 
     private suspend fun runJob(request: HdDownloadRequest) {
-        val allowedHosts = AllowedHosts.forPlatform(Platform.YOUTUBE)
         val workDir = File(cacheDir, "hd/${request.jobId}")
         val videoFile = File(workDir, "video.mp4")
         val audioFile = File(workDir, "audio.m4a")
         val outputFile = File(workDir, "output.mp4")
 
         try {
+            // La solicitud ya trae la plataforma; usar YouTube para todo permitiría
+            // descargar hosts ajenos al origen real del vídeo.
+            val allowedHosts = AllowedHosts.allowedHostsFor(request.platformName)
+
             if (!workDir.exists() && !workDir.mkdirs()) {
                 throw java.io.IOException("No se pudo crear la carpeta temporal")
             }

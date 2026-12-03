@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AppSettings
+import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.ui.PrivacyDialog
 import io.github.ricker72.clipvault.ui.components.AppCard
@@ -50,6 +51,7 @@ internal fun SettingsScreen(
     versionName: String,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
+    onNativeFallbackChange: (NativeFallbackPolicy) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -98,6 +100,24 @@ internal fun SettingsScreen(
                 enabled = effectiveDark,
                 onCheckedChange = onAmoledChange
             )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        SectionHeader(
+            title = "Descargas",
+            subtitle = "Método propio para TikTok y Facebook"
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        AppCard(contentPadding = PaddingValues(vertical = 8.dp)) {
+            Column(modifier = Modifier.selectableGroup()) {
+                NativeFallbackPolicy.entries.forEach { policy ->
+                    FallbackPolicyRow(
+                        policy = policy,
+                        selected = settings.nativeFallback == policy,
+                        onClick = { onNativeFallbackChange(policy) }
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -233,6 +253,54 @@ private fun AmoledRow(
             enabled = enabled
         )
     }
+}
+
+@Composable
+private fun FallbackPolicyRow(
+    policy: NativeFallbackPolicy,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag("native_fallback_${policy.name}"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(modifier = Modifier.padding(start = 12.dp)) {
+            Text(
+                text = policy.label(),
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = policy.description(),
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+private fun NativeFallbackPolicy.label(): String = when (this) {
+    NativeFallbackPolicy.ASK -> "Preguntar siempre"
+    NativeFallbackPolicy.ALLOW -> "Permitir automáticamente"
+    NativeFallbackPolicy.DENY -> "No usar el método propio"
+}
+
+private fun NativeFallbackPolicy.description(): String = when (this) {
+    NativeFallbackPolicy.ASK -> "Te pedirá autorización si el método principal falla"
+    NativeFallbackPolicy.ALLOW -> "Prueba el método propio sin preguntar cuando falle el principal"
+    NativeFallbackPolicy.DENY -> "Solo se intentará el método principal"
 }
 
 private fun ThemeMode.label(): String = when (this) {

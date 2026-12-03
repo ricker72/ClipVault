@@ -1,7 +1,9 @@
 package io.github.ricker72.clipvault
 
 import io.github.ricker72.clipvault.data.AppSettings
+import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.ThemeMode
+import io.github.ricker72.clipvault.data.parseNativeFallbackPolicy
 import io.github.ricker72.clipvault.data.parseThemeMode
 import io.github.ricker72.clipvault.ui.theme.AmoledAppColors
 import io.github.ricker72.clipvault.ui.theme.DarkAppColors
@@ -67,5 +69,16 @@ class AppSettingsTest {
 
         assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
         assertFalse(defaults.amoled)
+        assertEquals(NativeFallbackPolicy.ASK, defaults.nativeFallback)
+    }
+
+    @Test
+    fun parseaLaPoliticaDeRespaldoYDescartaDesconocidos() {
+        assertEquals(NativeFallbackPolicy.ASK, parseNativeFallbackPolicy("ASK"))
+        assertEquals(NativeFallbackPolicy.ALLOW, parseNativeFallbackPolicy("ALLOW"))
+        assertEquals(NativeFallbackPolicy.DENY, parseNativeFallbackPolicy("DENY"))
+        assertEquals(NativeFallbackPolicy.ASK, parseNativeFallbackPolicy(null))
+        assertEquals(NativeFallbackPolicy.ASK, parseNativeFallbackPolicy(""))
+        assertEquals(NativeFallbackPolicy.ASK, parseNativeFallbackPolicy("SIEMPRE"))
     }
 }

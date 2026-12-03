@@ -38,6 +38,11 @@ internal object SettingsRepository {
         mutate { current -> current.copy(amoled = enabled) }
     }
 
+    fun setNativeFallback(context: Context, policy: NativeFallbackPolicy) {
+        ensureLoaded(context)
+        mutate { current -> current.copy(nativeFallback = policy) }
+    }
+
     /** Reinicia el singleton para aislar pruebas instrumentadas. Solo uso interno. */
     internal fun resetForTests() {
         synchronized(lock) {

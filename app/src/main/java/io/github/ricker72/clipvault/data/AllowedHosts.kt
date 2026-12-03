@@ -16,6 +16,10 @@ internal object AllowedHosts {
             decodeObfuscated("LnRpa3Rvay5jb20="),
             decodeObfuscated("dGlrdG9rY2RuLmNvbQ=="),
             decodeObfuscated("LnRpa3Rva2Nkbi5jb20="),
+            decodeObfuscated("dGlrdG9rY2RuLXVzLmNvbQ=="),
+            decodeObfuscated("LnRpa3Rva2Nkbi11cy5jb20="),
+            decodeObfuscated("dGlrdG9rdi5jb20="),
+            decodeObfuscated("LnRpa3Rva3YuY29t"),
             decodeObfuscated("dGlrY2RuLmlv")
         )
     }
@@ -31,6 +35,9 @@ internal object AllowedHosts {
         setOf(
             FACEBOOK_SITE_HOST,
             FACEBOOK_SEARCH_HOST,
+            decodeObfuscated("ZmFjZWJvb2suY29t"),
+            decodeObfuscated("LmZhY2Vib29rLmNvbQ=="),
+            decodeObfuscated("ZmIud2F0Y2g="),
             decodeObfuscated("ZGwuc25hcGNkbi5hcHA="),
             decodeObfuscated("LmZiY2RuLm5ldA==")
         )
@@ -40,6 +47,16 @@ internal object AllowedHosts {
         Platform.TIKTOK -> TIKTOK
         Platform.YOUTUBE -> YOUTUBE
         Platform.FACEBOOK -> FACEBOOK
+    }
+
+    /**
+     * Resuelve los hosts a partir del nombre guardado en una solicitud de
+     * descarga. Un nombre desconocido se rechaza antes de tocar la red.
+     */
+    fun allowedHostsFor(platformName: String?): Set<String> {
+        val platform = Platform.fromOrNull(platformName)
+            ?: throw IOException("Plataforma desconocida en la descarga")
+        return forPlatform(platform)
     }
 
     internal fun hostMatches(host: String, rules: Set<String>): Boolean =

@@ -15,13 +15,17 @@ internal class SettingsStore(
         themeMode = parseThemeMode(
             runCatching { prefs.getString(KEY_THEME_MODE, null) }.getOrNull()
         ),
-        amoled = runCatching { prefs.getBoolean(KEY_AMOLED, false) }.getOrDefault(false)
+        amoled = runCatching { prefs.getBoolean(KEY_AMOLED, false) }.getOrDefault(false),
+        nativeFallback = parseNativeFallbackPolicy(
+            runCatching { prefs.getString(KEY_NATIVE_FALLBACK, null) }.getOrNull()
+        )
     )
 
     fun write(settings: AppSettings) {
         prefs.edit()
             .putString(KEY_THEME_MODE, settings.themeMode.name)
             .putBoolean(KEY_AMOLED, settings.amoled)
+            .putString(KEY_NATIVE_FALLBACK, settings.nativeFallback.name)
             .apply()
     }
 
@@ -29,5 +33,6 @@ internal class SettingsStore(
         const val PREFS_NAME = "app_settings"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_AMOLED = "amoled"
+        const val KEY_NATIVE_FALLBACK = "native_fallback"
     }
 }

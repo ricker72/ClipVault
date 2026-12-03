@@ -81,12 +81,21 @@ private val TIKTOK_HOST: String by lazy { decodeObfuscated("dGlrdG9rLmNvbQ==") }
 private val TIKTOK_SUBDOMAIN: String by lazy { decodeObfuscated("LnRpa3Rvay5jb20=") }
 private val TIKTOK_CDN_HOST: String by lazy { decodeObfuscated("dGlrdG9rY2RuLmNvbQ==") }
 private val TIKTOK_CDN_SUBDOMAIN: String by lazy { decodeObfuscated("LnRpa3Rva2Nkbi5jb20=") }
+private val TIKTOK_CDN_US: String by lazy { decodeObfuscated("dGlrdG9rY2RuLXVzLmNvbQ==") }
+private val TIKTOK_CDN_US_SUBDOMAIN: String by lazy { decodeObfuscated("LnRpa3Rva2Nkbi11cy5jb20=") }
+private val TIKTOK_V: String by lazy { decodeObfuscated("dGlrdG9rdi5jb20=") }
+private val TIKTOK_V_SUBDOMAIN: String by lazy { decodeObfuscated("LnRpa3Rva3YuY29t") }
 
 internal fun isTikTokHost(host: String): Boolean =
     host.equals(TIKTOK_HOST, ignoreCase = true) || host.endsWith(TIKTOK_SUBDOMAIN, ignoreCase = true)
 
 internal fun isCdnHost(host: String): Boolean =
-    host.equals(TIKTOK_CDN_HOST, ignoreCase = true) || host.endsWith(TIKTOK_CDN_SUBDOMAIN, ignoreCase = true)
+    host.equals(TIKTOK_CDN_HOST, ignoreCase = true) ||
+        host.endsWith(TIKTOK_CDN_SUBDOMAIN, ignoreCase = true) ||
+        host.equals(TIKTOK_CDN_US, ignoreCase = true) ||
+        host.endsWith(TIKTOK_CDN_US_SUBDOMAIN, ignoreCase = true) ||
+        host.equals(TIKTOK_V, ignoreCase = true) ||
+        host.endsWith(TIKTOK_V_SUBDOMAIN, ignoreCase = true)
 
 private fun isCdnUrl(url: String): Boolean {
     val host = runCatching { URI(url).host }.getOrNull() ?: return false

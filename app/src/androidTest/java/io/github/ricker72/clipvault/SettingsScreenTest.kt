@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ricker72.clipvault.data.AppSettings
+import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
@@ -38,7 +39,8 @@ class SettingsScreenTest {
         settings: AppSettings = AppSettings(),
         systemDark: Boolean = true,
         onThemeModeChange: (ThemeMode) -> Unit = {},
-        onAmoledChange: (Boolean) -> Unit = {}
+        onAmoledChange: (Boolean) -> Unit = {},
+        onNativeFallbackChange: (NativeFallbackPolicy) -> Unit = {}
     ) {
         composeRule.setContent {
             ClipVaultTheme(darkTheme = settings.themeMode.isDark(systemDark)) {
@@ -47,7 +49,8 @@ class SettingsScreenTest {
                     systemDark = systemDark,
                     versionName = "9.9",
                     onThemeModeChange = onThemeModeChange,
-                    onAmoledChange = onAmoledChange
+                    onAmoledChange = onAmoledChange,
+                    onNativeFallbackChange = onNativeFallbackChange
                 )
             }
         }
@@ -58,7 +61,7 @@ class SettingsScreenTest {
         setSettings()
 
         composeRule.onNodeWithText("Ajustes").assert(heading)
-        composeRule.onNodeWithText("Versión 9.9").assertIsDisplayed()
+        composeRule.onNodeWithText("Versión 9.9").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -128,6 +131,23 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun laSeccionDescargasMuestraLaPoliticaElegida() {
+        setSettings(settings = AppSettings(nativeFallback = NativeFallbackPolicy.DENY))
+
+        composeRule.onNodeWithTag("native_fallback_DENY").performScrollTo().assertIsSelected()
+    }
+
+    @Test
+    fun elegirLaPoliticaDeRespaldoNotificaAlLlamador() {
+        var selected: NativeFallbackPolicy? = null
+        setSettings(onNativeFallbackChange = { selected = it })
+
+        composeRule.onNodeWithTag("native_fallback_ALLOW").performScrollTo().performClick()
+
+        assertEquals(NativeFallbackPolicy.ALLOW, selected)
+    }
+
+    @Test
     fun laPoliticaDePrivacidadAbreElDialogo() {
         setSettings()
 
@@ -150,7 +170,8 @@ class SettingsScreenTest {
                         systemDark = true,
                         versionName = "9.9",
                         onThemeModeChange = { selected = it },
-                        onAmoledChange = {}
+                        onAmoledChange = {},
+                        onNativeFallbackChange = {}
                     )
                 }
             }

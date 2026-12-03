@@ -78,6 +78,15 @@ internal fun jsonString(source: String, key: String): String? {
     return regex.find(source)?.groupValues?.get(1)?.let(::decodeJsonString)
 }
 
+/** Extrae todas las cadenas de un array JSON asociado a [key]. */
+internal fun jsonStringArray(source: String, key: String): List<String> {
+    val array = findJsonArray(source, key) ?: return emptyList()
+    return Regex("\"((?:\\\\.|[^\"\\\\])*)\"")
+        .findAll(array)
+        .map { decodeJsonString(it.groupValues[1]) }
+        .toList()
+}
+
 internal fun jsonLong(source: String, key: String): Long? {
     val match = Regex("\"${Regex.escape(key)}\"\\s*:\\s*(?:\"(-?\\d+)\"|(-?\\d+))")
         .find(source) ?: return null

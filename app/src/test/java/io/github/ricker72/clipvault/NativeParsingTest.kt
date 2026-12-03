@@ -1,0 +1,225 @@
+package io.github.ricker72.clipvault
+
+import io.github.ricker72.clipvault.data.HTTPS_PREFIX
+import io.github.ricker72.clipvault.data.decodeObfuscated
+import io.github.ricker72.clipvault.data.jsonStringArray
+import io.github.ricker72.clipvault.data.parseFacebookNativePage
+import io.github.ricker72.clipvault.data.parseTikTokNativePage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NativeParsingTest {
+
+    private fun tiktokPage(): String {
+        val hd = TestUrls.jsonEscaped(TestUrls.cdn("video/hd.mp4"))
+        val sd = TestUrls.jsonEscaped(TestUrls.cdn("video/sd.mp4"))
+        val cover = TestUrls.jsonEscaped(TestUrls.cdn("img/cover.jpg"))
+        val audio = TestUrls.jsonEscaped(TestUrls.cdn("music/song.mp3"))
+        return """
+            <html><head><title>TikTok</title></head><body>
+            <script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">
+            {"__DEFAULT_SCOPE__":{"webapp.video-detail":{"statusCode":0,"itemInfo":{"itemStruct":{
+              "id":"123",
+              "desc":"Gato bailando",
+              "author":{"uniqueId":"gato","nickname":"El Gato"},
+              "video":{
+                "duration":31,
+                "width":1080,
+                "height":1920,
+                "cover":"$cover",
+                "playAddr":"$sd",
+                "downloadAddr":"$sd",
+                "bitrateInfo":[
+                  {"CodecType":"h264","Geom":{"Width":1080,"Height":1920},"PlayAddr":{"UrlList":["$hd"]}},
+                  {"CodecType":"h264","Geom":{"Width":720,"Height":1280},"PlayAddr":{"UrlList":["$sd"]}}
+                ]
+              },
+              "music":{"playUrl":"$audio"}
+            }}}}}}
+            </script>
+            </body></html>
+        """.trimIndent()
+    }
+
+    @Test
+    fun tiktokExtraeVideoCalidadesAudioYTitulo() {
+        val media = parseTikTokNativePage(tiktokPage())
+
+        assertEquals("Gato bailando", media.title)
+        assertEquals("gato", media.author)
+        assertEquals("0:31", media.duration)
+        assertEquals(TestUrls.cdn("video/hd.mp4"), media.videoUrl)
+        assertEquals(TestUrls.cdn("music/song.mp3"), media.mp3Url)
+        assertEquals("mp3", media.audioExtension)
+        assertEquals(TestUrls.cdn("img/cover.jpg"), media.posterUrl)
+        assertEquals(listOf("1080p", "720p"), media.videoQualities.map { it.label })
+        assertEquals(listOf(1080, 720), media.videoQualities.map { it.height })
+    }
+
+    @Test
+    fun tiktokAceptaPaginasSinElScriptDeHidratacion() {
+        val page = tiktokPage().replace(
+            "<script id=\"__UNIVERSAL_DATA_FOR_REHYDRATION__\" type=\"application/json\">",
+            "<script type=\"application/json\">"
+        )
+
+        val media = parseTikTokNativePage(page)
+
+        assertTrue(media.hasVideo)
+        assertEquals(TestUrls.cdn("video/hd.mp4"), media.videoUrl)
+    }
+
+    @Test
+    fun tiktokExtraeCarruselDeImagenesSinVideo() {
+        val first = TestUrls.jsonEscaped(TestUrls.cdn("img/one.jpg"))
+        val second = TestUrls.jsonEscaped(TestUrls.cdn("img/two.jpg"))
+        val page = """
+            <html><body>
+            <script type="application/json">
+            {"itemStruct":{"desc":"Fotos","video":{"height":1920,"width":1080},
+            "imagePost":{"images":[
+              {"imageURL":{"urlList":["$first"]}},
+              {"imageURL":{"urlList":["$second"]}}
+            ]}}}
+            </script>
+            </body></html>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertFalse(media.hasVideo)
+        assertTrue(media.hasImages)
+        assertEquals(listOf(TestUrls.cdn("img/one.jpg"), TestUrls.cdn("img/two.jpg")), media.imageUrls)
+        assertEquals(TestUrls.cdn("img/one.jpg"), media.posterUrl)
+    }
+
+    @Test
+    fun tiktokConservaImagenesDeLosCdnNuevos() {
+        val usHost = decodeObfuscated("cDE2LnRpa3Rva2Nkbi11cy5jb20=")
+        val vHost = decodeObfuscated("djE2LnRpa3Rva3YuY29t")
+        val first = HTTPS_PREFIX + usHost + "/img/one.jpg"
+        val second = HTTPS_PREFIX + vHost + "/img/two.jpg"
+        val page = """
+            <html><body>
+            <script type="application/json">
+            {"itemStruct":{"desc":"Fotos","imagePost":{"images":[
+              {"imageURL":{"urlList":["$first"]}},
+              {"imageURL":{"urlList":["$second"]}}
+            ]}}}
+            </script>
+            </body></html>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(listOf(first, second), media.imageUrls)
+    }
+
+    @Test
+    fun tiktokSoloAudioSigueSiendoUtilizable() {
+        val audio = TestUrls.jsonEscaped(TestUrls.cdn("music/song.m4a"))
+        val page = """
+            <html><body>
+            <script type="application/json">
+            {"itemStruct":{"desc":"Audio","music":{"playUrl":"$audio"}}}
+            </script>
+            </body></html>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertFalse(media.hasVideo)
+        assertFalse(media.hasImages)
+        assertTrue(media.hasAudio)
+        assertEquals(TestUrls.cdn("music/song.m4a"), media.mp3Url)
+    }
+
+    @Test
+    fun tiktokDescartaImagenesDeHostsNoPermitidos() {
+        val forbidden = TestUrls.forbidden("img/evil.jpg")
+        val allowed = TestUrls.cdn("img/ok.jpg")
+        val page = """
+            <html><body>
+            <script type="application/json">
+            {"itemStruct":{"desc":"Fotos","imagePost":{"images":[
+              {"imageURL":{"urlList":["$forbidden","$allowed"]}}
+            ]}}}
+            </script>
+            </body></html>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(listOf(allowed), media.imageUrls)
+    }
+
+    @Test
+    fun tiktokSinMediosNoEsUtilizable() {
+        val media = parseTikTokNativePage("<html><body>sin datos</body></html>")
+
+        assertFalse(media.hasVideo)
+        assertFalse(media.hasImages)
+        assertFalse(media.hasAudio)
+    }
+
+    @Test
+    fun facebookExtraeHdSdCaratulaYTitulo() {
+        val hd = TestUrls.fbImage("video/hd.mp4")
+        val sd = TestUrls.fbImage("video/sd.mp4")
+        val cover = TestUrls.fbImage("cover.jpg")
+        val page = """
+            <html><head>
+            <meta property="og:title" content="Video público">
+            <meta property="og:image" content="$cover">
+            <meta property="og:video" content="$sd">
+            </head><body>
+            <script>{"playable_url":"${TestUrls.jsonEscaped(sd)}","playable_url_quality_hd":"${TestUrls.jsonEscaped(hd)}","thumbnail_url":"${TestUrls.jsonEscaped(cover)}"}</script>
+            </body></html>
+        """.trimIndent()
+
+        val media = parseFacebookNativePage(page)
+
+        assertEquals("Video público", media.title)
+        assertEquals(hd, media.videoUrl)
+        assertEquals(sd, media.previewUrl)
+        assertEquals(cover, media.posterUrl)
+        assertEquals(listOf("HD", "SD"), media.videoQualities.map { it.label })
+        assertEquals(listOf(hd, sd), media.videoQualities.map { it.videoUrl })
+    }
+
+    @Test
+    fun facebookUsaOgVideoCuandoNoHayPlayableUrl() {
+        val video = TestUrls.fbImage("video/og.mp4")
+        val page = """<html><head><meta property="og:video" content="$video"></head></html>"""
+
+        val media = parseFacebookNativePage(page)
+
+        assertEquals(video, media.videoUrl)
+    }
+
+    @Test
+    fun facebookDescartaHostsNoPermitidos() {
+        val forbidden = TestUrls.forbidden("video/hd.mp4")
+        val page = """
+            <html><head>
+            <meta property="og:video" content="$forbidden">
+            </head><body>{"playable_url":"$forbidden"}</body></html>
+        """.trimIndent()
+
+        val media = parseFacebookNativePage(page)
+
+        assertFalse(media.hasVideo)
+        assertNull(media.videoUrl)
+    }
+
+    @Test
+    fun elHelperDeArraysDecodificaEscapes() {
+        val array = """{"urlList":["${TestUrls.jsonEscaped(TestUrls.cdn("a/one.jpg"))}"]}"""
+
+        assertEquals(listOf(TestUrls.cdn("a/one.jpg")), jsonStringArray(array, "urlList"))
+        assertEquals(emptyList<String>(), jsonStringArray(array, "missing"))
+    }
+}

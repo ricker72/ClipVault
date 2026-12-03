@@ -35,6 +35,7 @@ import io.github.ricker72.clipvault.data.AppSettings
 import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.DownloadSource
+import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.SettingsRepository
 import io.github.ricker72.clipvault.data.ThemeMode
@@ -135,6 +136,7 @@ internal fun AppNavigation(
     testYouTubeResolver: YouTubeResolver? = null,
     onThemeModeChange: ((ThemeMode) -> Unit)? = null,
     onAmoledChange: ((Boolean) -> Unit)? = null,
+    onNativeFallbackChange: ((NativeFallbackPolicy) -> Unit)? = null,
     requestNotifications: () -> Unit = {},
     requestStorage: () -> Unit = {}
 ) {
@@ -148,6 +150,9 @@ internal fun AppNavigation(
     val amoledChange = onAmoledChange ?: { enabled: Boolean ->
         SettingsRepository.setAmoled(context, enabled)
     }
+    val nativeFallbackChange = onNativeFallbackChange ?: { policy: NativeFallbackPolicy ->
+        SettingsRepository.setNativeFallback(context, policy)
+    }
 
     when (val current = screen) {
         Screen.Intro -> ClipVaultIntroOverlay(onFinished = { screen = Screen.Root() })
@@ -160,6 +165,7 @@ internal fun AppNavigation(
             versionName = versionName,
             onThemeModeChange = themeModeChange,
             onAmoledChange = amoledChange,
+            onNativeFallbackChange = nativeFallbackChange,
             onTabChange = { screen = current.copy(tab = it, initialUrl = null) },
             onDownloadStarted = { platform, source, label, preview ->
                 DownloadRegistry.add(
@@ -197,6 +203,7 @@ private fun AppShell(
     versionName: String,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
+    onNativeFallbackChange: (NativeFallbackPolicy) -> Unit,
     onTabChange: (AppTab) -> Unit,
     onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
     requestNotifications: () -> Unit,
@@ -228,7 +235,9 @@ private fun AppShell(
                         youtubeResolver = youtubeResolver,
                         onDownloadStarted = onDownloadStarted,
                         onRequestNotifications = requestNotifications,
-                        onRequestStorage = requestStorage
+                        onRequestStorage = requestStorage,
+                        nativeFallback = settings.nativeFallback,
+                        onNativeFallbackChange = onNativeFallbackChange
                     )
 
                     AppTab.DOWNLOADS -> DownloadsScreen(
@@ -240,7 +249,8 @@ private fun AppShell(
                         systemDark = systemDark,
                         versionName = versionName,
                         onThemeModeChange = onThemeModeChange,
-                        onAmoledChange = onAmoledChange
+                        onAmoledChange = onAmoledChange,
+                        onNativeFallbackChange = onNativeFallbackChange
                     )
                 }
             }
