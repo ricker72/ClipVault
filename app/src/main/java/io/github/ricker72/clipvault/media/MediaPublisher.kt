@@ -7,7 +7,10 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DOWNLOAD_FOLDER
+import io.github.ricker72.clipvault.data.localizedException
 import java.io.File
 import java.io.IOException
 
@@ -21,7 +24,7 @@ internal object MediaPublisher {
 
     fun publish(context: Context, source: File, fileName: String): Uri {
         if (!source.isFile || source.length() <= 0L) {
-            throw IOException("El archivo final está vacío")
+            throw localizedException(R.string.error_empty_output_file)
         }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             publishWithMediaStore(context, source, fileName)
@@ -47,11 +50,11 @@ internal object MediaPublisher {
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         }
         val uri = resolver.insert(collection, values)
-            ?: throw IOException("No se pudo crear el archivo en Descargas")
+            ?: throw localizedException(R.string.error_create_download_file)
 
         try {
             val output = resolver.openOutputStream(uri)
-                ?: throw IOException("No se pudo abrir el archivo de destino")
+                ?: throw localizedException(R.string.error_open_download_file)
             output.use { stream ->
                 source.inputStream().use { input -> input.copyTo(stream) }
             }
@@ -71,7 +74,7 @@ internal object MediaPublisher {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val folder = File(downloads, DOWNLOAD_FOLDER)
         if (!folder.exists() && !folder.mkdirs()) {
-            throw IOException("No se pudo crear la carpeta de descargas")
+            throw localizedException(R.string.error_create_downloads_directory)
         }
         val target = File(folder, fileName)
         source.copyTo(target, overwrite = true)

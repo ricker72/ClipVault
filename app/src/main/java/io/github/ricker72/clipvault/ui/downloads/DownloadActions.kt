@@ -8,6 +8,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.text.format.Formatter
 import android.widget.Toast
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
 import io.github.ricker72.clipvault.data.DownloadSnapshot
 import io.github.ricker72.clipvault.data.DownloadSource
@@ -36,7 +37,7 @@ internal fun openDownloadedFile(
         is DownloadSource.Hd -> localUri?.takeIf { it.isNotBlank() }?.let(Uri::parse)
     }
     if (uri == null) {
-        Toast.makeText(context, "El archivo aún no está listo", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, R.string.toast_file_not_ready, Toast.LENGTH_SHORT).show()
         return
     }
     try {
@@ -46,7 +47,7 @@ internal fun openDownloadedFile(
         intent.clipData = ClipData.newRawUri("", uri)
         context.startActivity(intent)
     } catch (_: Exception) {
-        Toast.makeText(context, "No hay app para abrir este archivo", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, R.string.toast_no_app_to_open, Toast.LENGTH_SHORT).show()
     }
 }
 

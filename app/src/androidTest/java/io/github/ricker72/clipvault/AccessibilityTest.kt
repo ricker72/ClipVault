@@ -65,7 +65,7 @@ class AccessibilityTest {
             ClipVaultTheme {
                 HomeScreen(
                     youtubeResolver = accessibilityResolver,
-                    onDownloadStarted = { _, _, _, _ -> },
+                    onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false
                 )
             }

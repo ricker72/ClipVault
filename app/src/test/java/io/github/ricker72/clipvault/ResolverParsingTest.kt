@@ -1,7 +1,9 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.ANDROID_PROFILE
 import io.github.ricker72.clipvault.data.HTTPS_PREFIX
+import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.innertubePlayerBody
 import io.github.ricker72.clipvault.data.parseFacebookHtml
 import io.github.ricker72.clipvault.data.parseInnertubePlayer
@@ -70,7 +72,8 @@ class ResolverParsingTest {
 
         val error = assertThrows(IOException::class.java) { parseInnertubePlayer(json) }
 
-        assertTrue(error.message.orEmpty().contains("cifrado"))
+        assertTrue(error is LocalizedException)
+        assertEquals(R.string.error_youtube_encrypted, (error as LocalizedException).messageRes)
     }
 
     @Test
@@ -103,7 +106,8 @@ class ResolverParsingTest {
 
         val error = assertThrows(IOException::class.java) { parseInnertubePlayer(json) }
 
-        assertTrue(error.message.orEmpty().contains("formatos"))
+        assertTrue(error is LocalizedException)
+        assertEquals(R.string.error_youtube_no_formats, (error as LocalizedException).messageRes)
     }
 
     @Test

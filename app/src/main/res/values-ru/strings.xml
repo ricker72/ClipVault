@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Нижняя навигация -->
+    <string name="tab_home">Главная</string>
+    <string name="tab_downloads">Загрузки</string>
+    <string name="tab_settings">Параметры</string>
+
+    <!-- Общие действия -->
+    <string name="action_open">Открыть</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_remove">Удалить</string>
+    <string name="action_back">Назад</string>
+
+    <!-- Ссылка -->
+    <string name="link_clear_cd">Очистить ссылку</string>
+
+    <!-- Главная -->
+    <string name="home_tagline">Видео · Изображения · MP3</string>
+    <string name="home_headline">Загрузка без водяного знака</string>
+    <string name="home_subline">Выберите платформу, вставьте ссылку и загрузите файл.</string>
+    <string name="home_privacy_description">Политика конфиденциальности</string>
+    <string name="home_link_label">Ссылка %1$s</string>
+    <string name="home_link_placeholder">Вставьте ссылку %1$s сюда…</string>
+    <string name="home_paste">Вставить</string>
+    <string name="home_preview">Предпросмотр</string>
+    <string name="home_empty_title">Вставьте ссылку, чтобы открыть предпросмотр</string>
+    <string name="home_empty_subtitle">%1$s · без водяного знака</string>
+    <string name="home_searching">Поиск видео…</string>
+    <string name="home_feature_watermark">Без водяного знака</string>
+    <string name="home_feature_fast">Очень быстро</string>
+    <string name="home_feature_quality">HD и MP3</string>
+
+    <!-- Уведомления главной -->
+    <string name="toast_paste_link">Вставьте ссылку %1$s</string>
+    <string name="toast_invalid_link">Вставьте корректную ссылку %1$s</string>
+    <string name="toast_native_applied">Использован собственный метод</string>
+    <string name="toast_no_media">По этой ссылке не найдено медиа</string>
+    <string name="toast_link_error">Не удалось обработать ссылку</string>
+    <string name="toast_native_error">Собственный метод тоже не смог обработать ссылку</string>
+    <string name="toast_native_settings">Собственный метод можно включить в «Параметры › Загрузки»</string>
+    <string name="toast_clipboard_empty">Буфер обмена пуст</string>
+    <string name="toast_link_pasted">Ссылка вставлена ✓</string>
+    <string name="toast_download_start_failed">Не удалось начать загрузку</string>
+    <string name="toast_storage_permission">Разрешите доступ к хранилищу и снова нажмите «Скачать»</string>
+    <string name="toast_download_cancelled">Загрузка отменена</string>
+    <string name="toast_file_not_ready">Файл еще не готов</string>
+    <string name="toast_no_app_to_open">Нет приложения для открытия этого файла</string>
+
+    <!-- Названия загрузок -->
+    <string name="download_label_generic">Загрузка</string>
+    <string name="download_label_video">Видео %1$s</string>
+    <string name="download_label_audio">Аудио MP3</string>
+    <string name="download_description_video">Видео %1$s с %2$s</string>
+    <string name="download_description_audio">Аудио %1$s с %2$s</string>
+    <string name="download_description_image">Изображение %1$d из %2$d</string>
+    <string name="format_image">Изобр.</string>
+
+    <!-- Предпросмотр -->
+    <string name="preview_default_title">Видео с %1$s</string>
+    <string name="preview_up_to_quality">До %1$s</string>
+    <string name="preview_video">Видео</string>
+    <string name="preview_play">Воспроизвести</string>
+    <string name="preview_download">Скачать</string>
+    <string name="preview_cd">Предпросмотр %1$s</string>
+    <string name="preview_play_cd">Воспроизвести предпросмотр</string>
+    <string name="preview_player_title">Предпросмотр</string>
+    <string name="preview_close">Закрыть предпросмотр</string>
+    <string name="preview_sound_on">Со звуком</string>
+    <string name="preview_sound_off">Без звука</string>
+    <string name="preview_sound_enable">Включить звук</string>
+    <string name="preview_sound_disable">Отключить звук</string>
+    <string name="preview_failed">Не удалось воспроизвести предпросмотр</string>
+    <string name="preview_image_cd">Изображение %1$d из %2$d</string>
+    <string name="preview_open_image">Открыть изображение</string>
+    <string name="preview_close_image">Закрыть изображение</string>
+
+    <!-- Параметры загрузки -->
+    <string name="options_title">Скачать</string>
+    <string name="options_subtitle">%1$s · выберите формат и качество</string>
+    <string name="options_video_section">Видео</string>
+    <string name="options_video_section_description">Доступные качества</string>
+    <string name="options_video_row">Видео %1$s</string>
+    <string name="options_images_section">Изображения</string>
+    <string name="options_images_section_description">%1$s · JPG</string>
+    <string name="options_download_images">Скачать изображения</string>
+    <string name="options_audio_section">Аудио</string>
+    <string name="options_audio_section_description">Извлечь аудиодорожку</string>
+    <string name="options_audio_row">Аудио %1$s</string>
+    <string name="options_audio_description">Без видео · %1$s</string>
+    <string name="options_size_variable">Размер неизвестен</string>
+    <string name="options_size_ready">Готово к загрузке</string>
+    <string name="options_size_hd_audio">HD со звуком</string>
+
+    <!-- Загрузки -->
+    <string name="downloads_title">Загрузки</string>
+    <string name="downloads_empty_subtitle">История начнется с первой загрузки</string>
+    <string name="downloads_total">Всего: %1$d</string>
+    <string name="downloads_in_progress">Выполняется</string>
+    <string name="downloads_recent">Недавние</string>
+    <string name="downloads_clear_history">Очистить историю</string>
+    <string name="downloads_empty_title">Загрузок пока нет</string>
+    <string name="downloads_empty_message">Скачанные видео, изображения и аудио появятся здесь.</string>
+    <string name="downloads_go_home">Перейти на главную</string>
+    <string name="downloads_screen_title">Загрузка</string>
+    <string name="downloads_cover_cd">Обложка загрузки</string>
+    <string name="downloads_thumbnail_cd">Миниатюра загрузки</string>
+
+    <!-- Состояния -->
+    <string name="status_cancelled">Отменено</string>
+    <string name="status_completed">Завершено</string>
+    <string name="status_failed">Ошибка загрузки</string>
+    <string name="status_unavailable">Недоступно</string>
+    <string name="status_paused">Приостановлено</string>
+    <string name="status_processing">Обработка</string>
+    <string name="status_downloading">Загрузка</string>
+    <string name="status_preparing">Подготовка загрузки…</string>
+    <string name="status_download_cancelled">Загрузка отменена</string>
+    <string name="status_download_not_found">Загрузка не найдена</string>
+    <string name="status_download_error">Ошибка загрузки</string>
+    <string name="status_download_done">Загрузка завершена!</string>
+    <string name="status_download_paused">Загрузка приостановлена</string>
+    <string name="status_merging">Объединение аудио и видео…</string>
+
+    <!-- Параметры -->
+    <string name="settings_title">Параметры</string>
+    <string name="settings_subtitle">Настройте оформление и просмотрите сведения о приложении</string>
+    <string name="settings_language_title">Язык</string>
+    <string name="settings_language_subtitle">Выберите язык отображения приложения</string>
+    <string name="settings_language_system">Язык системы</string>
+    <string name="settings_language_system_description">Следовать языку устройства</string>
+    <string name="settings_language_detected">Определен: %1$s</string>
+    <string name="language_spanish">испанский</string>
+    <string name="language_english">английский</string>
+    <string name="language_portuguese">португальский</string>
+    <string name="language_russian">русский</string>
+    <string name="settings_appearance_title">Оформление</string>
+    <string name="settings_appearance_subtitle">Применяется сразу</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_system_description">Следовать настройке устройства</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_light_description">Светлый фон и темный текст</string>
+    <string name="theme_dark">Темная</string>
+    <string name="theme_dark_description">Глубокий фон и фиолетовые детали</string>
+    <string name="settings_amoled">Чистый черный (AMOLED)</string>
+    <string name="settings_amoled_description">Применяется при темной теме</string>
+    <string name="settings_downloads_title">Загрузки</string>
+    <string name="settings_downloads_subtitle">Собственный метод для TikTok и Facebook</string>
+    <string name="fallback_policy_ask">Всегда спрашивать</string>
+    <string name="fallback_policy_ask_description">Запрашивать разрешение, если основной метод не сработал</string>
+    <string name="fallback_policy_allow">Разрешать автоматически</string>
+    <string name="fallback_policy_allow_description">Использовать собственный метод без вопроса, если основной не сработал</string>
+    <string name="fallback_policy_deny">Не использовать собственный метод</string>
+    <string name="fallback_policy_deny_description">Будет использован только основной метод</string>
+    <string name="settings_privacy_title">Конфиденциальность</string>
+    <string name="settings_privacy_label">Политика конфиденциальности</string>
+    <string name="settings_privacy_description">Какие данные обрабатываются и что не сохраняется</string>
+    <string name="settings_about_title">О приложении</string>
+    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_about_description">Скачивайте видео с TikTok, YouTube и Facebook без водяных знаков, учетных записей и рекламы.</string>
+    <string name="settings_footer">Сделано бережно для вашей галереи</string>
+
+    <!-- Согласие -->
+    <string name="fallback_dialog_title">Доступен собственный метод</string>
+    <string name="fallback_dialog_message">Первый метод не сработал, но у приложения есть собственный метод. Разрешаете его использовать?</string>
+    <string name="fallback_remember_decision">Запомнить мой выбор</string>
+    <string name="fallback_allow">Использовать собственный метод</string>
+    <string name="fallback_deny">Нет, спасибо</string>
+
+    <!-- Интро -->
+    <string name="intro_logo_cd">Логотип ClipVault</string>
+    <string name="intro_video">Видео</string>
+    <string name="intro_music">Музыка</string>
+    <string name="intro_images">Изображения</string>
+    <string name="intro_tagline">Умное хранилище видео, музыки и изображений в одном месте.</string>
+    <string name="intro_pill_videos">Видео</string>
+    <string name="intro_pill_audio">Аудио</string>
+    <string name="intro_pill_gallery">Галерея</string>
+    <string name="intro_skip">Пропустить</string>
+    <string name="intro_skip_cd">Пропустить заставку</string>
+
+    <!-- Конфиденциальность -->
+    <string name="privacy_dialog_title">Политика конфиденциальности</string>
+    <string name="privacy_accept">Понятно</string>
+    <string name="privacy_body">ClipVault не требует учетной записи или входа.\n\nПриложение не собирает личные данные, не содержит аналитику и рекламу и не сохраняет историю ссылок.\n\nЧто обрабатывается:\n• Вставленная ссылка (TikTok, YouTube или Facebook) отправляется на общедоступные сайты, необходимые для получения файла; приложение ее не сохраняет.\n• Для YouTube приложение напрямую обращается к открытому плееру из Kotlin; веб-представление, файлы cookie, ключи API и токены не используются.\n• Для TikTok и Facebook, если основной метод не сработал, приложение запрашивает разрешение перед чтением общедоступной страницы. Эту настройку можно изменить в «Параметры › Загрузки»; собственный метод не выполняет вход и не обходит проверки.\n• Скачанный файл сохраняется только в папке Downloads/clipvault/ на устройстве.\n• Уведомлениями управляет система Android.\n\nПриложение не читает галерею, не обращается к микрофону, не просматривает контакты и не определяет местоположение.\n\nРазрешения: INTERNET и ACCESS_NETWORK_STATE нужны для загрузки; POST_NOTIFICATIONS запрашивается только при начале загрузки и может быть отклонено.\n\nБезопасность: весь трафик использует HTTPS, открытый текст заблокирован, перенаправления проверяются, резервное копирование отключено, а журналы со ссылками не записываются.\n\nВаши данные: поскольку они не собираются, профили для просмотра или удаления отсутствуют. Удаляйте скачанные файлы или само приложение в любой момент.\n\nПолная политика находится в файле PRIVACY_POLICY.md в репозитории.</string>
+
+    <!-- Уведомления -->
+    <string name="notification_channel_hd">HD-загрузки</string>
+    <string name="notification_channel_hd_description">Прогресс загрузок, объединяющих аудио и видео</string>
+    <string name="notification_title">%1$s · %2$s</string>
+    <string name="notification_hd_success_title">Загрузка завершена</string>
+    <string name="notification_hd_failed_title">Ошибка HD-загрузки</string>
+    <string name="phase_downloading_video">Загрузка видео…</string>
+    <string name="phase_downloading_audio">Загрузка аудио…</string>
+    <string name="phase_muxing">Объединение аудио и видео…</string>
+    <string name="phase_publishing">Сохранение в «Загрузки»…</string>
+    <string name="phase_done">Завершено</string>
+    <string name="phase_failed">Ошибка</string>
+    <string name="phase_cancelled">Отменено</string>
+
+    <!-- HTTP-операции -->
+    <string name="operation_generic">запрос</string>
+    <string name="operation_page">общедоступная страница</string>
+    <string name="operation_facebook_page">общедоступная страница Facebook</string>
+    <string name="operation_tiktok_page">общедоступная страница TikTok</string>
+    <string name="operation_config">конфигурация сервиса</string>
+    <string name="operation_verify">проверка</string>
+    <string name="operation_search">поиск</string>
+    <string name="operation_player">запрос к плееру</string>
+    <string name="operation_token">токен сервиса</string>
+    <string name="operation_size_probe">определение размера</string>
+    <string name="operation_range">диапазон загрузки</string>
+    <string name="operation_file">загрузка файла</string>
+
+    <!-- Ошибки -->
+    <string name="error_generic">Произошла ошибка. Повторите попытку.</string>
+    <string name="error_unknown_platform">Неизвестная платформа для этой загрузки</string>
+    <string name="error_invalid_url">Недопустимый URL</string>
+    <string name="error_scheme_not_allowed">Недопустимая схема URL</string>
+    <string name="error_url_credentials">URL с учетными данными запрещены</string>
+    <string name="error_host_not_allowed">Хост не разрешен</string>
+    <string name="error_download_host_not_allowed">Ссылка загрузки ведет на неразрешенный хост</string>
+    <string name="error_no_native_method">У этой платформы нет собственного метода</string>
+    <string name="error_no_downloadable_media">Резолвер не вернул загружаемые медиа</string>
+    <string name="error_invalid_platform_link">Вставьте корректную ссылку %1$s</string>
+    <string name="error_invalid_youtube_link">Ссылка YouTube не содержит корректный идентификатор видео</string>
+    <string name="error_no_tiktok_media">TikTok не открыл общедоступные медиа по этой ссылке</string>
+    <string name="error_no_facebook_video">По этой ссылке Facebook не найдено общедоступное видео</string>
+    <string name="error_service_no_results">Сервис Facebook не вернул результаты</string>
+    <string name="error_service_expired">Конфигурация сервиса устарела</string>
+    <string name="error_service_token">Не удалось получить токен сервиса</string>
+    <string name="error_service_no_video">Сервис не вернул ни видео, ни изображения. Попробуйте другую общедоступную ссылку.</string>
+    <string name="error_service_no_video_link">Сервис не вернул ссылку на видео. Попробуйте другую общедоступную ссылку.</string>
+    <string name="error_facebook_no_formats">Для этого видео не найдено загружаемых форматов. Дополнительное преобразование недоступно в приложении.</string>
+    <string name="error_youtube_encrypted">YouTube вернул защищенный формат, который приложение не расшифровывает</string>
+    <string name="error_youtube_no_formats">YouTube не вернул загружаемые форматы для этого видео</string>
+    <string name="error_youtube_no_mp4_audio">YouTube не вернул MP4 с аудио для этого видео</string>
+    <string name="error_youtube_no_audio">YouTube не вернул аудиодорожку MP4 для объединения с видео</string>
+    <string name="error_youtube_no_download_link">YouTube не вернул корректную ссылку загрузки</string>
+    <string name="error_youtube_download_host">Ссылка загрузки не принадлежит разрешенному хосту</string>
+    <string name="error_youtube_invalid_video_id">Некорректный идентификатор видео YouTube</string>
+    <string name="error_youtube_status">YouTube не смог обработать видео (состояние: %1$s)</string>
+    <string name="error_service_status">Сервис ответил %1$d во время операции: %2$s</string>
+    <string name="error_service_login_required">Сервис требует входа в аккаунт</string>
+    <string name="error_verification">Сервис требует проверку, которую приложение не выполняет автоматически</string>
+    <string name="error_no_redirect">Перенаправление не имеет цели</string>
+    <string name="error_too_many_redirects">Слишком много перенаправлений</string>
+    <string name="error_response_too_large">Ответ слишком большой</string>
+    <string name="error_create_download_directory">Не удалось создать папку загрузки</string>
+    <string name="error_file_too_large">Файл превышает допустимый размер</string>
+    <string name="error_range_failed">Запрос диапазона завершился с кодом %1$d</string>
+    <string name="error_create_output_directory">Не удалось создать папку результата</string>
+    <string name="error_missing_mux_file">Файл %1$s не существует или пуст</string>
+    <string name="error_missing_mux_track">Файл не содержит дорожку %1$s</string>
+    <string name="error_empty_output_file">Итоговый файл пуст</string>
+    <string name="error_create_downloads_directory">Не удалось создать папку «Загрузки»</string>
+    <string name="error_create_download_file">Не удалось создать файл в папке «Загрузки»</string>
+    <string name="error_open_download_file">Не удалось открыть целевой файл</string>
+    <string name="error_create_temporary_directory">Не удалось создать временную папку</string>
+    <string name="error_hd_already_running">Другая HD-загрузка уже выполняется</string>
+    <string name="error_service_stopped">Сервис остановлен</string>
+    <string name="error_hd_download_failed">Не удалось завершить HD-загрузку</string>
+
+    <plurals name="image_count">
+        <item quantity="one">%1$d изображение</item>
+        <item quantity="few">%1$d изображения</item>
+        <item quantity="many">%1$d изображений</item>
+        <item quantity="other">%1$d изображения</item>
+    </plurals>
+    <plurals name="download_label_images">
+        <item quantity="one">%1$d изображение</item>
+        <item quantity="few">%1$d изображения</item>
+        <item quantity="many">%1$d изображений</item>
+        <item quantity="other">%1$d изображения</item>
+    </plurals>
+    <plurals name="downloads_active">
+        <item quantity="one">%1$d активная загрузка</item>
+        <item quantity="few">%1$d активные загрузки</item>
+        <item quantity="many">%1$d активных загрузок</item>
+        <item quantity="other">%1$d активной загрузки</item>
+    </plurals>
+</resources>

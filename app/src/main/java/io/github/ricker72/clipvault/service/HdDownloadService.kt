@@ -22,6 +22,10 @@ import io.github.ricker72.clipvault.data.HdDownloadRepository
 import io.github.ricker72.clipvault.data.HdJobState
 import io.github.ricker72.clipvault.data.HdPhase
 import io.github.ricker72.clipvault.data.SafeDownload
+import io.github.ricker72.clipvault.data.DownloadLabelSpec
+import io.github.ricker72.clipvault.data.localizedException
+import io.github.ricker72.clipvault.data.localizedFor
+import io.github.ricker72.clipvault.ui.localizedError
 import io.github.ricker72.clipvault.media.DashMuxer
 import io.github.ricker72.clipvault.media.MediaPublisher
 import java.io.File
@@ -39,6 +43,7 @@ internal data class HdDownloadRequest(
     val platformName: String,
     val fileName: String,
     val label: String,
+    val labelSpec: DownloadLabelSpec = DownloadLabelSpec.Legacy(""),
     val videoUrl: String,
     val audioUrl: String,
     val sizeBytes: Long
@@ -57,6 +62,13 @@ internal class HdDownloadService : Service() {
     private var job: Job? = null
     private var activeRequest: HdDownloadRequest? = null
     private var finished = false
+
+    override fun attachBaseContext(base: Context) {
+        val language = runCatching {
+            io.github.ricker72.clipvault.data.SettingsStore(base).read().language
+        }.getOrDefault(io.github.ricker72.clipvault.data.AppLanguage.SYSTEM)
+        super.attachBaseContext(base.localizedFor(language))
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -84,7 +96,8 @@ internal class HdDownloadService : Service() {
                     phase = HdPhase.FAILED,
                     fileName = request.fileName,
                     label = request.label,
-                    error = "Ya hay una descarga HD en curso"
+                    labelSpec = request.labelSpec,
+                    error = getString(R.string.error_hd_already_running)
                 )
             )
             stopSelf()
@@ -107,7 +120,8 @@ internal class HdDownloadService : Service() {
                     phase = HdPhase.CANCELLED,
                     fileName = request.fileName,
                     label = request.label,
-                    error = "Servicio detenido"
+                    labelSpec = request.labelSpec,
+                    error = getString(R.string.error_service_stopped)
                 )
             )
             HdDownloadRepository.unregisterCancel(request.jobId)
@@ -121,6 +135,7 @@ internal class HdDownloadService : Service() {
         val videoFile = File(workDir, "video.mp4")
         val audioFile = File(workDir, "audio.m4a")
         val outputFile = File(workDir, "output.mp4")
+        val context = this@HdDownloadService
 
         try {
             // La solicitud ya trae la plataforma; usar YouTube para todo permitiría
@@ -128,7 +143,7 @@ internal class HdDownloadService : Service() {
             val allowedHosts = AllowedHosts.allowedHostsFor(request.platformName)
 
             if (!workDir.exists() && !workDir.mkdirs()) {
-                throw java.io.IOException("No se pudo crear la carpeta temporal")
+                throw localizedException(R.string.error_create_temporary_directory)
             }
 
             publish(request, HdPhase.DOWNLOADING_VIDEO, 0L, request.sizeBytes)
@@ -163,12 +178,13 @@ internal class HdDownloadService : Service() {
                     phase = HdPhase.DONE,
                     fileName = request.fileName,
                     label = request.label,
+                    labelSpec = request.labelSpec,
                     bytes = totalBytes,
                     total = totalBytes,
                     localUri = uri.toString()
                 )
             )
-            notifyFinal(request, "Descarga completada", request.fileName)
+            notifyFinal(request, getString(R.string.notification_hd_success_title), request.fileName)
             stopForegroundCompat()
             stopSelf()
         } catch (cancelled: CancellationException) {
@@ -179,7 +195,8 @@ internal class HdDownloadService : Service() {
                     phase = HdPhase.CANCELLED,
                     fileName = request.fileName,
                     label = request.label,
-                    error = "Descarga cancelada"
+                    labelSpec = request.labelSpec,
+                    error = getString(R.string.status_download_cancelled)
                 )
             )
             stopForegroundCompat()
@@ -187,17 +204,18 @@ internal class HdDownloadService : Service() {
             throw cancelled
         } catch (error: Throwable) {
             finished = true
-            val message = error.message ?: "No se pudo completar la descarga HD"
+            val message = context.localizedError(error)
             HdDownloadRepository.update(
                 HdJobState(
                     jobId = request.jobId,
                     phase = HdPhase.FAILED,
                     fileName = request.fileName,
                     label = request.label,
+                    labelSpec = request.labelSpec,
                     error = message
                 )
             )
-            notifyFinal(request, "Descarga HD fallida", message)
+            notifyFinal(request, getString(R.string.notification_hd_failed_title), message)
             stopForegroundCompat()
             stopSelf()
         } finally {
@@ -214,6 +232,7 @@ internal class HdDownloadService : Service() {
                 phase = phase,
                 fileName = request.fileName,
                 label = request.label,
+                labelSpec = request.labelSpec,
                 bytes = bytes,
                 total = total
             )
@@ -222,7 +241,7 @@ internal class HdDownloadService : Service() {
         notifySafe(
             buildNotification(
                 request = request,
-                text = phaseText(phase),
+                text = getString(phaseText(phase)),
                 progress = progress,
                 indeterminate = phase == HdPhase.MUXING
             )
@@ -237,16 +256,18 @@ internal class HdDownloadService : Service() {
                     jobId = jobId,
                     phase = HdPhase.CANCELLED,
                     fileName = "",
-                    error = "Descarga cancelada"
+                    label = "",
+                    labelSpec = DownloadLabelSpec.Legacy(""),
+                    error = getString(R.string.status_download_cancelled)
                 )
             )
             return
         }
-        job?.cancel(CancellationException("Cancelada por el usuario"))
+        job?.cancel(CancellationException(getString(R.string.toast_download_cancelled).toString()))
     }
 
     private fun startForegroundCompat(request: HdDownloadRequest) {
-        val notification = buildNotification(request, phaseText(HdPhase.DOWNLOADING_VIDEO), 0, true)
+        val notification = buildNotification(request, getString(phaseText(HdPhase.DOWNLOADING_VIDEO)), 0, true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -302,14 +323,16 @@ internal class HdDownloadService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(title ?: "${getString(R.string.app_name)} · ${request.label}")
+            .setContentTitle(
+                title ?: getString(R.string.notification_title, getString(R.string.app_name), request.label)
+            )
             .setContentText(text)
             .setContentIntent(openApp)
             .setOnlyAlertOnce(true)
             .setOngoing(ongoing)
             .setAutoCancel(!ongoing)
             .setProgress(100, progress, indeterminate)
-            .addAction(0, "Cancelar", cancel)
+            .addAction(0, getString(R.string.action_cancel), cancel)
             .build()
     }
 
@@ -318,23 +341,23 @@ internal class HdDownloadService : Service() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Descargas HD",
+            getString(R.string.notification_channel_hd),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Progreso de las descargas que unen audio y vídeo"
+            description = getString(R.string.notification_channel_hd_description)
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
     }
 
-    private fun phaseText(phase: HdPhase): String = when (phase) {
-        HdPhase.DOWNLOADING_VIDEO -> "Descargando vídeo…"
-        HdPhase.DOWNLOADING_AUDIO -> "Descargando audio…"
-        HdPhase.MUXING -> "Uniendo audio y vídeo…"
-        HdPhase.PUBLISHING -> "Guardando en Descargas…"
-        HdPhase.DONE -> "Completado"
-        HdPhase.FAILED -> "Error"
-        HdPhase.CANCELLED -> "Cancelado"
+    private fun phaseText(phase: HdPhase): Int = when (phase) {
+        HdPhase.DOWNLOADING_VIDEO -> R.string.phase_downloading_video
+        HdPhase.DOWNLOADING_AUDIO -> R.string.phase_downloading_audio
+        HdPhase.MUXING -> R.string.phase_muxing
+        HdPhase.PUBLISHING -> R.string.phase_publishing
+        HdPhase.DONE -> R.string.phase_done
+        HdPhase.FAILED -> R.string.phase_failed
+        HdPhase.CANCELLED -> R.string.phase_cancelled
     }
 
     companion object {
@@ -349,6 +372,7 @@ internal class HdDownloadService : Service() {
                     phase = HdPhase.DOWNLOADING_VIDEO,
                     fileName = request.fileName,
                     label = request.label,
+                    labelSpec = request.labelSpec,
                     total = request.sizeBytes
                 )
             )

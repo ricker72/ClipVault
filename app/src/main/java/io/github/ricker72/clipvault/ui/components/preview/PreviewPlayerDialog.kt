@@ -32,12 +32,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /**
@@ -53,6 +56,7 @@ internal fun PreviewPlayerDialog(
     onDismiss: () -> Unit
 ) {
     val colors = LocalAppColors.current
+    val context = LocalContext.current
     var videoFailed by remember(videoUrl) { mutableStateOf(false) }
     var muted by rememberSaveable { mutableStateOf(false) }
 
@@ -77,7 +81,7 @@ internal fun PreviewPlayerDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Vista previa",
+                            text = stringResource(R.string.preview_player_title),
                             color = colors.textPrimary,
                             style = MaterialTheme.typography.titleMedium
                         )
@@ -97,14 +101,14 @@ internal fun PreviewPlayerDialog(
                     ) {
                         Icon(
                             imageVector = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                            contentDescription = if (muted) stringResource(R.string.preview_sound_enable) else stringResource(R.string.preview_sound_disable),
                             tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (muted) "Silenciado" else "Con sonido",
+                        text = if (muted) stringResource(R.string.preview_sound_off) else stringResource(R.string.preview_sound_on),
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.labelSmall
                     )
@@ -114,7 +118,7 @@ internal fun PreviewPlayerDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Cerrar vista previa",
+                            contentDescription = stringResource(R.string.preview_close),
                             tint = colors.textPrimary
                         )
                     }
@@ -147,7 +151,7 @@ internal fun PreviewPlayerDialog(
                             )
                             Spacer(modifier = Modifier.size(8.dp))
                             Text(
-                                text = "No se pudo reproducir la vista previa",
+                                text = stringResource(R.string.preview_failed),
                                 color = colors.textSecondary,
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,

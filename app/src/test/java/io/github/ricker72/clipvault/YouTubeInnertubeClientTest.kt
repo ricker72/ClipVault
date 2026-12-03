@@ -1,6 +1,8 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.ANDROID_PROFILE
+import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.VerificationRequiredException
 import io.github.ricker72.clipvault.data.YOUTUBE_PLAYER_PATH
 import io.github.ricker72.clipvault.data.YouTubeInnertubeClient
@@ -95,7 +97,8 @@ class YouTubeInnertubeClientTest {
                 runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
             assertFalse(error is VerificationRequiredException)
-            assertTrue(error.message.orEmpty().contains("iniciar sesión"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_service_login_required, (error as LocalizedException).messageRes)
         } finally {
             server.shutdown()
         }
@@ -166,7 +169,8 @@ class YouTubeInnertubeClientTest {
             val error = assertThrows(IOException::class.java) {
                 runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
-            assertTrue(error.message.orEmpty().contains("estado válido"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_youtube_status, (error as LocalizedException).messageRes)
         } finally {
             server.shutdown()
         }
@@ -182,7 +186,8 @@ class YouTubeInnertubeClientTest {
             val error = assertThrows(IOException::class.java) {
                 runBlocking { clientFor(server).player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
-            assertTrue(error.message.orEmpty().contains("formatos"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_youtube_no_formats, (error as LocalizedException).messageRes)
         } finally {
             server.shutdown()
         }
@@ -203,7 +208,8 @@ class YouTubeInnertubeClientTest {
             val error = assertThrows(IOException::class.java) {
                 runBlocking { client.player(TestUrls.youtubeId, ANDROID_PROFILE) }
             }
-            assertTrue(error.message.orEmpty().contains("Host no permitido"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_host_not_allowed, (error as LocalizedException).messageRes)
             assertEquals(0, server.requestCount)
         } finally {
             server.shutdown()

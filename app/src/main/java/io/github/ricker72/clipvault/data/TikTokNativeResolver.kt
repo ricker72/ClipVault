@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.IOException
 import java.net.URI
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +32,7 @@ internal class TikTokNativeResolver(
 
     override suspend fun resolve(url: String): DownloadMedia = withContext(Dispatchers.IO) {
         val validated = Platform.TIKTOK.extractUrl(url)
-            ?: throw IOException("Pega un enlace de TikTok válido")
+            ?: throw localizedException(R.string.error_invalid_platform_link, "TikTok")
         val html = pageClient.get(
             url = validated,
             allowedHosts = AllowedHosts.forPlatform(Platform.TIKTOK),
@@ -38,7 +40,7 @@ internal class TikTokNativeResolver(
         )
         val media = parseTikTokNativePage(html)
         if (!media.isUsable) {
-            throw IOException("TikTok no expuso medios públicos en ese enlace")
+            throw localizedException(R.string.error_no_tiktok_media)
         }
         media
     }

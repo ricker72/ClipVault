@@ -42,9 +42,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DownloadFormat
 import io.github.ricker72.clipvault.data.DownloadOutcome
 import io.github.ricker72.clipvault.data.DownloadRecord
@@ -52,6 +54,8 @@ import io.github.ricker72.clipvault.ui.components.AppCard
 import io.github.ricker72.clipvault.ui.components.StatusPill
 import io.github.ricker72.clipvault.ui.components.brandColor
 import io.github.ricker72.clipvault.ui.components.brandIcon
+import io.github.ricker72.clipvault.ui.localizedDownloadLabel
+import io.github.ricker72.clipvault.ui.localizedFormatBadge
 import io.github.ricker72.clipvault.ui.theme.AppColors
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
@@ -72,7 +76,8 @@ internal fun DownloadItemCard(
     val active = !state.cancelled && isActiveOutcome(state.outcome)
     val done = !state.cancelled && state.outcome == DownloadOutcome.DONE
     val toneColor = statusTone(state.outcome, state.cancelled).color(colors)
-    val title = record.preview.title?.takeIf { it.isNotBlank() } ?: record.label
+    val title = record.preview.title?.takeIf { it.isNotBlank() }
+        ?: context.localizedDownloadLabel(record.labelSpec, record.label)
     val sizeLabel = remember(context, snapshot.total, snapshot.bytes) {
         readableSize(context, if (snapshot.total > 0L) snapshot.total else snapshot.bytes)
     }
@@ -114,7 +119,7 @@ internal fun DownloadItemCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 StatusPill(
-                    text = downloadCenterLabel(state.outcome, snapshot.phase, state.cancelled),
+                    text = stringResource(downloadStatusLabel(state.outcome, snapshot.phase, state.cancelled).res()),
                     color = toneColor
                 )
             }
@@ -134,7 +139,10 @@ internal fun DownloadItemCard(
             Spacer(modifier = Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "${snapshot.progress.coerceIn(0, 100)}%",
+                    text = stringResource(
+                        R.string.percent_complete,
+                        snapshot.progress.coerceIn(0, 100)
+                    ),
                     color = toneColor,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -169,7 +177,7 @@ internal fun DownloadItemCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Cancelar",
+                        text = stringResource(R.string.action_cancel),
                         color = colors.textPrimary,
                         style = MaterialTheme.typography.labelMedium
                     )
@@ -194,7 +202,10 @@ internal fun DownloadItemCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "Abrir", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = stringResource(R.string.action_open),
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
 
@@ -206,7 +217,7 @@ internal fun DownloadItemCard(
                         .testTag("download_remove")
                 ) {
                     Text(
-                        text = "Quitar",
+                        text = stringResource(R.string.action_remove),
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.labelMedium
                     )
@@ -237,7 +248,7 @@ private fun Thumbnail(record: DownloadRecord, accent: Color) {
         if (image != null && !failed) {
             AsyncImage(
                 model = image,
-                contentDescription = "Miniatura de la descarga",
+                contentDescription = stringResource(R.string.downloads_thumbnail_cd),
                 contentScale = ContentScale.Crop,
                 onError = { failed = true },
                 modifier = Modifier.fillMaxSize()
@@ -289,7 +300,7 @@ private fun PlatformChip(record: DownloadRecord, accent: Color) {
 private fun FormatChip(format: DownloadFormat) {
     val colors = LocalAppColors.current
     Text(
-        text = formatBadge(format),
+        text = localizedFormatBadge(format),
         color = colors.textSecondary,
         style = MaterialTheme.typography.labelSmall,
         modifier = Modifier

@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -41,7 +43,7 @@ internal fun openTrustedConnection(
     var current = initialUrl
 
     for (attempt in 0..maxRedirects) {
-        val uri = runCatching { URI(current) }.getOrNull() ?: throw IOException("URL no válida: $current")
+        val uri = runCatching { URI(current) }.getOrNull() ?: throw localizedException(R.string.error_invalid_url)
         AllowedHosts.trustedHost(current, allowHost, requireHttps)
 
         val connection = URL(current).openConnection() as HttpURLConnection
@@ -60,8 +62,8 @@ internal fun openTrustedConnection(
         if (code in REDIRECT_CODES) {
             val location = connection.getHeaderField("Location")
             connection.disconnect()
-            if (location.isNullOrBlank()) throw IOException("Redirección sin destino")
-            if (attempt == maxRedirects) throw IOException("Demasiadas redirecciones")
+            if (location.isNullOrBlank()) throw localizedException(R.string.error_no_redirect)
+            if (attempt == maxRedirects) throw localizedException(R.string.error_too_many_redirects)
             current = uri.resolve(location).toString()
             continue
         }
@@ -87,12 +89,12 @@ internal fun openTrustedConnection(
                     " (el sitio pide iniciar sesión)"
                 else -> ""
             }
-            throw IOException("El servicio respondió $code${operationSuffix(operation)}$detail")
+            throw localizedException(R.string.error_service_status, code, operation.takeIf { it.isNotBlank() }.orEmpty())
         }
         return connection
     }
 
-    throw IOException("Demasiadas redirecciones")
+    throw localizedException(R.string.error_too_many_redirects)
 }
 
 /** Lee como UTF-8 como máximo [maxBytes], para evitar OOM con respuestas enormes. */

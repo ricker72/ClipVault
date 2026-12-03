@@ -24,10 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
@@ -79,7 +82,8 @@ internal fun PreviewSection(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = media.title?.takeIf { it.isNotBlank() } ?: "Vídeo de ${platform.displayName}",
+            text = media.title?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.preview_default_title, platform.displayName),
             color = colors.textPrimary,
             style = MaterialTheme.typography.titleLarge,
             maxLines = 2,
@@ -100,7 +104,11 @@ internal fun PreviewSection(
                 add(
                     Fact(
                         icon = painterResource(id = IconPack.videoHd),
-                        text = if (label == "Video") "Vídeo" else "Hasta $label",
+                        text = if (label == "Video") {
+                            stringResource(R.string.preview_video)
+                        } else {
+                            stringResource(R.string.preview_up_to_quality, label)
+                        },
                         tag = "preview_fact_video"
                     )
                 )
@@ -115,10 +123,11 @@ internal fun PreviewSection(
                 )
             }
             if (media.hasImages) {
+                val count = media.imageUrls.size
                 add(
                     Fact(
                         icon = null,
-                        text = imageCountLabel(media.imageUrls.size),
+                        text = pluralStringResource(R.plurals.image_count, count, count),
                         tag = "preview_fact_images"
                     )
                 )
@@ -163,7 +172,7 @@ internal fun PreviewSection(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Reproducir",
+                        text = stringResource(R.string.preview_play),
                         color = colors.textPrimary,
                         style = MaterialTheme.typography.labelLarge
                     )
@@ -171,7 +180,7 @@ internal fun PreviewSection(
             }
 
             PrimaryActionButton(
-                text = "Descargar",
+                text = stringResource(R.string.preview_download),
                 onClick = { showOptions = true },
                 icon = painterResource(id = IconPack.download),
                 enabled = media.hasVideo || media.hasAudio || media.hasImages,

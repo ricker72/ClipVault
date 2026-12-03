@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -76,7 +78,7 @@ internal class YouTubeInnertubeClient(
 /** Cuerpo JSON de `player`; sólo contiene el contexto del cliente y el id validado. */
 internal fun innertubePlayerBody(videoId: String, profile: InnertubeProfile): String {
     val id = videoId.takeIf { YOUTUBE_VIDEO_ID_PATTERN.matches(it) }
-        ?: throw IOException("El identificador del vídeo de YouTube no es válido")
+        ?: throw localizedException(R.string.error_youtube_invalid_video_id)
     return buildString {
         append('{')
         append("\"context\":{\"client\":{")
@@ -105,7 +107,10 @@ internal fun parseInnertubePlayer(json: String): InnertubePlayerResult {
     val reason = jsonString(statusObject, "reason").orEmpty()
     if (!status.equals("OK", ignoreCase = true)) {
         if (isVerificationError("$status $reason")) throw VerificationRequiredException()
-        throw IOException(playabilityError(status))
+        if (status.equals("LOGIN_REQUIRED", ignoreCase = true)) {
+            throw localizedException(R.string.error_service_login_required)
+        }
+        throw localizedException(R.string.error_youtube_status, sanitizeHeaderValue(status, 40))
     }
 
     val details = findJsonObject(json, "videoDetails").orEmpty()
@@ -122,11 +127,11 @@ internal fun parseInnertubePlayer(json: String): InnertubePlayerResult {
     if (rawFormats.isNotEmpty() && rawFormats.none { (raw, _) -> jsonString(raw, "url") != null } &&
         rawFormats.any { (raw, _) -> isCipheredFormat(raw) }
     ) {
-        throw IOException("YouTube entregó un formato cifrado que la app no descifra")
+        throw localizedException(R.string.error_youtube_encrypted)
     }
     val formats = rawFormats.mapNotNull { (raw, progressive) -> parseFormat(raw, progressive) }
     if (formats.isEmpty()) {
-        throw IOException("YouTube no entregó formatos descargables para ese vídeo")
+        throw localizedException(R.string.error_youtube_no_formats)
     }
     return InnertubePlayerResult(title, durationSeconds, formats)
 }

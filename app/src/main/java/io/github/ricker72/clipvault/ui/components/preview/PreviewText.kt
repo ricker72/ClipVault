@@ -5,8 +5,8 @@ import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
 
 /**
- * Copys de la vista previa que no dependen de Android ni del contexto.
- * Se mantienen aqui para poder bloquearlos con tests JVM.
+ * Copys técnicos de la vista previa que no dependen de Android ni del contexto.
+ * Las cantidades localizadas se resuelven con `plurals` en la capa UI.
  */
 internal fun audioFormatLabel(platform: Platform, extension: String): String =
     if (platform == Platform.YOUTUBE) {

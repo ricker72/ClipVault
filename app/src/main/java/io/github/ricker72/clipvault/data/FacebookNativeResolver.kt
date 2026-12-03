@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,7 +26,7 @@ internal class FacebookNativeResolver(
 
     override suspend fun resolve(url: String): DownloadMedia = withContext(Dispatchers.IO) {
         val validated = Platform.FACEBOOK.extractUrl(url)
-            ?: throw IOException("Pega un enlace de Facebook válido")
+            ?: throw localizedException(R.string.error_invalid_platform_link, "Facebook")
         val html = pageClient.get(
             url = validated,
             allowedHosts = AllowedHosts.forPlatform(Platform.FACEBOOK),
@@ -32,7 +34,7 @@ internal class FacebookNativeResolver(
         )
         val media = parseFacebookNativePage(html)
         if (!media.hasVideo) {
-            throw IOException("No se encontró un vídeo público en ese enlace de Facebook")
+            throw localizedException(R.string.error_no_facebook_video)
         }
         media
     }

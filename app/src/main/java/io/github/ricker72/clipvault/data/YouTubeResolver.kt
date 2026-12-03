@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.IOException
 
 /**
@@ -14,14 +16,14 @@ internal class YouTubeResolver(
 
     override suspend fun resolve(url: String): DownloadMedia {
         val validated = Platform.YOUTUBE.extractUrl(url)
-            ?: throw IOException("Pega un enlace de YouTube válido")
+            ?: throw localizedException(R.string.error_invalid_platform_link, "YouTube")
         val videoId = youtubeVideoId(validated)
-            ?: throw IOException("El enlace de YouTube no tiene un identificador válido")
+            ?: throw localizedException(R.string.error_invalid_youtube_link)
 
         val player = playerCall(videoId, ANDROID_PROFILE)
         val progressive = player.formats.filter { it.isProgressiveVideo() }
         if (progressive.isEmpty() && player.formats.none { it.isAdaptiveVideo() }) {
-            throw IOException("YouTube no entregó un MP4 con audio para ese vídeo")
+            throw localizedException(R.string.error_youtube_no_mp4_audio)
         }
 
         val audio = runCatching { playerCall(videoId, ANDROID_PROFILE) }
@@ -35,7 +37,7 @@ internal class YouTubeResolver(
 
         val qualities = buildVideoQualities(progressive, player.formats, audio)
         if (qualities.isEmpty()) {
-            throw IOException("YouTube no entregó un audio MP4 para unir el vídeo")
+            throw localizedException(R.string.error_youtube_no_audio)
         }
 
         val bestProgressive = progressive.maxByOrNull { it.height }
@@ -135,10 +137,10 @@ private fun audioExtensionFor(format: InnertubeFormat): String =
 internal fun resolveInnertubeUrl(raw: String): String {
     val candidate = raw.trim()
     if (!candidate.startsWith(HTTPS_PREFIX, ignoreCase = true)) {
-        throw IOException("YouTube no devolvió un enlace de descarga válido")
+        throw localizedException(R.string.error_youtube_no_download_link)
     }
     if (!AllowedHosts.isAllowed(candidate, AllowedHosts.forPlatform(Platform.YOUTUBE))) {
-        throw IOException("El enlace de descarga no pertenece a un host permitido")
+        throw localizedException(R.string.error_youtube_download_host)
     }
     return candidate
 }

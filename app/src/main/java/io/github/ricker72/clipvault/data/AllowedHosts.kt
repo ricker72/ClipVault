@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.IOException
 import java.net.URI
 
@@ -55,7 +57,7 @@ internal object AllowedHosts {
      */
     fun allowedHostsFor(platformName: String?): Set<String> {
         val platform = Platform.fromOrNull(platformName)
-            ?: throw IOException("Plataforma desconocida en la descarga")
+            ?: throw localizedException(R.string.error_unknown_platform)
         return forPlatform(platform)
     }
 
@@ -77,14 +79,14 @@ internal object AllowedHosts {
         allowHost: (String) -> Boolean,
         requireHttps: Boolean = true
     ): String {
-        val uri = runCatching { URI(url) }.getOrNull() ?: throw IOException("URL no válida: $url")
+        val uri = runCatching { URI(url) }.getOrNull() ?: throw localizedException(R.string.error_invalid_url)
         val scheme = uri.scheme.orEmpty()
         if (requireHttps && !scheme.equals("https", ignoreCase = true)) {
-            throw IOException("Esquema no permitido: ${scheme.ifBlank { "vacío" }}")
+            throw localizedException(R.string.error_scheme_not_allowed)
         }
-        if (uri.userInfo != null) throw IOException("URL con credenciales no permitida")
+        if (uri.userInfo != null) throw localizedException(R.string.error_url_credentials)
         val host = uri.host.orEmpty()
-        if (host.isBlank() || !allowHost(host)) throw IOException("Host no permitido: $host")
+        if (host.isBlank() || !allowHost(host)) throw localizedException(R.string.error_host_not_allowed)
         return host
     }
 

@@ -58,6 +58,17 @@ internal object DownloadRecordCodec {
         put("platform", platform.name)
         put("label", label.take(MAX_LABEL))
         put("createdAt", createdAt)
+        put("labelKind", when (labelSpec) {
+            is DownloadLabelSpec.VideoQuality -> "video"
+            is DownloadLabelSpec.Images -> "images"
+            DownloadLabelSpec.Audio -> "audio"
+            is DownloadLabelSpec.Legacy -> "legacy"
+        })
+        when (val spec = labelSpec) {
+            is DownloadLabelSpec.VideoQuality -> put("labelQuality", spec.quality.take(MAX_LABEL))
+            is DownloadLabelSpec.Images -> put("labelCount", spec.count.coerceAtLeast(0))
+            else -> Unit
+        }
         when (val origin = source) {
             is DownloadSource.System -> {
                 put("kind", "system")
@@ -113,7 +124,8 @@ internal object DownloadRecordCodec {
         val platform = Platform.entries.firstOrNull { it.name == optString("platform") }
             ?: return null
         val createdAt = optLong("createdAt", 0L).takeIf { it > 0L } ?: return null
-        val label = optString("label").take(MAX_LABEL).ifBlank { "Descarga" }
+        val label = optString("label").take(MAX_LABEL)
+        val labelSpec = decodeLabelSpec(this, label)
         val previewJson = optJSONObject("preview")
         val format = previewJson?.let { entry ->
             DownloadFormat.entries.firstOrNull { it.name == entry.optString("format") }
@@ -132,9 +144,27 @@ internal object DownloadRecordCodec {
             label = label,
             preview = preview,
             createdAt = createdAt,
+            labelSpec = labelSpec,
             lastSnapshot = optJSONObject("snapshot")?.toSnapshot(),
             cancelled = optBoolean("cancelled", false)
         )
+    }
+
+    private fun decodeLabelSpec(
+        entry: JSONObject,
+        rawLabel: String
+    ): DownloadLabelSpec {
+        val count = entry.optInt("labelCount", 0).coerceAtLeast(0)
+        return when (entry.optString("labelKind")) {
+            "video" -> DownloadLabelSpec.VideoQuality(
+                entry.optString("labelQuality").takeIf { it.isNotBlank() } ?: "SD"
+            )
+
+            "images" -> DownloadLabelSpec.Images(count.takeIf { it > 0 } ?: 1)
+            "audio" -> DownloadLabelSpec.Audio
+            else -> DownloadLabelSpec.fromLegacy(rawLabel)
+                ?: DownloadLabelSpec.Legacy(rawLabel)
+        }
     }
 
     private fun JSONObject.toSnapshot(): DownloadSnapshot? {

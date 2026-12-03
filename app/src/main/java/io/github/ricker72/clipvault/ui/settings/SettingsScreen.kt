@@ -25,8 +25,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,11 +38,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AppSettings
+import io.github.ricker72.clipvault.data.AppLanguage
 import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.ThemeMode
+import io.github.ricker72.clipvault.data.effectiveAppLanguage
 import io.github.ricker72.clipvault.ui.PrivacyDialog
 import io.github.ricker72.clipvault.ui.components.AppCard
 import io.github.ricker72.clipvault.ui.components.SectionHeader
+import io.github.ricker72.clipvault.ui.localizedLanguageName
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /** Pantalla de preferencias. El estado lo posee `AppNavigation`, no el repositorio. */
@@ -49,12 +54,17 @@ internal fun SettingsScreen(
     settings: AppSettings,
     systemDark: Boolean,
     versionName: String,
+    onLanguageChange: (AppLanguage) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
     onNativeFallbackChange: (NativeFallbackPolicy) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
+    val context = LocalContext.current
+    val detectedLanguage = remember(context, settings.language) {
+        context.effectiveAppLanguage(settings.language)
+    }
     var showPrivacy by remember { mutableStateOf(false) }
     val effectiveDark = settings.themeMode.isDark(systemDark)
 
@@ -67,19 +77,44 @@ internal fun SettingsScreen(
             .testTag("settings_screen")
     ) {
         Text(
-            text = "Ajustes",
+            text = stringResource(R.string.settings_title),
             color = colors.textPrimary,
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() }
         )
         Text(
-            text = "Personaliza la apariencia y consulta la información de la app",
+            text = stringResource(R.string.settings_subtitle),
             color = colors.textSecondary,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
         )
 
-        SectionHeader(title = "Apariencia", subtitle = "Se aplica al instante")
+        SectionHeader(
+            title = stringResource(R.string.settings_language_title),
+            subtitle = stringResource(R.string.settings_language_subtitle)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        AppCard(contentPadding = PaddingValues(vertical = 8.dp)) {
+            Column(modifier = Modifier.selectableGroup()) {
+                AppLanguage.entries.forEach { language ->
+                    LanguageOptionRow(
+                        language = language,
+                        selected = settings.language == language,
+                        systemSubtitle = stringResource(
+                            R.string.settings_language_detected,
+                            localizedLanguageName(detectedLanguage)
+                        ),
+                        onClick = { onLanguageChange(language) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        SectionHeader(
+            title = stringResource(R.string.settings_appearance_title),
+            subtitle = stringResource(R.string.settings_appearance_subtitle)
+        )
         Spacer(modifier = Modifier.height(12.dp))
         AppCard(contentPadding = PaddingValues(vertical = 8.dp)) {
             Column(modifier = Modifier.selectableGroup()) {
@@ -104,8 +139,8 @@ internal fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         SectionHeader(
-            title = "Descargas",
-            subtitle = "Método propio para TikTok y Facebook"
+            title = stringResource(R.string.settings_downloads_title),
+            subtitle = stringResource(R.string.settings_downloads_subtitle)
         )
         Spacer(modifier = Modifier.height(12.dp))
         AppCard(contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -121,16 +156,16 @@ internal fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        SectionHeader(title = "Privacidad")
+        SectionHeader(title = stringResource(R.string.settings_privacy_title))
         Spacer(modifier = Modifier.height(12.dp))
         AppCard(modifier = Modifier.testTag("settings_privacy"), onClick = { showPrivacy = true }) {
             Text(
-                text = "Política de privacidad",
+                text = stringResource(R.string.settings_privacy_label),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = "Qué procesa la app y qué no guarda",
+                text = stringResource(R.string.settings_privacy_description),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 2.dp)
@@ -138,7 +173,7 @@ internal fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        SectionHeader(title = "Acerca de")
+        SectionHeader(title = stringResource(R.string.settings_about_title))
         Spacer(modifier = Modifier.height(12.dp))
         AppCard {
             Text(
@@ -147,14 +182,13 @@ internal fun SettingsScreen(
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = "Versión $versionName",
+                text = stringResource(R.string.settings_version, versionName),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp)
             )
             Text(
-                text = "Descarga vídeos de TikTok, YouTube y Facebook sin marca de agua, " +
-                    "sin cuentas y sin publicidad.",
+                text = stringResource(R.string.settings_about_description),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 12.dp)
@@ -163,7 +197,7 @@ internal fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "Hecho con cuidado para tu galería",
+            text = stringResource(R.string.settings_footer),
             color = colors.textSecondary,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
@@ -174,6 +208,58 @@ internal fun SettingsScreen(
 
     if (showPrivacy) {
         PrivacyDialog(onDismiss = { showPrivacy = false })
+    }
+}
+
+@Composable
+private fun LanguageOptionRow(
+    language: AppLanguage,
+    selected: Boolean,
+    systemSubtitle: String,
+    onClick: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    val title = language.nativeName ?: stringResource(R.string.settings_language_system)
+    val description = when (language) {
+        AppLanguage.SYSTEM -> systemSubtitle
+        AppLanguage.SPANISH -> stringResource(R.string.language_spanish)
+        AppLanguage.ENGLISH -> stringResource(R.string.language_english)
+        AppLanguage.PORTUGUESE -> stringResource(R.string.language_portuguese)
+        AppLanguage.RUSSIAN -> stringResource(R.string.language_russian)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("language_${language.name}"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = language.flag,
+            color = colors.textPrimary,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(end = 10.dp)
+        )
+        RadioButton(selected = selected, onClick = null)
+        Column(modifier = Modifier.padding(start = 8.dp)) {
+            Text(
+                text = title,
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = description,
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 
@@ -237,12 +323,12 @@ private fun AmoledRow(
     ) {
         Column(modifier = Modifier.padding(end = 12.dp)) {
             Text(
-                text = "Negro puro (AMOLED)",
+                text = stringResource(R.string.settings_amoled),
                 color = if (enabled) colors.textPrimary else colors.textSecondary,
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = "Se aplica cuando el tema es oscuro",
+                text = stringResource(R.string.settings_amoled_description),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -291,26 +377,42 @@ private fun FallbackPolicyRow(
     }
 }
 
-private fun NativeFallbackPolicy.label(): String = when (this) {
-    NativeFallbackPolicy.ASK -> "Preguntar siempre"
-    NativeFallbackPolicy.ALLOW -> "Permitir automáticamente"
-    NativeFallbackPolicy.DENY -> "No usar el método propio"
+@Composable
+private fun NativeFallbackPolicy.label(): String = stringResource(labelRes())
+
+@Composable
+private fun NativeFallbackPolicy.description(): String = stringResource(descriptionRes())
+
+@StringRes
+private fun NativeFallbackPolicy.labelRes(): Int = when (this) {
+    NativeFallbackPolicy.ASK -> R.string.fallback_policy_ask
+    NativeFallbackPolicy.ALLOW -> R.string.fallback_policy_allow
+    NativeFallbackPolicy.DENY -> R.string.fallback_policy_deny
 }
 
-private fun NativeFallbackPolicy.description(): String = when (this) {
-    NativeFallbackPolicy.ASK -> "Te pedirá autorización si el método principal falla"
-    NativeFallbackPolicy.ALLOW -> "Prueba el método propio sin preguntar cuando falle el principal"
-    NativeFallbackPolicy.DENY -> "Solo se intentará el método principal"
+@StringRes
+private fun NativeFallbackPolicy.descriptionRes(): Int = when (this) {
+    NativeFallbackPolicy.ASK -> R.string.fallback_policy_ask_description
+    NativeFallbackPolicy.ALLOW -> R.string.fallback_policy_allow_description
+    NativeFallbackPolicy.DENY -> R.string.fallback_policy_deny_description
 }
 
-private fun ThemeMode.label(): String = when (this) {
-    ThemeMode.SYSTEM -> "Sistema"
-    ThemeMode.LIGHT -> "Claro"
-    ThemeMode.DARK -> "Oscuro"
+@Composable
+private fun ThemeMode.label(): String = stringResource(labelRes())
+
+@Composable
+private fun ThemeMode.description(): String = stringResource(descriptionRes())
+
+@StringRes
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
 }
 
-private fun ThemeMode.description(): String = when (this) {
-    ThemeMode.SYSTEM -> "Sigue el ajuste del dispositivo"
-    ThemeMode.LIGHT -> "Fondo claro y texto oscuro"
-    ThemeMode.DARK -> "Fondo profundo y detalles violeta"
+@StringRes
+private fun ThemeMode.descriptionRes(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_system_description
+    ThemeMode.LIGHT -> R.string.theme_light_description
+    ThemeMode.DARK -> R.string.theme_dark_description
 }

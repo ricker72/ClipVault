@@ -22,8 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.AppLogo
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
@@ -59,9 +61,24 @@ internal fun EmptyState(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FeatureItem(Icons.Rounded.VisibilityOff, "Sin marca de agua", colors.primary, Modifier.weight(1f))
-            FeatureItem(Icons.Rounded.FlashOn, "Súper rápido", colors.accent, Modifier.weight(1f))
-            FeatureItem(Icons.Rounded.PlayCircleFilled, "HD y MP3", colors.success, Modifier.weight(1f))
+            FeatureItem(
+                icon = Icons.Rounded.VisibilityOff,
+                label = stringResource(R.string.home_feature_watermark),
+                color = colors.primary,
+                modifier = Modifier.weight(1f)
+            )
+            FeatureItem(
+                icon = Icons.Rounded.FlashOn,
+                label = stringResource(R.string.home_feature_fast),
+                color = colors.accent,
+                modifier = Modifier.weight(1f)
+            )
+            FeatureItem(
+                icon = Icons.Rounded.PlayCircleFilled,
+                label = stringResource(R.string.home_feature_quality),
+                color = colors.success,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

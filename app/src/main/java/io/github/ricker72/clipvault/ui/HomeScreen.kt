@@ -19,14 +19,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -60,6 +57,7 @@ import androidx.core.content.ContextCompat
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AllowedHosts
 import io.github.ricker72.clipvault.data.DownloadFormat
+import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadLauncher
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.DownloadPreview
@@ -79,6 +77,7 @@ import io.github.ricker72.clipvault.data.buildDownloadPreview
 import io.github.ricker72.clipvault.data.detectPlatform
 import io.github.ricker72.clipvault.data.extractSingleUrl
 import io.github.ricker72.clipvault.data.extractUrl
+import io.github.ricker72.clipvault.data.isUsable
 import io.github.ricker72.clipvault.data.mediaFileName
 import io.github.ricker72.clipvault.data.platformUserAgent
 import io.github.ricker72.clipvault.service.HdDownloadRequest
@@ -101,7 +100,13 @@ import kotlinx.coroutines.launch
 internal fun HomeScreen(
     initialUrl: String? = null,
     youtubeResolver: YouTubeResolver,
-    onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
+    onDownloadStarted: (
+        Platform,
+        DownloadSource,
+        DownloadLabelSpec,
+        DownloadPreview,
+        String
+    ) -> Unit,
     onRequestNotifications: () -> Unit = {},
     onRequestStorage: () -> Unit = {},
     autoDetectClipboard: Boolean = true,
@@ -110,6 +115,7 @@ internal fun HomeScreen(
     testRegistry: PlatformResolverRegistry? = null
 ) {
     val colors = LocalAppColors.current
+    val context = LocalContext.current
     var platform by rememberSaveable { mutableStateOf(Platform.TIKTOK) }
     var url by rememberSaveable { mutableStateOf(initialUrl.orEmpty()) }
     var isResolving by remember { mutableStateOf(false) }
@@ -121,7 +127,6 @@ internal fun HomeScreen(
     var resolveJob by remember { mutableStateOf<Job?>(null) }
     var resolveRequestId by remember { mutableIntStateOf(0) }
     var pendingFallback by remember { mutableStateOf<PendingFallback?>(null) }
-    val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
@@ -165,7 +170,11 @@ internal fun HomeScreen(
 
     fun resolveMedia(raw: String) {
         if (raw.isBlank()) {
-            Toast.makeText(context, "Pega un enlace de ${platform.displayName}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.toast_paste_link, platform.displayName),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
         // La plataforma detectada manda: validar y resolver con ella, no con la
@@ -173,7 +182,11 @@ internal fun HomeScreen(
         val target = detectPlatform(raw) ?: platform
         val link = target.extractUrl(raw)
         if (link == null) {
-            Toast.makeText(context, "Pega un enlace de ${target.displayName} válido", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.toast_invalid_link, target.displayName),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
         if (target != platform) switchPlatform(target)
@@ -194,23 +207,33 @@ internal fun HomeScreen(
                         if (!isActive) return@launch
                         media = outcome.media
                         if (outcome.engine == ResolveEngine.NATIVE) {
-                            Toast.makeText(context, "Método propio aplicado", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_native_applied),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
-                        if (!outcome.media.hasVideo && !outcome.media.hasImages && !outcome.media.hasAudio) {
-                            Toast.makeText(context, "No se encontraron medios en ese enlace", Toast.LENGTH_LONG).show()
+                        if (!outcome.media.isUsable) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_no_media),
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
                     }
+
                     ResolveOutcome.FallbackAvailable -> {
                         if (!isActive) return@launch
                         media = null
                         pendingFallback = PendingFallback(link, target)
                     }
+
                     is ResolveOutcome.Failed -> {
                         if (!isActive) return@launch
                         media = null
                         Toast.makeText(
                             context,
-                            outcome.error.message ?: "Error al procesar el enlace",
+                            context.localizedError(outcome.error),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -243,17 +266,23 @@ internal fun HomeScreen(
                     is ResolveOutcome.Success -> {
                         if (!isActive) return@launch
                         media = outcome.media
-                        Toast.makeText(context, "Método propio aplicado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.toast_native_applied),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
+
                     is ResolveOutcome.Failed -> {
                         if (!isActive) return@launch
                         media = null
                         Toast.makeText(
                             context,
-                            outcome.error.message ?: "El método propio tampoco pudo resolver el enlace",
+                            context.localizedError(outcome.error),
                             Toast.LENGTH_LONG
                         ).show()
                     }
+
                     ResolveOutcome.FallbackAvailable -> Unit
                 }
             } catch (cancelled: CancellationException) {
@@ -271,7 +300,7 @@ internal fun HomeScreen(
         if (rememberDecision) onNativeFallbackChange(NativeFallbackPolicy.DENY)
         Toast.makeText(
             context,
-            "Puedes activar el método propio en Ajustes › Descargas",
+            context.getString(R.string.toast_native_settings),
             Toast.LENGTH_LONG
         ).show()
     }
@@ -279,12 +308,20 @@ internal fun HomeScreen(
     fun pasteAndResolve() {
         val pasted = readClipboardText()
         if (pasted.isNullOrBlank()) {
-            Toast.makeText(context, "Portapapeles vacío", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.toast_clipboard_empty),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
         url = pasted
         detectPlatform(pasted)?.let(::switchPlatform)
-        Toast.makeText(context, "Enlace pegado ✓", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            context,
+            context.getString(R.string.toast_link_pasted),
+            Toast.LENGTH_SHORT
+        ).show()
         resolveMedia(pasted)
     }
 
@@ -311,7 +348,7 @@ internal fun HomeScreen(
     fun notifyEnqueueError(error: Throwable) {
         Toast.makeText(
             context,
-            error.message ?: "No se pudo iniciar la descarga",
+            context.localizedError(error),
             Toast.LENGTH_LONG
         ).show()
     }
@@ -319,7 +356,14 @@ internal fun HomeScreen(
     fun enqueueVideo(quality: VideoQuality) {
         ensureNotifications()
         val current = media ?: return
+        val spec = DownloadLabelSpec.VideoQuality(quality.label)
+        val technical = spec.technicalLabel()
         val fileName = mediaFileName(platform, DownloadFormat.VIDEO, "mp4", System.currentTimeMillis())
+        val description = context.getString(
+            R.string.download_description_video,
+            quality.label,
+            platform.displayName
+        )
         val allowedHosts = AllowedHosts.forPlatform(platform)
         if (quality.requiresMux) {
             val missing = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
@@ -331,7 +375,7 @@ internal fun HomeScreen(
                 onRequestStorage()
                 Toast.makeText(
                     context,
-                    "Concede permiso de almacenamiento y vuelve a pulsar descargar",
+                    context.getString(R.string.toast_storage_permission),
                     Toast.LENGTH_LONG
                 ).show()
                 return
@@ -343,7 +387,8 @@ internal fun HomeScreen(
                     jobId = jobId,
                     platformName = platform.name,
                     fileName = fileName,
-                    label = "Video ${quality.label}",
+                    label = technical,
+                    labelSpec = spec,
                     videoUrl = quality.videoUrl,
                     audioUrl = quality.audioUrl!!,
                     sizeBytes = quality.sizeBytes
@@ -352,18 +397,20 @@ internal fun HomeScreen(
             onDownloadStarted(
                 platform,
                 DownloadSource.Hd(jobId),
-                "Video ${quality.label}",
-                buildDownloadPreview(current, DownloadFormat.VIDEO)
+                spec,
+                buildDownloadPreview(current, DownloadFormat.VIDEO),
+                technical
             )
         } else {
             DownloadLauncher.enqueue(
-                context, quality.videoUrl, fileName, "Video ${quality.label} de ${platform.displayName}", allowedHosts
+                context, quality.videoUrl, fileName, description, allowedHosts
             ).onSuccess { id ->
                 onDownloadStarted(
                     platform,
                     DownloadSource.System(listOf(id)),
-                    "Video ${quality.label}",
-                    buildDownloadPreview(current, DownloadFormat.VIDEO)
+                    spec,
+                    buildDownloadPreview(current, DownloadFormat.VIDEO),
+                    technical
                 )
             }.onFailure(::notifyEnqueueError)
         }
@@ -376,13 +423,15 @@ internal fun HomeScreen(
         ensureNotifications()
         val allowedHosts = AllowedHosts.forPlatform(platform)
         val timestamp = System.currentTimeMillis()
+        val spec = DownloadLabelSpec.Images(urls.size)
+        val technical = spec.technicalLabel()
         val ids = mutableListOf<Long>()
         urls.forEachIndexed { index, imageUrl ->
             DownloadLauncher.enqueue(
                 context,
                 imageUrl,
                 mediaFileName(platform, DownloadFormat.IMAGE, "jpg", timestamp, index + 1),
-                "Imagen ${index + 1} de ${urls.size}",
+                context.getString(R.string.download_description_image, index + 1, urls.size),
                 allowedHosts
             ).onSuccess { ids += it }.onFailure(::notifyEnqueueError)
         }
@@ -390,8 +439,9 @@ internal fun HomeScreen(
             onDownloadStarted(
                 platform,
                 DownloadSource.System(ids),
-                "Imágenes (${urls.size})",
-                buildDownloadPreview(current, DownloadFormat.IMAGE, urls.first())
+                spec,
+                buildDownloadPreview(current, DownloadFormat.IMAGE, urls.first()),
+                technical
             )
         }
     }
@@ -401,18 +451,26 @@ internal fun HomeScreen(
         val mp3Url = current.mp3Url ?: return
         ensureNotifications()
         val allowedHosts = AllowedHosts.forPlatform(platform)
+        val spec = DownloadLabelSpec.Audio
+        val technical = spec.technicalLabel()
+        val description = context.getString(
+            R.string.download_description_audio,
+            current.audioExtension.ifBlank { "mp3" }.uppercase(),
+            platform.displayName
+        )
         DownloadLauncher.enqueue(
             context,
             mp3Url,
             mediaFileName(platform, DownloadFormat.AUDIO, current.audioExtension, System.currentTimeMillis()),
-            "Audio MP3 de ${platform.displayName}",
+            description,
             allowedHosts
         ).onSuccess { id ->
             onDownloadStarted(
                 platform,
                 DownloadSource.System(listOf(id)),
-                "Audio MP3",
-                buildDownloadPreview(current, DownloadFormat.AUDIO)
+                spec,
+                buildDownloadPreview(current, DownloadFormat.AUDIO),
+                technical
             )
         }.onFailure(::notifyEnqueueError)
     }
@@ -443,7 +501,7 @@ internal fun HomeScreen(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "Videos · Imágenes · MP3",
+                        text = stringResource(R.string.home_tagline),
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -451,7 +509,7 @@ internal fun HomeScreen(
                 IconButton(onClick = { showPrivacy = true }) {
                     Icon(
                         Icons.Rounded.PrivacyTip,
-                        contentDescription = "Política de privacidad",
+                        contentDescription = stringResource(R.string.home_privacy_description),
                         tint = colors.textPrimary
                     )
                 }
@@ -460,13 +518,13 @@ internal fun HomeScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Descarga sin marca de agua",
+                text = stringResource(R.string.home_headline),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
-                text = "Elige la plataforma, pega el enlace y descarga.",
+                text = stringResource(R.string.home_subline),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 6.dp)
@@ -488,8 +546,8 @@ internal fun HomeScreen(
                     if (text.isBlank()) media = null
                     detectPlatform(text)?.let(::switchPlatform)
                 },
-                placeholder = "Pega el enlace de ${platform.displayName} aquí...",
-                label = "Enlace de ${platform.displayName}",
+                placeholder = stringResource(R.string.home_link_placeholder, platform.displayName),
+                label = stringResource(R.string.home_link_label, platform.displayName),
                 accent = accent,
                 enabled = !isResolving,
                 onDone = { resolveMedia(url) },
@@ -512,11 +570,15 @@ internal fun HomeScreen(
                 ) {
                     Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = colors.textPrimary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Pegar", color = colors.textPrimary, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(R.string.home_paste),
+                        color = colors.textPrimary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
 
                 PrimaryActionButton(
-                    text = "Vista previa",
+                    text = stringResource(R.string.home_preview),
                     onClick = { resolveMedia(url) },
                     modifier = Modifier
                         .weight(1f)
@@ -539,8 +601,11 @@ internal fun HomeScreen(
                 )
             } else {
                 EmptyState(
-                    title = "Pega un enlace para ver la vista previa",
-                    subtitle = "${platform.displayName} · sin marca de agua"
+                    title = stringResource(R.string.home_empty_title),
+                    subtitle = stringResource(
+                        R.string.home_empty_subtitle,
+                        platform.displayName
+                    )
                 )
             }
 
@@ -588,7 +653,7 @@ internal fun LoadingOverlay(visible: Boolean, accent: Color) {
                 CircularProgressIndicator(color = accent)
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Buscando el video...",
+                    text = stringResource(R.string.home_searching),
                     color = colors.textPrimary,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center

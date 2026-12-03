@@ -1,6 +1,7 @@
 package io.github.ricker72.clipvault
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -32,15 +33,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ricker72.clipvault.data.AppSettings
+import io.github.ricker72.clipvault.data.AppLanguage
 import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadRegistry
+import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.SettingsRepository
+import io.github.ricker72.clipvault.data.SettingsStore
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.downloadRecord
+import io.github.ricker72.clipvault.data.localizedFor
 import io.github.ricker72.clipvault.ui.ClipVaultIntroOverlay
 import io.github.ricker72.clipvault.ui.DownloadScreen
 import io.github.ricker72.clipvault.ui.HomeScreen
@@ -70,6 +75,7 @@ internal sealed interface Screen : Parcelable {
         val platform: Platform,
         val source: DownloadSource,
         val label: String,
+        val labelSpec: DownloadLabelSpec = DownloadLabelSpec.Legacy(label),
         val preview: DownloadPreview,
         val returnTab: AppTab = AppTab.HOME
     ) : Screen
@@ -82,6 +88,16 @@ class MainActivity : ComponentActivity() {
 
     private val requestStorage =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun attachBaseContext(newBase: Context?) {
+        if (newBase == null) {
+            super.attachBaseContext(null)
+            return
+        }
+        val language = runCatching { SettingsStore(newBase).read().language }
+            .getOrDefault(AppLanguage.SYSTEM)
+        super.attachBaseContext(newBase.localizedFor(language))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +122,7 @@ class MainActivity : ComponentActivity() {
                         settings = settings,
                         systemDark = systemDark,
                         versionName = versionName,
+                        onLanguageChange = ::changeLanguage,
                         requestNotifications = ::requestNotificationsIfNeeded,
                         requestStorage = ::requestStorageIfNeeded
                     )
@@ -118,6 +135,13 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    /** Persiste el cambio y recrea la Activity para renovar recursos y diálogos. */
+    private fun changeLanguage(language: AppLanguage) {
+        if (SettingsRepository.settings.value.language == language) return
+        SettingsRepository.setLanguage(this, language)
+        recreate()
     }
 
     private fun requestStorageIfNeeded() {
@@ -134,6 +158,7 @@ internal fun AppNavigation(
     systemDark: Boolean = isSystemInDarkTheme(),
     versionName: String = "",
     testYouTubeResolver: YouTubeResolver? = null,
+    onLanguageChange: ((AppLanguage) -> Unit)? = null,
     onThemeModeChange: ((ThemeMode) -> Unit)? = null,
     onAmoledChange: ((Boolean) -> Unit)? = null,
     onNativeFallbackChange: ((NativeFallbackPolicy) -> Unit)? = null,
@@ -153,6 +178,9 @@ internal fun AppNavigation(
     val nativeFallbackChange = onNativeFallbackChange ?: { policy: NativeFallbackPolicy ->
         SettingsRepository.setNativeFallback(context, policy)
     }
+    val languageChanged = onLanguageChange ?: { language: AppLanguage ->
+        SettingsRepository.setLanguage(context, language)
+    }
 
     when (val current = screen) {
         Screen.Intro -> ClipVaultIntroOverlay(onFinished = { screen = Screen.Root() })
@@ -163,19 +191,21 @@ internal fun AppNavigation(
             settings = settings,
             systemDark = systemDark,
             versionName = versionName,
+            onLanguageChange = languageChanged,
             onThemeModeChange = themeModeChange,
             onAmoledChange = amoledChange,
             onNativeFallbackChange = nativeFallbackChange,
             onTabChange = { screen = current.copy(tab = it, initialUrl = null) },
-            onDownloadStarted = { platform, source, label, preview ->
+            onDownloadStarted = { platform, source, labelSpec, preview, label ->
                 DownloadRegistry.add(
                     context,
-                    downloadRecord(platform, source, label, preview)
+                    downloadRecord(platform, source, label, preview, labelSpec)
                 )
                 screen = Screen.Download(
                     platform = platform,
                     source = source,
                     label = label,
+                    labelSpec = labelSpec,
                     preview = preview,
                     returnTab = current.tab
                 )
@@ -187,6 +217,7 @@ internal fun AppNavigation(
             platform = current.platform,
             source = current.source,
             label = current.label,
+            labelSpec = current.labelSpec,
             preview = current.preview,
             onBack = { screen = Screen.Root(tab = current.returnTab) }
         )
@@ -201,11 +232,12 @@ private fun AppShell(
     settings: AppSettings,
     systemDark: Boolean,
     versionName: String,
+    onLanguageChange: (AppLanguage) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
     onNativeFallbackChange: (NativeFallbackPolicy) -> Unit,
     onTabChange: (AppTab) -> Unit,
-    onDownloadStarted: (Platform, DownloadSource, String, DownloadPreview) -> Unit,
+    onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
     requestNotifications: () -> Unit,
     requestStorage: () -> Unit
 ) {
@@ -248,6 +280,7 @@ private fun AppShell(
                         settings = settings,
                         systemDark = systemDark,
                         versionName = versionName,
+                        onLanguageChange = onLanguageChange,
                         onThemeModeChange = onThemeModeChange,
                         onAmoledChange = onAmoledChange,
                         onNativeFallbackChange = onNativeFallbackChange

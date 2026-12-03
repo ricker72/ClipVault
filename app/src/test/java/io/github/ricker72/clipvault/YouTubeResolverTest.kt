@@ -1,9 +1,11 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.ANDROID_PROFILE
 import io.github.ricker72.clipvault.data.InnertubeFormat
 import io.github.ricker72.clipvault.data.InnertubePlayerResult
 import io.github.ricker72.clipvault.data.InnertubeProfile
+import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.VerificationRequiredException
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.youtubeVideoId
@@ -156,7 +158,8 @@ class YouTubeResolverTest {
         val error = assertThrows(IOException::class.java) {
             runBlocking { resolver.resolve(TestUrls.youtubeWatch) }
         }
-        assertTrue(error.message.orEmpty().contains("host permitido"))
+        assertTrue(error is LocalizedException)
+        assertEquals(R.string.error_youtube_download_host, (error as LocalizedException).messageRes)
     }
 
     @Test
@@ -189,6 +192,7 @@ class YouTubeResolverTest {
         val error = assertThrows(IOException::class.java) {
             runBlocking { resolver.resolve(TestUrls.youtubeWatch) }
         }
-        assertTrue(error.message.orEmpty().contains("audio"))
+        assertTrue(error is LocalizedException)
+        assertEquals(R.string.error_youtube_no_audio, (error as LocalizedException).messageRes)
     }
 }

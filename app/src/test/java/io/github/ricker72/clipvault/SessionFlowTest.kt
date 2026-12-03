@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.R
+import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.TrustedCookieJar
 import io.github.ricker72.clipvault.data.postTrusted
 import okhttp3.mockwebserver.MockResponse
@@ -50,7 +52,8 @@ class SessionFlowTest {
                 )
             }
 
-            assertTrue(error.message.orEmpty().contains("403 durante verificación"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_service_status, (error as LocalizedException).messageRes)
             assertNull(server.takeRequest().getHeader("Cookie"))
             assertEquals("sid=abc", server.takeRequest().getHeader("Cookie"))
             jar.clear()
@@ -84,7 +87,8 @@ class SessionFlowTest {
                 )
             }
 
-            assertTrue(error.message.orEmpty().contains("403 durante verificación"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_service_status, (error as LocalizedException).messageRes)
             assertEquals("sesion=abc", jar.headerFor(host))
             assertNull(server.takeRequest().getHeader("Cookie"))
         } finally {
@@ -149,7 +153,10 @@ class SessionFlowTest {
                     requireHttps = false
                 )
             }
-            assertEquals("El servicio respondió 422", error.message)
+            assertTrue(error is LocalizedException)
+            val localized = error as LocalizedException
+            assertEquals(R.string.error_service_status, localized.messageRes)
+            assertEquals(listOf(422, ""), localized.args)
         } finally {
             server.shutdown()
         }

@@ -1,4 +1,285 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ClipVault</string>
+    <string name="app_name" translatable="false">ClipVault</string>
+
+    <!-- Bottom navigation -->
+    <string name="tab_home">Home</string>
+    <string name="tab_downloads">Downloads</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Shared actions -->
+    <string name="action_open">Open</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_back">Back</string>
+    <string name="percent_complete" translatable="false">%1$d%%</string>
+
+    <!-- Link input -->
+    <string name="link_clear_cd">Clear link</string>
+
+    <!-- Home -->
+    <string name="home_tagline">Videos · Images · MP3</string>
+    <string name="home_headline">Download without a watermark</string>
+    <string name="home_subline">Choose a platform, paste the link, and download.</string>
+    <string name="home_privacy_description">Privacy policy</string>
+    <string name="home_link_label">%1$s link</string>
+    <string name="home_link_placeholder">Paste the %1$s link here…</string>
+    <string name="home_paste">Paste</string>
+    <string name="home_preview">Preview</string>
+    <string name="home_empty_title">Paste a link to see the preview</string>
+    <string name="home_empty_subtitle">%1$s · no watermark</string>
+    <string name="home_searching">Finding the video…</string>
+    <string name="home_feature_watermark">No watermark</string>
+    <string name="home_feature_fast">Super fast</string>
+    <string name="home_feature_quality">HD and MP3</string>
+
+    <!-- Home feedback -->
+    <string name="toast_paste_link">Paste a %1$s link</string>
+    <string name="toast_invalid_link">Paste a valid %1$s link</string>
+    <string name="toast_native_applied">App method used</string>
+    <string name="toast_no_media">No media found at that link</string>
+    <string name="toast_link_error">Could not process the link</string>
+    <string name="toast_native_error">The app method could not resolve the link either</string>
+    <string name="toast_native_settings">You can enable the app method in Settings › Downloads</string>
+    <string name="toast_clipboard_empty">Clipboard is empty</string>
+    <string name="toast_link_pasted">Link pasted ✓</string>
+    <string name="toast_download_start_failed">Could not start the download</string>
+    <string name="toast_storage_permission">Grant storage permission and tap Download again</string>
+    <string name="toast_download_cancelled">Download cancelled</string>
+    <string name="toast_file_not_ready">The file is not ready yet</string>
+    <string name="toast_no_app_to_open">No app can open this file</string>
+
+    <!-- Download labels and records -->
+    <string name="download_label_generic">Download</string>
+    <string name="download_label_video">Video %1$s</string>
+    <string name="download_label_audio">MP3 audio</string>
+    <string name="download_description_video">%1$s video from %2$s</string>
+    <string name="download_description_audio">%1$s audio from %2$s</string>
+    <string name="download_description_image">Image %1$d of %2$d</string>
+    <string name="format_video" translatable="false">MP4</string>
+    <string name="format_image">Image</string>
+    <string name="format_audio" translatable="false">MP3</string>
+
+    <!-- Preview -->
+    <string name="preview_default_title">%1$s video</string>
+    <string name="preview_up_to_quality">Up to %1$s</string>
+    <string name="preview_video">Video</string>
+    <string name="preview_play">Play</string>
+    <string name="preview_download">Download</string>
+    <string name="preview_cd">Preview of %1$s</string>
+    <string name="preview_play_cd">Play preview</string>
+    <string name="preview_player_title">Preview</string>
+    <string name="preview_close">Close preview</string>
+    <string name="preview_sound_on">With sound</string>
+    <string name="preview_sound_off">Muted</string>
+    <string name="preview_sound_enable">Enable sound</string>
+    <string name="preview_sound_disable">Mute</string>
+    <string name="preview_failed">Could not play the preview</string>
+    <string name="preview_image_cd">Image %1$d of %2$d</string>
+    <string name="preview_open_image">Open image</string>
+    <string name="preview_close_image">Close image</string>
+
+    <!-- Download options -->
+    <string name="options_title">Download</string>
+    <string name="options_subtitle">%1$s · choose format and quality</string>
+    <string name="options_video_section">Video</string>
+    <string name="options_video_section_description">Available qualities</string>
+    <string name="options_video_row">Video %1$s</string>
+    <string name="options_images_section">Images</string>
+    <string name="options_images_section_description">%1$s · JPG</string>
+    <string name="options_download_images">Download images</string>
+    <string name="options_audio_section">Audio</string>
+    <string name="options_audio_section_description">Extract the audio track</string>
+    <string name="options_audio_row">Audio %1$s</string>
+    <string name="options_audio_description">No video · %1$s</string>
+    <string name="options_size_variable">Variable size</string>
+    <string name="options_size_ready">Ready to download</string>
+    <string name="options_size_hd_audio">HD with audio</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_empty_subtitle">Your history starts with your first download</string>
+    <string name="downloads_total">Total: %1$d</string>
+    <string name="downloads_in_progress">In progress</string>
+    <string name="downloads_recent">Recent</string>
+    <string name="downloads_clear_history">Clear history</string>
+    <string name="downloads_empty_title">No downloads yet</string>
+    <string name="downloads_empty_message">Videos, images, and audio you download will appear here.</string>
+    <string name="downloads_go_home">Go to Home</string>
+    <string name="downloads_screen_title">Download</string>
+    <string name="downloads_cover_cd">Download cover</string>
+    <string name="downloads_thumbnail_cd">Download thumbnail</string>
+
+    <!-- Download statuses -->
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_failed">Download failed</string>
+    <string name="status_unavailable">Unavailable</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_processing">Processing</string>
+    <string name="status_downloading">Downloading</string>
+    <string name="status_preparing">Preparing download…</string>
+    <string name="status_download_cancelled">Download cancelled</string>
+    <string name="status_download_not_found">Download not found</string>
+    <string name="status_download_error">Download error</string>
+    <string name="status_download_done">Download complete</string>
+    <string name="status_download_paused">Download paused</string>
+    <string name="status_merging">Merging audio and video…</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Personalize appearance and review app information</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_subtitle">Select the app display language</string>
+    <string name="settings_language_system">System language</string>
+    <string name="settings_language_system_description">Follows the device language</string>
+    <string name="settings_language_detected">Detected: %1$s</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_english">English</string>
+    <string name="language_portuguese">Portuguese</string>
+    <string name="language_russian">Russian</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_subtitle">Applied immediately</string>
+    <string name="theme_system">System</string>
+    <string name="theme_system_description">Follows the device setting</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_light_description">Light background and dark text</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_dark_description">Deep background and violet details</string>
+    <string name="settings_amoled">Pure black (AMOLED)</string>
+    <string name="settings_amoled_description">Applies when the theme is dark</string>
+    <string name="settings_downloads_title">Downloads</string>
+    <string name="settings_downloads_subtitle">App method for TikTok and Facebook</string>
+    <string name="fallback_policy_ask">Always ask</string>
+    <string name="fallback_policy_ask_description">Ask for authorization if the primary method fails</string>
+    <string name="fallback_policy_allow">Allow automatically</string>
+    <string name="fallback_policy_allow_description">Try the app method without asking if the primary method fails</string>
+    <string name="fallback_policy_deny">Do not use the app method</string>
+    <string name="fallback_policy_deny_description">Only the primary method will be tried</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_label">Privacy policy</string>
+    <string name="settings_privacy_description">What the app processes and does not store</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_about_description">Download videos from TikTok, YouTube, and Facebook without watermarks, accounts, or advertising.</string>
+    <string name="settings_footer">Made carefully for your gallery</string>
+
+    <!-- Fallback consent -->
+    <string name="fallback_dialog_title">App method available</string>
+    <string name="fallback_dialog_message">The first method failed, but the app has its own method. Do you authorize using it?</string>
+    <string name="fallback_remember_decision">Remember my decision</string>
+    <string name="fallback_allow">Use app method</string>
+    <string name="fallback_deny">No, thanks</string>
+
+    <!-- Intro -->
+    <string name="intro_logo_cd">ClipVault logo</string>
+    <string name="intro_video">Video</string>
+    <string name="intro_music">Music</string>
+    <string name="intro_images">Images</string>
+    <string name="intro_video_badge" translatable="false">4K</string>
+    <string name="intro_video_formats" translatable="false">MP4 • MOV • Clips</string>
+    <string name="intro_music_formats" translatable="false">MP3 • WAV • Stems</string>
+    <string name="intro_images_badge" translatable="false">RAW</string>
+    <string name="intro_images_formats" translatable="false">PNG • JPG • SVG</string>
+    <string name="intro_tagline">Your smart vault for video, music, and images in one place.</string>
+    <string name="intro_pill_videos">Videos</string>
+    <string name="intro_pill_audio">Audio</string>
+    <string name="intro_pill_gallery">Gallery</string>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_skip_cd">Skip the presentation</string>
+
+    <!-- Privacy -->
+    <string name="privacy_dialog_title">Privacy policy</string>
+    <string name="privacy_accept">Got it</string>
+    <string name="privacy_body">ClipVault does not require an account or sign-in.\n\nIt does not collect personal data, has no analytics or advertising, and does not store a link history.\n\nWhat is processed:\n• The link you paste (TikTok, YouTube, or Facebook) is sent to the public sites needed to resolve the file; the app does not store it.\n• For YouTube, the app queries the public player directly from Kotlin; no web view, cookies, API keys, or tokens are used.\n• For TikTok and Facebook, if the primary method fails, the app asks for authorization before reading the content\'s public page. You can change this preference in Settings › Downloads; the app method does not sign in or bypass verification.\n• The downloaded file is saved only in Downloads/clipvault/ on your device.\n• Notifications are managed by Android.\n\nThe app does not read your gallery, access the microphone, read contacts, or obtain your location.\n\nPermissions: INTERNET and ACCESS_NETWORK_STATE for downloads; POST_NOTIFICATIONS is requested only when you start a download and can be denied.\n\nSecurity: all app traffic is HTTPS, clear text is blocked, redirects are validated, backup is disabled, and no logs containing links are written.\n\nYour data: because no data is collected, there are no profiles to review or delete. Delete downloaded files or uninstall the app whenever you want.\n\nThe full policy is in PRIVACY_POLICY.md in the repository.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_hd">HD downloads</string>
+    <string name="notification_channel_hd_description">Progress for downloads that merge audio and video</string>
+    <string name="notification_title">%1$s · %2$s</string>
+    <string name="notification_hd_success_title">Download completed</string>
+    <string name="notification_hd_failed_title">HD download failed</string>
+    <string name="phase_downloading_video">Downloading video…</string>
+    <string name="phase_downloading_audio">Downloading audio…</string>
+    <string name="phase_muxing">Merging audio and video…</string>
+    <string name="phase_publishing">Saving to Downloads…</string>
+    <string name="phase_done">Completed</string>
+    <string name="phase_failed">Error</string>
+    <string name="phase_cancelled">Cancelled</string>
+
+    <!-- HTTP operations -->
+    <string name="operation_generic">request</string>
+    <string name="operation_page">public page</string>
+    <string name="operation_facebook_page">Facebook public page</string>
+    <string name="operation_tiktok_page">TikTok public page</string>
+    <string name="operation_config">service configuration</string>
+    <string name="operation_verify">verification</string>
+    <string name="operation_search">search</string>
+    <string name="operation_player">player query</string>
+    <string name="operation_token">service token</string>
+    <string name="operation_size_probe">size probe</string>
+    <string name="operation_range">download range</string>
+    <string name="operation_file">file download</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong. Try again.</string>
+    <string name="error_unknown_platform">Unknown platform for this download</string>
+    <string name="error_invalid_url">Invalid URL</string>
+    <string name="error_scheme_not_allowed">URL scheme is not allowed</string>
+    <string name="error_url_credentials">URLs containing credentials are not allowed</string>
+    <string name="error_host_not_allowed">Host is not allowed</string>
+    <string name="error_download_host_not_allowed">The download link is not from an allowed host</string>
+    <string name="error_no_native_method">This platform has no app method</string>
+    <string name="error_no_downloadable_media">The resolver returned no downloadable media</string>
+    <string name="error_invalid_platform_link">Paste a valid %1$s link</string>
+    <string name="error_invalid_youtube_link">The YouTube link does not contain a valid video ID</string>
+    <string name="error_no_tiktok_media">TikTok did not expose public media at that link</string>
+    <string name="error_no_facebook_video">No public video was found at that Facebook link</string>
+    <string name="error_service_no_results">The Facebook service returned no results</string>
+    <string name="error_service_expired">The service configuration expired</string>
+    <string name="error_service_token">Could not obtain the service token</string>
+    <string name="error_service_no_video">The service returned neither a video nor images. Try another public link.</string>
+    <string name="error_service_no_video_link">The service did not return a video link. Try another public link.</string>
+    <string name="error_facebook_no_formats">No downloadable formats were found. Additional conversion is not available in the app.</string>
+    <string name="error_youtube_encrypted">YouTube returned an encrypted format that the app cannot decrypt</string>
+    <string name="error_youtube_no_formats">YouTube did not return downloadable formats for that video</string>
+    <string name="error_youtube_no_mp4_audio">YouTube did not return an MP4 video with audio</string>
+    <string name="error_youtube_no_audio">YouTube did not return an MP4 audio track to merge with the video</string>
+    <string name="error_youtube_no_download_link">YouTube did not return a valid download link</string>
+    <string name="error_youtube_download_host">The download link does not belong to an allowed host</string>
+    <string name="error_youtube_invalid_video_id">The YouTube video ID is invalid</string>
+    <string name="error_youtube_status">YouTube could not resolve the video (status: %1$s)</string>
+    <string name="error_service_status">The service responded %1$d during %2$s</string>
+    <string name="error_service_login_required">The service requested a login</string>
+    <string name="error_verification">The service requires verification that the app does not perform automatically</string>
+    <string name="error_no_redirect">Redirect has no destination</string>
+    <string name="error_too_many_redirects">Too many redirects</string>
+    <string name="error_response_too_large">Response is too large</string>
+    <string name="error_create_download_directory">Could not create the download directory</string>
+    <string name="error_file_too_large">The file exceeds the maximum allowed size</string>
+    <string name="error_range_failed">Range request failed with status %1$d</string>
+    <string name="error_create_output_directory">Could not create the output directory</string>
+    <string name="error_missing_mux_file">The %1$s file does not exist or is empty</string>
+    <string name="error_missing_mux_track">The file does not contain a %1$s track</string>
+    <string name="error_empty_output_file">The final file is empty</string>
+    <string name="error_create_downloads_directory">Could not create the Downloads directory</string>
+    <string name="error_create_download_file">Could not create the file in Downloads</string>
+    <string name="error_open_download_file">Could not open the destination file</string>
+    <string name="error_create_temporary_directory">Could not create the temporary directory</string>
+    <string name="error_hd_already_running">Another HD download is already running</string>
+    <string name="error_service_stopped">Service stopped</string>
+    <string name="error_hd_download_failed">Could not complete the HD download</string>
+
+    <plurals name="image_count">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <plurals name="download_label_images">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <plurals name="downloads_active">
+        <item quantity="one">%1$d active download</item>
+        <item quantity="other">%1$d active downloads</item>
+    </plurals>
 </resources>

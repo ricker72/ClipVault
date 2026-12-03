@@ -25,6 +25,7 @@ internal data class HdJobState(
     val phase: HdPhase,
     val fileName: String,
     val label: String = "",
+    val labelSpec: DownloadLabelSpec = DownloadLabelSpec.Legacy(label),
     val bytes: Long = 0L,
     val total: Long = 0L,
     val localUri: String? = null,

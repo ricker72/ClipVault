@@ -33,11 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.IconPack
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -122,16 +125,16 @@ internal fun DownloadsContent(
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text(
-                text = "Descargas",
+                text = stringResource(R.string.downloads_title),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = if (records.isEmpty()) {
-                    "Tu historial empieza con la primera descarga"
+                    stringResource(R.string.downloads_empty_subtitle)
                 } else {
-                    "${records.size} en total"
+                    stringResource(R.string.downloads_total, records.size)
                 },
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall
@@ -149,8 +152,12 @@ internal fun DownloadsContent(
                 if (sections.active.isNotEmpty()) {
                     item {
                         SectionHeader(
-                            title = "En curso",
-                            subtitle = activeSubtitle(sections.active.size)
+                            title = stringResource(R.string.downloads_in_progress),
+                            subtitle = pluralStringResource(
+                                R.plurals.downloads_active,
+                                sections.active.size,
+                                sections.active.size
+                            )
                         )
                     }
                     items(sections.active, key = { it.id }) { record ->
@@ -168,7 +175,7 @@ internal fun DownloadsContent(
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SectionHeader(
-                                title = "Recientes",
+                                title = stringResource(R.string.downloads_recent),
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(
@@ -176,7 +183,7 @@ internal fun DownloadsContent(
                                 modifier = Modifier.testTag("downloads_clear_history")
                             ) {
                                 Text(
-                                    text = "Borrar historial",
+                                    text = stringResource(R.string.downloads_clear_history),
                                     color = colors.textSecondary,
                                     style = MaterialTheme.typography.labelMedium
                                 )
@@ -242,14 +249,14 @@ private fun DownloadsEmptyState(onGoHome: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(20.dp))
         Text(
-            text = "Aún no hay descargas",
+            text = stringResource(R.string.downloads_empty_title),
             color = colors.textPrimary,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Los videos, imágenes y audios que descargues aparecerán aquí.",
+            text = stringResource(R.string.downloads_empty_message),
             color = colors.textSecondary,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center
@@ -263,7 +270,10 @@ private fun DownloadsEmptyState(onGoHome: () -> Unit) {
                 contentColor = colors.onPrimaryAction
             )
         ) {
-            Text(text = "Ir a Inicio", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = stringResource(R.string.downloads_go_home),
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }
@@ -361,6 +371,3 @@ private fun persistFinished(
     val finished = finishedSnapshots(records, states)
     if (finished.isNotEmpty()) DownloadRegistry.saveSnapshots(context, finished)
 }
-
-private fun activeSubtitle(count: Int): String =
-    if (count == 1) "1 descarga activa" else "$count descargas activas"

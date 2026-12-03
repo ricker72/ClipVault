@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -19,7 +21,7 @@ internal class FacebookResolver(private val userAgent: String = MOBILE_AGENT) : 
         val jar = TrustedCookieJar()
         try {
             val validated = Platform.FACEBOOK.extractUrl(url)
-                ?: throw IOException("Pega un enlace de Facebook válido")
+                ?: throw localizedException(R.string.error_invalid_platform_link, "Facebook")
 
             val allowed = AllowedHosts.forPlatform(Platform.FACEBOOK)
             val config = fetchConfig(allowed, jar)
@@ -33,7 +35,7 @@ internal class FacebookResolver(private val userAgent: String = MOBILE_AGENT) : 
                 operation = "verificación"
             )
             val accessToken = jsonString(verifyJson, "token")
-                ?: throw IOException("No se pudo verificar el enlace de Facebook")
+                ?: throw localizedException(R.string.error_service_no_video_link)
 
             val searchBody = buildString {
                 append("k_exp=").append(URLEncoder.encode(config.expiration, "UTF-8"))
@@ -54,14 +56,11 @@ internal class FacebookResolver(private val userAgent: String = MOBILE_AGENT) : 
                 operation = "búsqueda"
             )
             val html = jsonString(searchJson, "data")
-                ?: throw IOException("El servicio de Facebook no devolvió resultados")
+                ?: throw localizedException(R.string.error_service_no_results)
 
             val media = parseFacebookHtml(html)
             if (!media.hasVideo) {
-                throw IOException(
-                    "No se encontraron formatos descargables para ese vídeo. " +
-                        "La conversión adicional no está disponible en la app."
-                )
+                throw localizedException(R.string.error_facebook_no_formats)
             }
             media
         } finally {
@@ -89,9 +88,9 @@ internal class FacebookResolver(private val userAgent: String = MOBILE_AGENT) : 
 
         return FacebookConfig(
             expiration = pageValue(html, "k_exp")
-                ?: throw IOException("La configuración del servicio caducó"),
+                ?: throw localizedException(R.string.error_service_expired),
             token = pageValue(html, "k_token")
-                ?: throw IOException("La configuración del servicio caducó")
+                ?: throw localizedException(R.string.error_service_expired)
         )
     }
 

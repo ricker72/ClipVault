@@ -22,12 +22,13 @@ internal enum class NativeFallbackPolicy {
     DENY
 }
 
-/** Configuracion visual de la app. AMOLED solo aplica cuando el tema efectivo es oscuro. */
+/** Configuracion visual y de idioma de la app. */
 @Immutable
 internal data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
-    val nativeFallback: NativeFallbackPolicy = NativeFallbackPolicy.ASK
+    val nativeFallback: NativeFallbackPolicy = NativeFallbackPolicy.ASK,
+    val language: AppLanguage = AppLanguage.SYSTEM
 ) {
     fun usesAmoled(systemDark: Boolean): Boolean = amoled && themeMode.isDark(systemDark)
 }

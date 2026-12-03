@@ -4,6 +4,7 @@ import android.app.DownloadManager
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -57,8 +59,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
 import io.github.ricker72.clipvault.data.DownloadFormat
+import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadOutcome
 import io.github.ricker72.clipvault.data.DownloadPhase
 import io.github.ricker72.clipvault.data.DownloadPreview
@@ -86,7 +90,8 @@ internal fun DownloadScreen(
     source: DownloadSource,
     label: String,
     preview: DownloadPreview,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    labelSpec: DownloadLabelSpec = DownloadLabelSpec.Legacy(label)
 ) {
     val colors = LocalAppColors.current
     val accent = platform.brandColor
@@ -143,8 +148,9 @@ internal fun DownloadScreen(
     val progress = state.progress
     val bytes = state.bytes
     val total = state.total
-    val fileName = state.fileName ?: label
+    val fileName = state.fileName ?: localizedDownloadLabel(labelSpec, label)
     val localUri = state.localUri
+    val displayLabel = localizedDownloadLabel(labelSpec, label)
 
     // Fondo estatico: la animacion infinita gastaba bateria sin aportar informacion.
     val background = remember(colors.background, colors.surface, accent) {
@@ -164,13 +170,13 @@ internal fun DownloadScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Volver",
+                    contentDescription = stringResource(R.string.action_back),
                     tint = colors.textPrimary
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Descarga",
+                text = stringResource(R.string.downloads_screen_title),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() }
@@ -202,7 +208,7 @@ internal fun DownloadScreen(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
-                    text = statusLabel(outcome, status, cancelled, state.phase),
+                    text = stringResource(statusLabel(outcome, status, cancelled, state.phase).res()),
                     color = colors.textPrimary,
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
@@ -210,6 +216,12 @@ internal fun DownloadScreen(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
+                Text(
+                    text = displayLabel,
+                    color = colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
                 Text(
                     text = fileName,
                     color = colors.textSecondary,
@@ -233,7 +245,10 @@ internal fun DownloadScreen(
 
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = if (outcome == DownloadOutcome.DONE) "100%" else "$progress%",
+                        text = stringResource(
+                            R.string.percent_complete,
+                            if (outcome == DownloadOutcome.DONE) 100 else progress
+                        ),
                         color = stateColor,
                         style = MaterialTheme.typography.labelLarge
                     )
@@ -270,7 +285,7 @@ internal fun DownloadScreen(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Abrir", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.action_open), style = MaterialTheme.typography.labelLarge)
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -279,7 +294,11 @@ internal fun DownloadScreen(
                 onClick = {
                     cancelDownload(context, source)
                     cancelled = true
-                    Toast.makeText(context, "Descarga cancelada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.toast_download_cancelled),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     onBack()
                 },
                 enabled = outcome == DownloadOutcome.PENDING,
@@ -291,7 +310,7 @@ internal fun DownloadScreen(
                 Icon(Icons.Rounded.Cancel, contentDescription = null, tint = colors.textPrimary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Cancelar",
+                    text = stringResource(R.string.action_cancel),
                     color = colors.textPrimary,
                     style = MaterialTheme.typography.labelLarge
                 )
@@ -308,7 +327,7 @@ internal fun DownloadScreen(
             shape = MaterialTheme.shapes.medium
         ) {
             Text(
-                text = "Volver al inicio",
+                text = stringResource(R.string.action_back),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.labelLarge
             )
@@ -342,7 +361,7 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
         if (!imageUrl.isNullOrBlank()) {
             AsyncImage(
                 model = imageUrl,
-                contentDescription = "Portada de la descarga",
+                contentDescription = stringResource(R.string.downloads_cover_cd),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -377,11 +396,7 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
                 .padding(horizontal = 10.dp, vertical = 5.dp)
         ) {
             Text(
-                text = when (preview.format) {
-                    DownloadFormat.VIDEO -> "MP4"
-                    DownloadFormat.IMAGE -> "IMAGEN"
-                    DownloadFormat.AUDIO -> "MP3"
-                },
+                text = localizedFormatBadge(preview.format),
                 color = Color.White,
                 style = MaterialTheme.typography.labelSmall
             )
@@ -428,19 +443,42 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
     }
 }
 
-private fun statusLabel(
+internal enum class DownloadScreenStatus {
+    CANCELLED,
+    NOT_FOUND,
+    FAILED,
+    DONE,
+    PAUSED,
+    PROCESSING,
+    PREPARING,
+    DOWNLOADING
+}
+
+internal fun statusLabel(
     outcome: DownloadOutcome,
     status: Int,
     cancelled: Boolean,
     phase: DownloadPhase
-): String = when {
-    cancelled -> "Descarga cancelada"
-    outcome == DownloadOutcome.NOT_FOUND -> "Descarga no encontrada"
-    outcome == DownloadOutcome.FAILED -> "Error en la descarga"
-    outcome == DownloadOutcome.DONE -> "¡Descarga completada!"
-    outcome == DownloadOutcome.PAUSED -> "Descarga en pausa"
-    phase == DownloadPhase.POST_PROCESSING -> "Uniendo audio y vídeo..."
-    status == DownloadManager.STATUS_PAUSED -> "Descarga en pausa"
-    status == DownloadManager.STATUS_PENDING -> "Preparando descarga..."
-    else -> "Descargando..."
+): DownloadScreenStatus = when {
+    cancelled -> DownloadScreenStatus.CANCELLED
+    outcome == DownloadOutcome.NOT_FOUND -> DownloadScreenStatus.NOT_FOUND
+    outcome == DownloadOutcome.FAILED -> DownloadScreenStatus.FAILED
+    outcome == DownloadOutcome.DONE -> DownloadScreenStatus.DONE
+    outcome == DownloadOutcome.PAUSED -> DownloadScreenStatus.PAUSED
+    phase == DownloadPhase.POST_PROCESSING -> DownloadScreenStatus.PROCESSING
+    status == DownloadManager.STATUS_PAUSED -> DownloadScreenStatus.PAUSED
+    status == DownloadManager.STATUS_PENDING -> DownloadScreenStatus.PREPARING
+    else -> DownloadScreenStatus.DOWNLOADING
+}
+
+@StringRes
+internal fun DownloadScreenStatus.res(): Int = when (this) {
+    DownloadScreenStatus.CANCELLED -> R.string.status_download_cancelled
+    DownloadScreenStatus.NOT_FOUND -> R.string.status_download_not_found
+    DownloadScreenStatus.FAILED -> R.string.status_download_error
+    DownloadScreenStatus.DONE -> R.string.status_download_done
+    DownloadScreenStatus.PAUSED -> R.string.status_download_paused
+    DownloadScreenStatus.PROCESSING -> R.string.status_merging
+    DownloadScreenStatus.PREPARING -> R.string.status_preparing
+    DownloadScreenStatus.DOWNLOADING -> R.string.status_downloading
 }

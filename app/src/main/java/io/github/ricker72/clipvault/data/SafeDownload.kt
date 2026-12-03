@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -42,14 +44,14 @@ internal object SafeDownload {
     ): Long = withContext(Dispatchers.IO) {
         val parent = destination.parentFile
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            throw IOException("No se pudo crear la carpeta de descarga")
+            throw localizedException(R.string.error_create_download_directory)
         }
         if (destination.exists()) destination.delete()
 
         val (totalSize, supportsRange) = probe(url, allowedHosts, requireHttps)
 
         if (totalSize > MAX_DOWNLOAD_BYTES) {
-            throw IOException("El archivo supera el tamano maximo permitido")
+            throw localizedException(R.string.error_file_too_large)
         }
 
         if (totalSize >= MULTI_RANGE_THRESHOLD && supportsRange && connections > 1) {
@@ -142,7 +144,7 @@ internal object SafeDownload {
                 ) { chunk ->
                     val current = downloaded.addAndGet(chunk)
                     if (current > MAX_DOWNLOAD_BYTES) {
-                        throw IOException("El archivo supera el tamano maximo permitido")
+                        throw localizedException(R.string.error_file_too_large)
                     }
                     val now = System.nanoTime()
                     val prev = lastReportNanos.get()
@@ -184,7 +186,7 @@ internal object SafeDownload {
         try {
             val code = connection.responseCode
             if (code != 206 && code != 200) {
-                throw IOException("Range request fallo con codigo $code")
+                throw localizedException(R.string.error_range_failed, code)
             }
             connection.inputStream.use { input ->
                 RandomAccessFile(destination, "rw").use { raf ->
@@ -221,7 +223,7 @@ internal object SafeDownload {
         return try {
             val declared = connection.contentLengthLong
             if (declared > MAX_DOWNLOAD_BYTES) {
-                throw IOException("El archivo supera el tamano maximo permitido")
+                throw localizedException(R.string.error_file_too_large)
             }
             var total = when {
                 declared > 0 -> declared
@@ -241,7 +243,7 @@ internal object SafeDownload {
                         output.write(buffer, 0, read)
                         written += read
                         if (written > MAX_DOWNLOAD_BYTES) {
-                            throw IOException("El archivo supera el tamano maximo permitido")
+                            throw localizedException(R.string.error_file_too_large)
                         }
                         val now = System.nanoTime()
                         if (now - lastReport >= REPORT_INTERVAL_NANOS) {

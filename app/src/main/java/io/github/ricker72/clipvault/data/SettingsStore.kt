@@ -18,6 +18,9 @@ internal class SettingsStore(
         amoled = runCatching { prefs.getBoolean(KEY_AMOLED, false) }.getOrDefault(false),
         nativeFallback = parseNativeFallbackPolicy(
             runCatching { prefs.getString(KEY_NATIVE_FALLBACK, null) }.getOrNull()
+        ),
+        language = AppLanguage.fromStored(
+            runCatching { prefs.getString(KEY_LANGUAGE, null) }.getOrNull()
         )
     )
 
@@ -26,6 +29,7 @@ internal class SettingsStore(
             .putString(KEY_THEME_MODE, settings.themeMode.name)
             .putBoolean(KEY_AMOLED, settings.amoled)
             .putString(KEY_NATIVE_FALLBACK, settings.nativeFallback.name)
+            .putString(KEY_LANGUAGE, settings.language.name)
             .apply()
     }
 
@@ -34,5 +38,6 @@ internal class SettingsStore(
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_AMOLED = "amoled"
         const val KEY_NATIVE_FALLBACK = "native_fallback"
+        const val KEY_LANGUAGE = "language"
     }
 }

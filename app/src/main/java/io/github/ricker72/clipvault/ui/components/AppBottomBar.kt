@@ -12,8 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.ricker72.clipvault.AppTab
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
@@ -25,9 +27,27 @@ internal fun AppBottomBar(
 ) {
     val colors = LocalAppColors.current
     NavigationBar(containerColor = colors.surface) {
-        BottomItem(AppTab.HOME, "Inicio", painterResource(id = IconPack.home), selected, onSelect)
-        BottomItem(AppTab.DOWNLOADS, "Descargas", painterResource(id = IconPack.download), selected, onSelect)
-        BottomItem(AppTab.SETTINGS, "Ajustes", painterResource(id = IconPack.settings), selected, onSelect)
+        BottomItem(
+            tab = AppTab.HOME,
+            label = stringResource(R.string.tab_home),
+            icon = painterResource(id = IconPack.home),
+            selected = selected,
+            onSelect = onSelect
+        )
+        BottomItem(
+            tab = AppTab.DOWNLOADS,
+            label = stringResource(R.string.tab_downloads),
+            icon = painterResource(id = IconPack.download),
+            selected = selected,
+            onSelect = onSelect
+        )
+        BottomItem(
+            tab = AppTab.SETTINGS,
+            label = stringResource(R.string.tab_settings),
+            icon = painterResource(id = IconPack.settings),
+            selected = selected,
+            onSelect = onSelect
+        )
     }
 }
 

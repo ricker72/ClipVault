@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
@@ -70,14 +72,14 @@ internal class ResolverChain(
 
     private suspend fun attempt(resolver: PlatformResolver?, url: String): Attempt {
         if (resolver == null) {
-            return Attempt.Error(IOException("Esta plataforma no tiene método propio"))
+            return Attempt.Error(localizedException(R.string.error_no_native_method))
         }
         return try {
             val media = resolver.resolve(url)
             if (media.isUsable) {
                 Attempt.Ok(media)
             } else {
-                Attempt.Error(IOException("El resolvedor no devolvió medios descargables"))
+                Attempt.Error(localizedException(R.string.error_no_downloadable_media))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

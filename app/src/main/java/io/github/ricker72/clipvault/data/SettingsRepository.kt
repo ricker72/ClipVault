@@ -43,6 +43,11 @@ internal object SettingsRepository {
         mutate { current -> current.copy(nativeFallback = policy) }
     }
 
+    fun setLanguage(context: Context, language: AppLanguage) {
+        ensureLoaded(context)
+        mutate { current -> current.copy(language = language) }
+    }
+
     /** Reinicia el singleton para aislar pruebas instrumentadas. Solo uso interno. */
     internal fun resetForTests() {
         synchronized(lock) {

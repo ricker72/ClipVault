@@ -327,16 +327,16 @@ fun ClipVaultIntroOverlay(
             VaultLogo(
                 shimmerOffset = shimmerOffset,
                 onShimmerEnabled = !reduced,
-                contentDescription = "Logo de ClipVault"
+                contentDescription = stringResource(R.string.intro_logo_cd)
             )
         }
 
         // Tarjetas glassmorphism
         if (!reduced) {
             FloatingCard(
-                text = "Video",
+                text = stringResource(R.string.intro_video),
                 badge = "4K",
-                subtitle = "MP4 • MOV • Clips",
+                subtitle = stringResource(R.string.intro_video_formats),
                 icon = Icons.Rounded.Videocam,
                 accentStart = Color(0xFF6366F1),
                 accentEnd = Color(0xFF8B5CF6),
@@ -347,8 +347,8 @@ fun ClipVaultIntroOverlay(
                 visible = contentVisible
             )
             FloatingCard(
-                text = "Música",
-                subtitle = "MP3 • WAV • Stems",
+                text = stringResource(R.string.intro_music),
+                subtitle = stringResource(R.string.intro_music_formats),
                 icon = Icons.Rounded.MusicNote,
                 accentStart = Color(0xFF06B6D4),
                 accentEnd = Color(0xFF14B8A6),
@@ -360,9 +360,9 @@ fun ClipVaultIntroOverlay(
                 visible = contentVisible
             )
             FloatingCard(
-                text = "Imágenes",
+                text = stringResource(R.string.intro_images),
                 badge = "RAW",
-                subtitle = "PNG • JPG • SVG",
+                subtitle = stringResource(R.string.intro_images_formats),
                 icon = Icons.Rounded.Image,
                 accentStart = Color(0xFFEC4899),
                 accentEnd = Color(0xFFF97316),
@@ -417,7 +417,7 @@ fun ClipVaultIntroOverlay(
                 enter = fadeIn(animationSpec = appTween(600))
             ) {
                 Text(
-                    text = "Tu bóveda inteligente para video, música e imágenes en un solo lugar.",
+                    text = stringResource(R.string.intro_tagline),
                     color = Color.White.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -435,9 +435,9 @@ fun ClipVaultIntroOverlay(
                 .padding(bottom = 56.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Pill(icon = Icons.Rounded.Videocam, label = "Videos")
-                Pill(icon = Icons.Rounded.MusicNote, label = "Audio")
-                Pill(icon = Icons.Rounded.Image, label = "Galería")
+                Pill(icon = Icons.Rounded.Videocam, label = stringResource(R.string.intro_pill_videos))
+                Pill(icon = Icons.Rounded.MusicNote, label = stringResource(R.string.intro_pill_audio))
+                Pill(icon = Icons.Rounded.Image, label = stringResource(R.string.intro_pill_gallery))
             }
         }
 
@@ -447,14 +447,15 @@ fun ClipVaultIntroOverlay(
             enter = fadeIn(animationSpec = appTween(400)),
             modifier = Modifier.align(Alignment.TopEnd)
         ) {
+            val skipDescription = stringResource(R.string.intro_skip_cd)
             TextButton(
                 onClick = { skip() },
                 modifier = Modifier
                     .padding(16.dp)
-                    .semantics { contentDescription = "Omitir la presentación" }
+                    .semantics { contentDescription = skipDescription }
             ) {
                 Text(
-                    text = "Omitir",
+                    text = stringResource(R.string.intro_skip),
                     color = Color.White.copy(alpha = 0.75f),
                     style = MaterialTheme.typography.labelLarge
                 )

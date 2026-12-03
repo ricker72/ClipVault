@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navegação inferior -->
+    <string name="tab_home">Início</string>
+    <string name="tab_downloads">Downloads</string>
+    <string name="tab_settings">Definições</string>
+
+    <!-- Ações comuns -->
+    <string name="action_open">Abrir</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_remove">Remover</string>
+    <string name="action_back">Voltar</string>
+
+    <!-- Ligação -->
+    <string name="link_clear_cd">Limpar ligação</string>
+
+    <!-- Início -->
+    <string name="home_tagline">Vídeos · Imagens · MP3</string>
+    <string name="home_headline">Descarregar sem marca d\'água</string>
+    <string name="home_subline">Escolhe a plataforma, cola a ligação e descarrega.</string>
+    <string name="home_privacy_description">Política de privacidade</string>
+    <string name="home_link_label">Ligação do %1$s</string>
+    <string name="home_link_placeholder">Cola aqui a ligação do %1$s…</string>
+    <string name="home_paste">Colar</string>
+    <string name="home_preview">Pré-visualização</string>
+    <string name="home_empty_title">Cola uma ligação para ver a pré-visualização</string>
+    <string name="home_empty_subtitle">%1$s · sem marca d\'água</string>
+    <string name="home_searching">A procurar o vídeo…</string>
+    <string name="home_feature_watermark">Sem marca d\'água</string>
+    <string name="home_feature_fast">Super rápido</string>
+    <string name="home_feature_quality">HD e MP3</string>
+
+    <!-- Avisos -->
+    <string name="toast_paste_link">Cola uma ligação do %1$s</string>
+    <string name="toast_invalid_link">Cola uma ligação válida do %1$s</string>
+    <string name="toast_native_applied">Método próprio utilizado</string>
+    <string name="toast_no_media">Não foram encontradas médias nessa ligação</string>
+    <string name="toast_link_error">Não foi possível processar a ligação</string>
+    <string name="toast_native_error">O método próprio também não conseguiu resolver a ligação</string>
+    <string name="toast_native_settings">Podes ativar o método próprio em Definições › Downloads</string>
+    <string name="toast_clipboard_empty">Área de transferência vazia</string>
+    <string name="toast_link_pasted">Ligação colada ✓</string>
+    <string name="toast_download_start_failed">Não foi possível iniciar o download</string>
+    <string name="toast_storage_permission">Concede permissão de armazenamento e toca novamente em Descarregar</string>
+    <string name="toast_download_cancelled">Download cancelado</string>
+    <string name="toast_file_not_ready">O ficheiro ainda não está pronto</string>
+    <string name="toast_no_app_to_open">Nenhuma app pode abrir este ficheiro</string>
+
+    <!-- Etiquetas das descargas -->
+    <string name="download_label_generic">Download</string>
+    <string name="download_label_video">Vídeo %1$s</string>
+    <string name="download_label_audio">Áudio MP3</string>
+    <string name="download_description_video">Vídeo %1$s do %2$s</string>
+    <string name="download_description_audio">Áudio %1$s do %2$s</string>
+    <string name="download_description_image">Imagem %1$d de %2$d</string>
+    <string name="format_image">Imagem</string>
+
+    <!-- Pré-visualização -->
+    <string name="preview_default_title">Vídeo do %1$s</string>
+    <string name="preview_up_to_quality">Até %1$s</string>
+    <string name="preview_video">Vídeo</string>
+    <string name="preview_play">Reproduzir</string>
+    <string name="preview_download">Descarregar</string>
+    <string name="preview_cd">Pré-visualização de %1$s</string>
+    <string name="preview_play_cd">Reproduzir pré-visualização</string>
+    <string name="preview_player_title">Pré-visualização</string>
+    <string name="preview_close">Fechar pré-visualização</string>
+    <string name="preview_sound_on">Com som</string>
+    <string name="preview_sound_off">Sem som</string>
+    <string name="preview_sound_enable">Ativar som</string>
+    <string name="preview_sound_disable">Desativar som</string>
+    <string name="preview_failed">Não foi possível reproduzir a pré-visualização</string>
+    <string name="preview_image_cd">Imagem %1$d de %2$d</string>
+    <string name="preview_open_image">Abrir imagem</string>
+    <string name="preview_close_image">Fechar imagem</string>
+
+    <!-- Opções de descarga -->
+    <string name="options_title">Descarregar</string>
+    <string name="options_subtitle">%1$s · escolhe formato e qualidade</string>
+    <string name="options_video_section">Vídeo</string>
+    <string name="options_video_section_description">Qualidades disponíveis</string>
+    <string name="options_video_row">Vídeo %1$s</string>
+    <string name="options_images_section">Imagens</string>
+    <string name="options_images_section_description">%1$s em JPG</string>
+    <string name="options_download_images">Descarregar imagens</string>
+    <string name="options_audio_section">Áudio</string>
+    <string name="options_audio_section_description">Extrai a faixa de áudio</string>
+    <string name="options_audio_row">Áudio %1$s</string>
+    <string name="options_audio_description">Sem vídeo · %1$s</string>
+    <string name="options_size_variable">Tamanho variável</string>
+    <string name="options_size_ready">Pronto para descarregar</string>
+    <string name="options_size_hd_audio">HD com áudio</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_empty_subtitle">O histórico começa com o primeiro download</string>
+    <string name="downloads_total">Total: %1$d</string>
+    <string name="downloads_in_progress">Em curso</string>
+    <string name="downloads_recent">Recentes</string>
+    <string name="downloads_clear_history">Apagar histórico</string>
+    <string name="downloads_empty_title">Ainda não há downloads</string>
+    <string name="downloads_empty_message">Os vídeos, imagens e áudios descarregados aparecerão aqui.</string>
+    <string name="downloads_go_home">Ir para o Início</string>
+    <string name="downloads_screen_title">Download</string>
+    <string name="downloads_cover_cd">Capa do download</string>
+    <string name="downloads_thumbnail_cd">Miniatura do download</string>
+
+    <!-- Estados -->
+    <string name="status_cancelled">Cancelado</string>
+    <string name="status_completed">Concluído</string>
+    <string name="status_failed">Falha no download</string>
+    <string name="status_unavailable">Indisponível</string>
+    <string name="status_paused">Em pausa</string>
+    <string name="status_processing">A processar</string>
+    <string name="status_downloading">A descarregar</string>
+    <string name="status_preparing">A preparar o download…</string>
+    <string name="status_download_cancelled">Download cancelado</string>
+    <string name="status_download_not_found">Download não encontrado</string>
+    <string name="status_download_error">Erro no download</string>
+    <string name="status_download_done">Download concluído!</string>
+    <string name="status_download_paused">Download em pausa</string>
+    <string name="status_merging">A juntar áudio e vídeo…</string>
+
+    <!-- Definições -->
+    <string name="settings_title">Definições</string>
+    <string name="settings_subtitle">Personaliza a aparência e consulta a informação da app</string>
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_subtitle">Escolhe o idioma de exibição da app</string>
+    <string name="settings_language_system">Idioma do sistema</string>
+    <string name="settings_language_system_description">Segue o idioma do dispositivo</string>
+    <string name="settings_language_detected">Deteção: %1$s</string>
+    <string name="language_spanish">Espanhol</string>
+    <string name="language_english">Inglês</string>
+    <string name="language_portuguese">Português</string>
+    <string name="language_russian">Russo</string>
+    <string name="settings_appearance_title">Aparência</string>
+    <string name="settings_appearance_subtitle">Aplicada imediatamente</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_system_description">Segue a definição do dispositivo</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_light_description">Fundo claro e texto escuro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_dark_description">Fundo profundo com detalhes violeta</string>
+    <string name="settings_amoled">Preto puro (AMOLED)</string>
+    <string name="settings_amoled_description">Aplicado quando o tema é escuro</string>
+    <string name="settings_downloads_title">Downloads</string>
+    <string name="settings_downloads_subtitle">Método próprio para TikTok e Facebook</string>
+    <string name="fallback_policy_ask">Perguntar sempre</string>
+    <string name="fallback_policy_ask_description">Pedirá autorização se o método principal falhar</string>
+    <string name="fallback_policy_allow">Permitir automaticamente</string>
+    <string name="fallback_policy_allow_description">Tenta o método próprio sem perguntar quando o principal falhar</string>
+    <string name="fallback_policy_deny">Não usar o método próprio</string>
+    <string name="fallback_policy_deny_description">Será tentado apenas o método principal</string>
+    <string name="settings_privacy_title">Privacidade</string>
+    <string name="settings_privacy_label">Política de privacidade</string>
+    <string name="settings_privacy_description">O que a app processa e o que não guarda</string>
+    <string name="settings_about_title">Sobre</string>
+    <string name="settings_version">Versão %1$s</string>
+    <string name="settings_about_description">Descarrega vídeos do TikTok, YouTube e Facebook sem marcas d\'água, contas ou publicidade.</string>
+    <string name="settings_footer">Feito com cuidado para a tua galeria</string>
+
+    <!-- Consentimento -->
+    <string name="fallback_dialog_title">Método próprio disponível</string>
+    <string name="fallback_dialog_message">O primeiro método falhou, mas a app tem um método próprio. Autorizas a sua utilização?</string>
+    <string name="fallback_remember_decision">Recordar a minha decisão</string>
+    <string name="fallback_allow">Usar método próprio</string>
+    <string name="fallback_deny">Não, obrigado</string>
+
+    <!-- Introdução -->
+    <string name="intro_logo_cd">Logótipo do ClipVault</string>
+    <string name="intro_video">Vídeo</string>
+    <string name="intro_music">Música</string>
+    <string name="intro_images">Imagens</string>
+    <string name="intro_tagline">A tua cofre inteligente para vídeo, música e imagens num só lugar.</string>
+    <string name="intro_pill_videos">Vídeos</string>
+    <string name="intro_pill_audio">Áudio</string>
+    <string name="intro_pill_gallery">Galeria</string>
+    <string name="intro_skip">Ignorar</string>
+    <string name="intro_skip_cd">Ignorar a apresentação</string>
+
+    <!-- Privacidade -->
+    <string name="privacy_dialog_title">Política de privacidade</string>
+    <string name="privacy_accept">Entendido</string>
+    <string name="privacy_body">O ClipVault não requer conta nem início de sessão.\n\nNão recolhe dados pessoais, não tem analytics nem publicidade e não guarda histórico de ligações.\n\nO que é processado:\n• A ligação que colas (TikTok, YouTube ou Facebook) é enviada aos sites públicos necessários para resolver o ficheiro; a app não a armazena.\n• No YouTube, a app consulta diretamente o leitor público a partir do Kotlin; não usa vista web, cookies, chaves de API nem tokens.\n• No TikTok e no Facebook, se o método principal falhar, a app pede autorização antes de ler a página pública do conteúdo. Podes alterar esta preferência em Definições › Downloads; o método próprio não inicia sessão nem evita verificações.\n• O ficheiro descarregado é guardado apenas em Downloads/clipvault/ no teu dispositivo.\n• As notificações são geridas pelo sistema Android.\n\nA app não lê a tua galeria, não acede ao microfone, não lê contactos nem obtém a tua localização.\n\nPermissões: INTERNET e ACCESS_NETWORK_STATE para descarregar; POST_NOTIFICATIONS é solicitada apenas quando inicias um download e pode ser recusada.\n\nSegurança: todo o tráfego da app é HTTPS, o texto claro está bloqueado, as redireções são validadas, a cópia de segurança está desativada e não são escritos registos com ligações.\n\nOs teus dados: como não são recolhidos, não existem perfis para rever ou eliminar. Elimina os ficheiros descarregados ou desinstala a app quando quiseres.\n\nA política completa está em PRIVACY_POLICY.md no repositório.</string>
+
+    <!-- Notificações -->
+    <string name="notification_channel_hd">Downloads HD</string>
+    <string name="notification_channel_hd_description">Progresso dos downloads que juntam áudio e vídeo</string>
+    <string name="notification_title">%1$s · %2$s</string>
+    <string name="notification_hd_success_title">Download concluído</string>
+    <string name="notification_hd_failed_title">Falha no download HD</string>
+    <string name="phase_downloading_video">A descarregar vídeo…</string>
+    <string name="phase_downloading_audio">A descarregar áudio…</string>
+    <string name="phase_muxing">A juntar áudio e vídeo…</string>
+    <string name="phase_publishing">A guardar em Downloads…</string>
+    <string name="phase_done">Concluído</string>
+    <string name="phase_failed">Erro</string>
+    <string name="phase_cancelled">Cancelado</string>
+
+    <!-- Operações HTTP -->
+    <string name="operation_generic">pedido</string>
+    <string name="operation_page">página pública</string>
+    <string name="operation_facebook_page">página pública do Facebook</string>
+    <string name="operation_tiktok_page">página pública do TikTok</string>
+    <string name="operation_config">configuração do serviço</string>
+    <string name="operation_verify">verificação</string>
+    <string name="operation_search">pesquisa</string>
+    <string name="operation_player">consulta do leitor</string>
+    <string name="operation_token">token do serviço</string>
+    <string name="operation_size_probe">sonda de tamanho</string>
+    <string name="operation_range">intervalo de download</string>
+    <string name="operation_file">download do ficheiro</string>
+
+    <!-- Erros -->
+    <string name="error_generic">Ocorreu um erro. Tenta novamente.</string>
+    <string name="error_unknown_platform">Plataforma desconhecida para este download</string>
+    <string name="error_invalid_url">URL inválida</string>
+    <string name="error_scheme_not_allowed">Esquema de URL não permitido</string>
+    <string name="error_url_credentials">URLs com credenciais não são permitidos</string>
+    <string name="error_host_not_allowed">Host não permitido</string>
+    <string name="error_download_host_not_allowed">A ligação de download não pertence a um host permitido</string>
+    <string name="error_no_native_method">Esta plataforma não tem método próprio</string>
+    <string name="error_no_downloadable_media">O resolvedor não devolveu médias descarregáveis</string>
+    <string name="error_invalid_platform_link">Cola uma ligação válida do %1$s</string>
+    <string name="error_invalid_youtube_link">A ligação do YouTube não contém um identificador válido</string>
+    <string name="error_no_tiktok_media">O TikTok não expôs médias públicas nessa ligação</string>
+    <string name="error_no_facebook_video">Não foi encontrado um vídeo público nessa ligação do Facebook</string>
+    <string name="error_service_no_results">O serviço do Facebook não devolveu resultados</string>
+    <string name="error_service_expired">A configuração do serviço expirou</string>
+    <string name="error_service_token">Não foi possível obter o token do serviço</string>
+    <string name="error_service_no_video">O serviço não devolveu vídeo nem imagens. Tenta outra ligação pública.</string>
+    <string name="error_service_no_video_link">O serviço não devolveu uma ligação de vídeo. Tenta outra ligação pública.</string>
+    <string name="error_facebook_no_formats">Não foram encontrados formatos descarregáveis para esse vídeo. A conversão adicional não está disponível na app.</string>
+    <string name="error_youtube_encrypted">O YouTube devolveu um formato cifrado que a app não descifra</string>
+    <string name="error_youtube_no_formats">O YouTube não devolveu formatos descarregáveis para esse vídeo</string>
+    <string name="error_youtube_no_mp4_audio">O YouTube não devolveu um MP4 com áudio para esse vídeo</string>
+    <string name="error_youtube_no_audio">O YouTube não devolveu uma faixa de áudio MP4 para juntar ao vídeo</string>
+    <string name="error_youtube_no_download_link">O YouTube não devolveu uma ligação de download válida</string>
+    <string name="error_youtube_download_host">A ligação de download não pertence a um host permitido</string>
+    <string name="error_youtube_invalid_video_id">O identificador do vídeo do YouTube é inválido</string>
+    <string name="error_youtube_status">O YouTube não conseguiu resolver o vídeo (estado: %1$s)</string>
+    <string name="error_service_status">O serviço respondeu %1$d durante %2$s</string>
+    <string name="error_service_login_required">O serviço pede início de sessão</string>
+    <string name="error_verification">O serviço pede uma verificação que a app não realiza automaticamente</string>
+    <string name="error_no_redirect">Redireção sem destino</string>
+    <string name="error_too_many_redirects">Demasiadas redireções</string>
+    <string name="error_response_too_large">A resposta é demasiado grande</string>
+    <string name="error_create_download_directory">Não foi possível criar a pasta de download</string>
+    <string name="error_file_too_large">O ficheiro excede o tamanho máximo permitido</string>
+    <string name="error_range_failed">O pedido de intervalo falhou com o código %1$d</string>
+    <string name="error_create_output_directory">Não foi possível criar a pasta de saída</string>
+    <string name="error_missing_mux_file">O ficheiro %1$s não existe ou está vazio</string>
+    <string name="error_missing_mux_track">O ficheiro não contém uma faixa %1$s</string>
+    <string name="error_empty_output_file">O ficheiro final está vazio</string>
+    <string name="error_create_downloads_directory">Não foi possível criar a pasta Downloads</string>
+    <string name="error_create_download_file">Não foi possível criar o ficheiro em Downloads</string>
+    <string name="error_open_download_file">Não foi possível abrir o ficheiro de destino</string>
+    <string name="error_create_temporary_directory">Não foi possível criar a pasta temporária</string>
+    <string name="error_hd_already_running">Já existe um download HD em curso</string>
+    <string name="error_service_stopped">Serviço interrompido</string>
+    <string name="error_hd_download_failed">Não foi possível concluir o download HD</string>
+
+    <plurals name="image_count">
+        <item quantity="one">%1$d imagem</item>
+        <item quantity="many">%1$d imagens</item>
+        <item quantity="other">%1$d imagens</item>
+    </plurals>
+    <plurals name="download_label_images">
+        <item quantity="one">%1$d imagem</item>
+        <item quantity="many">%1$d imagens</item>
+        <item quantity="other">%1$d imagens</item>
+    </plurals>
+    <plurals name="downloads_active">
+        <item quantity="one">%1$d download ativo</item>
+        <item quantity="many">%1$d downloads ativos</item>
+        <item quantity="other">%1$d downloads ativos</item>
+    </plurals>
+</resources>

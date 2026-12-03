@@ -4,6 +4,9 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
+import io.github.ricker72.clipvault.data.localizedException
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -22,7 +25,7 @@ internal object DashMuxer {
         requireFile(audioFile, "audio")
         outputFile.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) {
-                throw IOException("No se pudo crear la carpeta de salida")
+                throw localizedException(R.string.error_create_output_directory)
             }
         }
 
@@ -63,7 +66,7 @@ internal object DashMuxer {
 
     private fun requireFile(file: File, label: String) {
         if (!file.isFile || file.length() <= 0L) {
-            throw IOException("El archivo de $label no existe o está vacío")
+            throw localizedException(R.string.error_missing_mux_file, label)
         }
     }
 
@@ -72,7 +75,7 @@ internal object DashMuxer {
             val mime = extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME).orEmpty()
             if (mime.startsWith(prefix, ignoreCase = true)) return index
         }
-        throw IOException("El archivo no contiene una pista ${prefix.trimEnd('/')}")
+        throw localizedException(R.string.error_missing_mux_track, prefix.trimEnd('/'))
     }
 
     private fun bufferSize(videoFormat: MediaFormat, audioFormat: MediaFormat): Int {

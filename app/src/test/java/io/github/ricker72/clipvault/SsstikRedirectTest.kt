@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.R
+import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.openTrustedConnection
 import io.github.ricker72.clipvault.data.parseHdImageUrls
 import io.github.ricker72.clipvault.data.readTextLimited
@@ -46,7 +48,8 @@ class SsstikRedirectTest {
                     requireHttps = false
                 )
             }
-            assertTrue(error.message.orEmpty().contains("Host no permitido"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_host_not_allowed, (error as LocalizedException).messageRes)
             assertEquals(0, forbiddenRequests.get())
         } finally {
             server.shutdown()
@@ -81,7 +84,8 @@ class SsstikRedirectTest {
                     requireHttps = false
                 )
             }
-            assertTrue(error.message.orEmpty().contains("Demasiadas redirecciones"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_too_many_redirects, (error as LocalizedException).messageRes)
             assertEquals(0, visited[3]!!.get())
             assertEquals(0, visited[4]!!.get())
         } finally {

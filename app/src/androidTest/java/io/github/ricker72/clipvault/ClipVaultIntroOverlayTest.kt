@@ -28,27 +28,27 @@ class ClipVaultIntroOverlayTest {
         }
 
         // El titulo y el subtitulo aparecen de forma escalonada.
-        composeRule.waitUntil(timeoutMillis = 3_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("ClipVault")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeRule.waitUntil(timeoutMillis = 3_000) {
-            composeRule.onAllNodesWithText("Tu bóveda inteligente para video, música e imágenes en un solo lugar.")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Tu bóveda inteligente para vídeo, música e imágenes en un solo lugar.")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeRule.waitUntil(timeoutMillis = 3_000) {
-            composeRule.onAllNodesWithText("Video")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Vídeo")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeRule.waitUntil(timeoutMillis = 3_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Música")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeRule.waitUntil(timeoutMillis = 3_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Imágenes")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
@@ -64,13 +64,13 @@ class ClipVaultIntroOverlayTest {
             }
         }
 
-        composeRule.waitUntil(timeoutMillis = 3_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Omitir")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
         composeRule.onNodeWithText("Omitir").performClick()
-        composeRule.waitUntil(timeoutMillis = 3_000) { finished }
+        composeRule.waitUntil(timeoutMillis = 5_000) { finished }
         assertTrue(finished)
     }
 

@@ -32,12 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /**
@@ -51,6 +54,7 @@ internal fun PreviewGallery(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
+    val context = LocalContext.current
     var viewerIndex by rememberSaveable { mutableIntStateOf(-1) }
     val pagerState = rememberPagerState(pageCount = { imageUrls.size })
 
@@ -69,13 +73,17 @@ internal fun PreviewGallery(
             ) { page ->
                 AsyncImage(
                     model = imageUrls[page],
-                    contentDescription = "Imagen ${page + 1} de ${imageUrls.size}",
+                    contentDescription = context.getString(
+                        R.string.preview_image_cd,
+                        page + 1,
+                        imageUrls.size
+                    ),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = "Abrir imagen"
+                            onClickLabel = context.getString(R.string.preview_open_image)
                         ) { viewerIndex = page }
                         .testTag("preview_gallery_page_$page")
                 )
@@ -132,6 +140,8 @@ private fun GalleryViewerDialog(
     initialIndex: Int,
     onDismiss: () -> Unit
 ) {
+    val colors = LocalAppColors.current
+    val context = LocalContext.current
     val viewerState = rememberPagerState(
         initialPage = initialIndex,
         pageCount = { imageUrls.size }
@@ -153,7 +163,11 @@ private fun GalleryViewerDialog(
             ) { page ->
                 AsyncImage(
                     model = imageUrls[page],
-                    contentDescription = "Imagen ${page + 1} de ${imageUrls.size}",
+                    contentDescription = context.getString(
+                        R.string.preview_image_cd,
+                        page + 1,
+                        imageUrls.size
+                    ),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -172,7 +186,7 @@ private fun GalleryViewerDialog(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Cerrar imagen",
+                    contentDescription = stringResource(R.string.preview_close_image),
                     tint = Color.White
                 )
             }

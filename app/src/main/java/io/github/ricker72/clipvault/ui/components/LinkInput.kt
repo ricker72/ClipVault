@@ -13,6 +13,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import io.github.ricker72.clipvault.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
@@ -46,7 +48,7 @@ internal fun LinkInput(
                 IconButton(onClick = { onValueChange("") }) {
                     Icon(
                         imageVector = Icons.Rounded.Clear,
-                        contentDescription = "Limpiar enlace",
+                        contentDescription = stringResource(R.string.link_clear_cd),
                         tint = colors.textSecondary
                     )
                 }

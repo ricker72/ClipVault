@@ -27,13 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.ui.components.brandColor
@@ -54,6 +57,7 @@ internal fun PreviewHero(
 ) {
     val colors = LocalAppColors.current
     val accent = platform.brandColor
+    val context = LocalContext.current
     val poster = media.previewImageUrl
     var posterFailed by remember(poster) { mutableStateOf(false) }
 
@@ -72,7 +76,7 @@ internal fun PreviewHero(
             if (poster != null && !posterFailed) {
                 AsyncImage(
                     model = poster,
-                    contentDescription = "Vista previa de ${media.title ?: platform.displayName}",
+                    contentDescription = context.getString(R.string.preview_cd, media.title ?: platform.displayName),
                     contentScale = ContentScale.Crop,
                     onError = { posterFailed = true },
                     modifier = Modifier.fillMaxSize()
@@ -100,76 +104,76 @@ internal fun PreviewHero(
                     )
                 }
             }
+        }
 
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))
+                    )
+                )
+        )
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.Start)
+                .padding(12.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.Black.copy(alpha = 0.62f))
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+                .testTag("preview_platform_badge"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = platform.brandIcon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = platform.displayName,
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+
+        if (!media.duration.isNullOrBlank()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))
-                        )
-                    )
-            )
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
+                    .align(Alignment.End)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color.Black.copy(alpha = 0.62f))
                     .padding(horizontal = 10.dp, vertical = 5.dp)
-                    .testTag("preview_platform_badge"),
-                verticalAlignment = Alignment.CenterVertically
+                    .testTag("preview_duration")
             ) {
-                Icon(
-                    imageVector = platform.brandIcon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = platform.displayName,
+                    text = media.duration,
                     color = Color.White,
                     style = MaterialTheme.typography.labelSmall
                 )
             }
+        }
 
-            if (!media.duration.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.Black.copy(alpha = 0.62f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                        .testTag("preview_duration")
-                ) {
-                    Text(
-                        text = media.duration,
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            }
-
-            if (media.hasPreview) {
-                IconButton(
-                    onClick = onPlay,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.92f))
-                        .testTag("preview_play")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "Reproducir vista previa",
-                        tint = Color.White,
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
+        if (media.hasPreview) {
+            IconButton(
+                onClick = onPlay,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.92f))
+                    .testTag("preview_play")
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(R.string.preview_play_cd),
+                    tint = Color.White,
+                    modifier = Modifier.size(34.dp)
+                )
             }
         }
     }

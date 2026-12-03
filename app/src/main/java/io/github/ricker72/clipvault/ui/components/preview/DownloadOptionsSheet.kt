@@ -42,12 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
@@ -91,12 +94,12 @@ internal fun DownloadOptionsSheet(
                 .padding(bottom = 28.dp)
         ) {
             Text(
-                text = "Descargar",
+                text = stringResource(R.string.options_title),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.titleLarge
             )
             Text(
-                text = "${platform.displayName} · elige formato y calidad",
+                text = stringResource(R.string.options_subtitle, platform.displayName),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 2.dp)
@@ -112,12 +115,15 @@ internal fun DownloadOptionsSheet(
 
             if (qualities.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(18.dp))
-                SectionHeader(title = "Vídeo", subtitle = "Calidades disponibles")
+                SectionHeader(
+                    title = stringResource(R.string.options_video_section),
+                    subtitle = stringResource(R.string.options_video_section_description)
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 qualities.forEach { quality ->
                     DownloadOptionRow(
                         icon = painterResource(id = IconPack.download),
-                        title = "Vídeo ${quality.label}",
+                        title = stringResource(R.string.options_video_row, quality.label),
                         subtitle = qualityDetail(quality, context),
                         badge = qualityBadge(quality),
                         accent = accent,
@@ -134,14 +140,18 @@ internal fun DownloadOptionsSheet(
             if (media.hasImages) {
                 Spacer(modifier = Modifier.height(6.dp))
                 SectionHeader(
-                    title = "Imágenes",
-                    subtitle = "${imageCountLabel(media.imageUrls.size)} en JPG"
+                    title = stringResource(R.string.options_images_section),
+                    subtitle = pluralStringResource(
+                        R.plurals.download_label_images,
+                        media.imageUrls.size,
+                        media.imageUrls.size
+                    )
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 DownloadOptionRow(
                     icon = null,
-                    title = "Descargar imágenes",
-                    subtitle = imageCountLabel(media.imageUrls.size),
+                    title = stringResource(R.string.options_download_images),
+                    subtitle = stringResource(R.string.options_images_section_description, media.imageUrls.size),
                     badge = null,
                     accent = colors.accent,
                     onClick = {
@@ -156,12 +166,15 @@ internal fun DownloadOptionsSheet(
             if (media.hasAudio) {
                 Spacer(modifier = Modifier.height(6.dp))
                 val audioLabel = audioFormatLabel(platform, media.audioExtension)
-                SectionHeader(title = "Audio", subtitle = "Extrae la pista de audio")
+                SectionHeader(
+                    title = stringResource(R.string.options_audio_section),
+                    subtitle = stringResource(R.string.options_audio_section_description)
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 DownloadOptionRow(
                     icon = null,
-                    title = "Audio $audioLabel",
-                    subtitle = "Sin vídeo · $audioLabel",
+                    title = stringResource(R.string.options_audio_row, audioLabel),
+                    subtitle = stringResource(R.string.options_audio_description, audioLabel),
                     badge = null,
                     accent = colors.primary,
                     onClick = {
@@ -239,7 +252,7 @@ private fun qualityDetail(quality: VideoQuality, context: Context): String {
     val size = if (quality.sizeBytes > 0L) {
         Formatter.formatShortFileSize(context, quality.sizeBytes)
     } else {
-        "Tamaño variable"
+        context.getString(R.string.options_size_variable)
     }
-    return if (quality.requiresMux) "$size · HD con audio" else "$size · listo para descargar"
+    return if (quality.requiresMux) "$size · ${context.getString(R.string.options_size_hd_audio)}" else "$size · ${context.getString(R.string.options_size_ready)}"
 }

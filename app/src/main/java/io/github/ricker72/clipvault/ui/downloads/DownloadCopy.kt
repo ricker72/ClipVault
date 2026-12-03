@@ -1,7 +1,11 @@
 package io.github.ricker72.clipvault.ui.downloads
 
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DownloadFormat
+import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadOutcome
 import io.github.ricker72.clipvault.data.DownloadPhase
 import io.github.ricker72.clipvault.data.DownloadRecord
@@ -60,6 +64,67 @@ internal fun partitionDownloads(
     return DownloadSections(active = active, history = history)
 }
 
+internal enum class CenterStatusLabel {
+    CANCELLED,
+    COMPLETED,
+    FAILED,
+    NOT_FOUND,
+    PROCESSING,
+    PAUSED,
+    DOWNLOADING
+}
+
+@StringRes
+internal fun CenterStatusLabel.res(): Int = when (this) {
+    CenterStatusLabel.CANCELLED -> R.string.status_cancelled
+    CenterStatusLabel.COMPLETED -> R.string.status_completed
+    CenterStatusLabel.FAILED -> R.string.status_failed
+    CenterStatusLabel.NOT_FOUND -> R.string.status_unavailable
+    CenterStatusLabel.PROCESSING -> R.string.status_processing
+    CenterStatusLabel.PAUSED -> R.string.status_paused
+    CenterStatusLabel.DOWNLOADING -> R.string.status_downloading
+}
+
+@StringRes
+internal fun formatBadgeResource(format: DownloadFormat): Int = when (format) {
+    DownloadFormat.VIDEO -> R.string.format_video
+    DownloadFormat.IMAGE -> R.string.format_image
+    DownloadFormat.AUDIO -> R.string.format_audio
+}
+
+/** Versión pura para tests JVM: devuelve copy en español sin recursos Android. */
+internal fun formatBadge(format: DownloadFormat): String = when (format) {
+    DownloadFormat.VIDEO -> "MP4"
+    DownloadFormat.IMAGE -> "IMAGEN"
+    DownloadFormat.AUDIO -> "MP3"
+}
+
+@PluralsRes
+internal val imageCountPluralRes: Int = R.plurals.image_count
+
+@StringRes
+internal fun downloadTitleResource(spec: DownloadLabelSpec): Int? = when (spec) {
+    is DownloadLabelSpec.VideoQuality -> R.string.download_label_video
+    is DownloadLabelSpec.Images -> null
+    DownloadLabelSpec.Audio -> R.string.download_label_audio
+    is DownloadLabelSpec.Legacy -> null
+}
+
+internal fun downloadStatusLabel(
+    outcome: DownloadOutcome,
+    phase: DownloadPhase,
+    cancelled: Boolean = false
+): CenterStatusLabel = when {
+    cancelled -> CenterStatusLabel.CANCELLED
+    outcome == DownloadOutcome.DONE -> CenterStatusLabel.COMPLETED
+    outcome == DownloadOutcome.FAILED -> CenterStatusLabel.FAILED
+    outcome == DownloadOutcome.NOT_FOUND -> CenterStatusLabel.NOT_FOUND
+    phase == DownloadPhase.POST_PROCESSING -> CenterStatusLabel.PROCESSING
+    outcome == DownloadOutcome.PAUSED -> CenterStatusLabel.PAUSED
+    else -> CenterStatusLabel.DOWNLOADING
+}
+
+/** Versión pura para tests JVM: devuelve copy en español sin recursos Android. */
 internal fun downloadCenterLabel(
     outcome: DownloadOutcome,
     phase: DownloadPhase,
@@ -74,11 +139,10 @@ internal fun downloadCenterLabel(
     else -> "Descargando"
 }
 
-internal fun formatBadge(format: DownloadFormat): String = when (format) {
-    DownloadFormat.VIDEO -> "MP4"
-    DownloadFormat.IMAGE -> "IMAGEN"
-    DownloadFormat.AUDIO -> "MP3"
-}
+internal fun labelSpecForRecord(record: DownloadRecord): DownloadLabelSpec =
+    record.labelSpec.takeIf { it !is DownloadLabelSpec.Legacy || it.value.isNotBlank() }
+        ?: DownloadLabelSpec.fromLegacy(record.label)
+        ?: DownloadLabelSpec.Legacy(record.label)
 
 /**
  * Snapshots que ya terminaron y aun no estan persistidos.

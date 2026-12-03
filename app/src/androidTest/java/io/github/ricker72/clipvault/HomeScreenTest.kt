@@ -16,7 +16,6 @@ import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.PlatformResolver
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
 import io.github.ricker72.clipvault.data.YouTubeResolver
-import io.github.ricker72.clipvault.ui.FALLBACK_CONSENT_MESSAGE
 import io.github.ricker72.clipvault.ui.HomeScreen
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
 import java.io.IOException
@@ -66,7 +65,7 @@ class HomeScreenTest {
             ClipVaultTheme {
                 HomeScreen(
                     youtubeResolver = fakeResolver,
-                    onDownloadStarted = { _, _, _, _ -> },
+                    onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false
                 )
             }
@@ -116,7 +115,7 @@ class HomeScreenTest {
             ClipVaultTheme {
                 HomeScreen(
                     youtubeResolver = slowFailingResolver,
-                    onDownloadStarted = { _, _, _, _ -> },
+                    onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false
                 )
             }
@@ -126,10 +125,10 @@ class HomeScreenTest {
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         )
         composeRule.onNodeWithTag("home_preview_button").performClick()
-        composeRule.onNodeWithText("Buscando el video...").assertIsDisplayed()
+        composeRule.onNodeWithText("Buscando el vídeo…").assertIsDisplayed()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Buscando el video...").fetchSemanticsNodes().isEmpty()
+            composeRule.onAllNodesWithText("Buscando el vídeo…").fetchSemanticsNodes().isEmpty()
         }
         composeRule.onNodeWithText("Pega un enlace para ver la vista previa").assertIsDisplayed()
     }
@@ -145,7 +144,7 @@ class HomeScreenTest {
             ClipVaultTheme {
                 HomeScreen(
                     youtubeResolver = fakeResolver,
-                    onDownloadStarted = { _, _, _, _ -> },
+                    onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
                     onNativeFallbackChange = { policy = it },
                     testRegistry = fallbackRegistry(primary, native)
@@ -159,7 +158,7 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("fallback_dialog").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText(FALLBACK_CONSENT_MESSAGE).assertIsDisplayed()
+        composeRule.onNodeWithText("El primer método ha fallado, pero existe el método propio de la aplicación. ¿Autorizas a usarlo?").assertIsDisplayed()
         assertEquals("El método propio no debe ejecutarse sin permiso", 0, native.calls)
 
         composeRule.onNodeWithTag("fallback_remember").performClick()
@@ -183,7 +182,7 @@ class HomeScreenTest {
             ClipVaultTheme {
                 HomeScreen(
                     youtubeResolver = fakeResolver,
-                    onDownloadStarted = { _, _, _, _ -> },
+                    onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
                     nativeFallback = NativeFallbackPolicy.ALLOW,
                     testRegistry = fallbackRegistry(primary, native)
@@ -212,7 +211,7 @@ class HomeScreenTest {
             ClipVaultTheme {
                 HomeScreen(
                     youtubeResolver = fakeResolver,
-                    onDownloadStarted = { _, _, _, _ -> },
+                    onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
                     nativeFallback = NativeFallbackPolicy.DENY,
                     testRegistry = fallbackRegistry(primary, native)

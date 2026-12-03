@@ -1,6 +1,8 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AllowedHosts
+import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.SafeDownload
 import kotlinx.coroutines.runBlocking
@@ -98,7 +100,8 @@ class SafeDownloadTest {
                 e
             }
             assertTrue("msg=${error?.message}", error is IOException)
-            assertTrue("msg=${error?.message}", error?.message.orEmpty().contains("host", ignoreCase = true))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_host_not_allowed, (error as LocalizedException).messageRes)
             assertTrue(!file.exists() || file.length() == 0L)
             assertEquals("HEAD", redirectServer.takeRequest().method)
             assertEquals("GET", redirectServer.takeRequest().method)

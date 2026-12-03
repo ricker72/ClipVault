@@ -1,9 +1,11 @@
 package io.github.ricker72.clipvault
 
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AllowedHosts
 import io.github.ricker72.clipvault.data.DownloadFormat
 import io.github.ricker72.clipvault.data.HTTP_PREFIX
 import io.github.ricker72.clipvault.data.HTTPS_PREFIX
+import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.YOUTUBE_API_HOST
 import io.github.ricker72.clipvault.data.decodeObfuscated
@@ -73,7 +75,8 @@ class SecurityControlsTest {
             val error = assertThrows(IOException::class.java) {
                 openTrustedConnection(url, allowHost = { true })
             }
-            assertTrue(error.message.orEmpty().contains("Esquema no permitido"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_scheme_not_allowed, (error as LocalizedException).messageRes)
 
             val connection = openTrustedConnection(
                 url,
@@ -144,7 +147,8 @@ class SecurityControlsTest {
                     requireHttps = false
                 )
             }
-            assertTrue(error.message.orEmpty().contains("Demasiadas redirecciones"))
+            assertTrue(error is LocalizedException)
+            assertEquals(R.string.error_too_many_redirects, (error as LocalizedException).messageRes)
             assertEquals(0, forbiddenHits.get())
         } finally {
             allowed.shutdown()

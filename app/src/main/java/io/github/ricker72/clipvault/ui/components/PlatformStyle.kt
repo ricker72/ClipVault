@@ -26,16 +26,4 @@ internal val Platform.brandIcon: ImageVector
         Platform.FACEBOOK -> Icons.Rounded.Public
     }
 
-internal val Platform.tagline: String
-    get() = when (this) {
-        Platform.TIKTOK -> "Videos · Imágenes · MP3"
-        Platform.YOUTUBE -> "Videos · MP4 · MP3"
-        Platform.FACEBOOK -> "Videos · HD · MP4"
-    }
 
-internal val Platform.headline: String
-    get() = when (this) {
-        Platform.TIKTOK -> "Descarga sin marca de agua"
-        Platform.YOUTUBE -> "Descarga videos y MP3 de YouTube"
-        Platform.FACEBOOK -> "Descarga videos de Facebook"
-    }

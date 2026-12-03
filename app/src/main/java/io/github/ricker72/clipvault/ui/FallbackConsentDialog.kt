@@ -19,12 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
-
-internal const val FALLBACK_CONSENT_MESSAGE =
-    "El primer método ha fallado, pero existe el Método Propio de la aplicación. ¿Autorizas a usarlo?"
 
 /**
  * Autorización explícita antes de usar el método propio. La decisión de
@@ -43,11 +42,11 @@ internal fun FallbackConsentDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("fallback_dialog"),
-        title = { Text("Método propio disponible") },
+        title = { Text(stringResource(R.string.fallback_dialog_title)) },
         text = {
             Column {
                 Text(
-                    text = FALLBACK_CONSENT_MESSAGE,
+                    text = stringResource(R.string.fallback_dialog_message),
                     color = colors.textPrimary,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -64,7 +63,7 @@ internal fun FallbackConsentDialog(
                 ) {
                     Checkbox(checked = remember, onCheckedChange = null)
                     Text(
-                        text = "Recordar mi decisión",
+                        text = stringResource(R.string.fallback_remember_decision),
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(start = 8.dp)
@@ -77,7 +76,7 @@ internal fun FallbackConsentDialog(
                 onClick = { onAllow(remember) },
                 modifier = Modifier.testTag("fallback_allow")
             ) {
-                Text("Usar método propio")
+                Text(stringResource(R.string.fallback_allow))
             }
         },
         dismissButton = {
@@ -85,7 +84,7 @@ internal fun FallbackConsentDialog(
                 onClick = { onDeny(remember) },
                 modifier = Modifier.testTag("fallback_deny")
             ) {
-                Text("No, gracias")
+                Text(stringResource(R.string.fallback_deny))
             }
         }
     )

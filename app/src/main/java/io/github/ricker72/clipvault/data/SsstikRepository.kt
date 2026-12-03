@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import androidx.annotation.StringRes
+import io.github.ricker72.clipvault.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -240,7 +242,7 @@ object SsstikRepository : PlatformResolver {
 
     override suspend fun resolve(videoUrl: String): DownloadMedia = withContext(Dispatchers.IO) {
         val validated = extractTikTokUrl(videoUrl)
-            ?: throw SsstikException("Pega un enlace de TikTok válido")
+            ?: throw localizedException(R.string.error_invalid_platform_link, "TikTok")
         val (token, cookie) = fetchToken()
 
         val body = buildString {
@@ -286,14 +288,14 @@ object SsstikRepository : PlatformResolver {
         )
 
         if (!finalMedia.hasVideo && !finalMedia.hasImages) {
-            throw SsstikException("El servicio no devolvió un video ni imágenes. Prueba con otro enlace público.")
+            throw localizedException(R.string.error_service_no_video)
         }
         finalMedia
     }
 
     suspend fun resolveDownloadUrl(videoUrl: String): String =
         resolve(videoUrl).videoUrl
-            ?: throw SsstikException("El servicio no devolvió un enlace de video. Prueba con otro enlace público.")
+            ?: throw localizedException(R.string.error_service_no_video_link)
 
     /** Mejora best-effort: si falla, seguimos con las miniaturas del servicio. */
     private fun fetchHdImages(videoUrl: String): List<String> = try {
@@ -369,7 +371,7 @@ object SsstikRepository : PlatformResolver {
             val matcher = TOKEN_PATTERN.matcher(html)
             val token = if (matcher.find()) matcher.group(1) else null
             if (token.isNullOrBlank()) {
-                throw SsstikException("No se pudo obtener el token del servicio")
+                throw localizedException(R.string.error_service_token)
             }
             token to cookie
         } finally {

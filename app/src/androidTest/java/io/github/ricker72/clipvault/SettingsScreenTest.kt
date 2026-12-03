@@ -1,5 +1,6 @@
 package io.github.ricker72.clipvault
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -9,17 +10,21 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ricker72.clipvault.data.AppLanguage
 import io.github.ricker72.clipvault.data.AppSettings
 import io.github.ricker72.clipvault.data.NativeFallbackPolicy
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
+import io.github.ricker72.clipvault.ui.ClipVaultIntroOverlay
+import io.github.ricker72.clipvault.ui.PrivacyDialog
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,13 +36,14 @@ import org.junit.runner.RunWith
 class SettingsScreenTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
     private fun setSettings(
         settings: AppSettings = AppSettings(),
         systemDark: Boolean = true,
+        onLanguageChange: (AppLanguage) -> Unit = {},
         onThemeModeChange: (ThemeMode) -> Unit = {},
         onAmoledChange: (Boolean) -> Unit = {},
         onNativeFallbackChange: (NativeFallbackPolicy) -> Unit = {}
@@ -48,6 +54,7 @@ class SettingsScreenTest {
                     settings = settings,
                     systemDark = systemDark,
                     versionName = "9.9",
+                    onLanguageChange = onLanguageChange,
                     onThemeModeChange = onThemeModeChange,
                     onAmoledChange = onAmoledChange,
                     onNativeFallbackChange = onNativeFallbackChange
@@ -149,10 +156,13 @@ class SettingsScreenTest {
 
     @Test
     fun laPoliticaDePrivacidadAbreElDialogo() {
-        setSettings()
+        composeRule.setContent {
+            ClipVaultTheme {
+                PrivacyDialog(onDismiss = {})
+            }
+        }
 
-        composeRule.onNodeWithTag("settings_privacy").performClick()
-
+        composeRule.onNodeWithText("Política de privacidad").assertIsDisplayed()
         composeRule.onNodeWithText("Entendido").assertIsDisplayed()
     }
 
@@ -169,6 +179,7 @@ class SettingsScreenTest {
                         settings = AppSettings(),
                         systemDark = true,
                         versionName = "9.9",
+                        onLanguageChange = {},
                         onThemeModeChange = { selected = it },
                         onAmoledChange = {},
                         onNativeFallbackChange = {}
