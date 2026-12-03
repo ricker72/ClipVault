@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.ricker72.clipvault"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.2"
+        versionCode = 5
+        versionName = "2.3"
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
@@ -29,8 +29,31 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Keystore de depuración local: genera un APK instalable. No válido para Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            // Firma de release con keystore propio. Lee release-signing.properties
+            // (no versionada): storeFile, storePassword, keyAlias, keyPassword.
+            // Genera el keystore con:
+            //   keytool -genkeypair -v -keystore release-keystore.jks
+            //       -alias clipvault-release -keyalg RSA -keysize 2048 -validity 10000
+            // Si falta el archivo de propiedades, se usa la debug para builds locales.
+            val releaseProps = File("release-signing.properties")
+            signingConfig = if (releaseProps.exists()) {
+                signingConfigs.create("release").apply {
+                    val props = mutableMapOf<String, String>()
+                    releaseProps.readLines().forEach { line ->
+                        val trimmed = line.trim()
+                        if (trimmed.isNotEmpty() && trimmed.contains("=") && !trimmed.startsWith("#")) {
+                            val (key, value) = trimmed.split("=", limit = 2)
+                            props[key.trim()] = value.trim()
+                        }
+                    }
+                    storeFile = File(props["storeFile"] ?: "")
+                    storePassword = props["storePassword"] ?: ""
+                    keyAlias = props["keyAlias"] ?: ""
+                    keyPassword = props["keyPassword"] ?: ""
+                }
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -74,6 +97,11 @@ android {
             }
         }
     }
+}
+
+tasks.withType<Test>().configureEach {
+    // El smoke test de red real solo se activa con CLIPVAULT_SMOKE=true.
+    systemProperty("clipvault.smoke", System.getenv("CLIPVAULT_SMOKE") ?: "false")
 }
 
 dependencies {

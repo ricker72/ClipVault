@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ricker72.clipvault.data.AppLanguage
 import io.github.ricker72.clipvault.data.AppSettings
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
 import io.github.ricker72.clipvault.ui.ClipVaultIntroOverlay
@@ -46,7 +46,7 @@ class SettingsScreenTest {
         onLanguageChange: (AppLanguage) -> Unit = {},
         onThemeModeChange: (ThemeMode) -> Unit = {},
         onAmoledChange: (Boolean) -> Unit = {},
-        onNativeFallbackChange: (NativeFallbackPolicy) -> Unit = {}
+        onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit = {}
     ) {
         composeRule.setContent {
             ClipVaultTheme(darkTheme = settings.themeMode.isDark(systemDark)) {
@@ -57,7 +57,7 @@ class SettingsScreenTest {
                     onLanguageChange = onLanguageChange,
                     onThemeModeChange = onThemeModeChange,
                     onAmoledChange = onAmoledChange,
-                    onNativeFallbackChange = onNativeFallbackChange
+                    onExternalFallbackChange = onExternalFallbackChange
                 )
             }
         }
@@ -139,19 +139,19 @@ class SettingsScreenTest {
 
     @Test
     fun laSeccionDescargasMuestraLaPoliticaElegida() {
-        setSettings(settings = AppSettings(nativeFallback = NativeFallbackPolicy.DENY))
+        setSettings(settings = AppSettings(externalFallback = ExternalFallbackPolicy.DENY))
 
         composeRule.onNodeWithTag("native_fallback_DENY").performScrollTo().assertIsSelected()
     }
 
     @Test
     fun elegirLaPoliticaDeRespaldoNotificaAlLlamador() {
-        var selected: NativeFallbackPolicy? = null
-        setSettings(onNativeFallbackChange = { selected = it })
+        var selected: ExternalFallbackPolicy? = null
+        setSettings(onExternalFallbackChange = { selected = it })
 
         composeRule.onNodeWithTag("native_fallback_ALLOW").performScrollTo().performClick()
 
-        assertEquals(NativeFallbackPolicy.ALLOW, selected)
+        assertEquals(ExternalFallbackPolicy.ALLOW, selected)
     }
 
     @Test
@@ -182,7 +182,7 @@ class SettingsScreenTest {
                         onLanguageChange = {},
                         onThemeModeChange = { selected = it },
                         onAmoledChange = {},
-                        onNativeFallbackChange = {}
+                        onExternalFallbackChange = {}
                     )
                 }
             }

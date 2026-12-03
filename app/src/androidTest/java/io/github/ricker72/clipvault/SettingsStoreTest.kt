@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ricker72.clipvault.data.AppSettings
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.SettingsStore
 import io.github.ricker72.clipvault.data.ThemeMode
 import org.junit.After
@@ -95,9 +95,9 @@ class SettingsStoreTest {
     @Test
     fun escribeYLeeLaPoliticaDeRespaldo() {
         val store = freshStore()
-        store.write(AppSettings(nativeFallback = NativeFallbackPolicy.DENY))
+        store.write(AppSettings(externalFallback = ExternalFallbackPolicy.DENY))
 
-        assertEquals(NativeFallbackPolicy.DENY, store.read().nativeFallback)
+        assertEquals(ExternalFallbackPolicy.DENY, store.read().externalFallback)
     }
 
     @Test
@@ -106,7 +106,7 @@ class SettingsStoreTest {
         created += name
         prefs(name).edit().putString(SettingsStore.KEY_NATIVE_FALLBACK, "SIEMPRE").commit()
 
-        assertEquals(NativeFallbackPolicy.ASK, SettingsStore(context, name).read().nativeFallback)
+        assertEquals(ExternalFallbackPolicy.ASK, SettingsStore(context, name).read().externalFallback)
     }
 
     @Test
@@ -114,13 +114,13 @@ class SettingsStoreTest {
         val store = freshStore()
         store.write(AppSettings(themeMode = ThemeMode.DARK, amoled = true))
 
-        store.write(store.read().copy(nativeFallback = NativeFallbackPolicy.ALLOW))
+        store.write(store.read().copy(externalFallback = ExternalFallbackPolicy.ALLOW))
 
         assertEquals(
             AppSettings(
                 themeMode = ThemeMode.DARK,
                 amoled = true,
-                nativeFallback = NativeFallbackPolicy.ALLOW
+                externalFallback = ExternalFallbackPolicy.ALLOW
             ),
             store.read()
         )

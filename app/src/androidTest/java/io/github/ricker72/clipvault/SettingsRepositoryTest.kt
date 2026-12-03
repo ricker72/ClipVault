@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ricker72.clipvault.data.AppSettings
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.SettingsRepository
 import io.github.ricker72.clipvault.data.SettingsStore
 import io.github.ricker72.clipvault.data.ThemeMode
@@ -71,12 +71,12 @@ class SettingsRepositoryTest {
     fun cambiarLaPoliticaDeRespaldoActualizaElFlujoYPersiste() {
         SettingsRepository.ensureLoaded(context, prefsName)
 
-        SettingsRepository.setNativeFallback(context, NativeFallbackPolicy.ALLOW)
+        SettingsRepository.setExternalFallback(context, ExternalFallbackPolicy.ALLOW)
 
-        assertEquals(NativeFallbackPolicy.ALLOW, SettingsRepository.settings.value.nativeFallback)
+        assertEquals(ExternalFallbackPolicy.ALLOW, SettingsRepository.settings.value.externalFallback)
         assertEquals(
-            NativeFallbackPolicy.ALLOW,
-            SettingsStore(context, prefsName).read().nativeFallback
+            ExternalFallbackPolicy.ALLOW,
+            SettingsStore(context, prefsName).read().externalFallback
         )
     }
 

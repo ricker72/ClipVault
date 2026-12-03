@@ -10,17 +10,19 @@ internal interface PlatformResolver {
     suspend fun resolve(url: String): DownloadMedia
 }
 
-/** Motor que resolvió el enlace: el método principal o el propio de la app. */
+/** Motor que resolvió el enlace: el método propio de la app o el servicio externo. */
 internal enum class ResolveEngine {
-    PRIMARY,
-    NATIVE
+    /** El método propio de la app (página pública de la plataforma). */
+    OWN,
+    /** Servicio externo (ssstik.io / fdownloader.net), solo con consentimiento. */
+    EXTERNAL
 }
 
-/** Resultado de intentar el método principal con la política de respaldo vigente. */
+/** Resultado de intentar el método propio con la política de respaldo vigente. */
 internal sealed interface ResolveOutcome {
     data class Success(val media: DownloadMedia, val engine: ResolveEngine) : ResolveOutcome
 
-    /** El principal falló y hay método propio, pero falta autorización. */
+    /** El propio falló y hay servicio externo, pero falta autorización. */
     data object FallbackAvailable : ResolveOutcome
 
     data class Failed(val error: Throwable) : ResolveOutcome
@@ -30,49 +32,49 @@ internal val DownloadMedia.isUsable: Boolean
     get() = hasVideo || hasImages || hasAudio
 
 /**
- * Encadena el método principal con el propio de la app. El respaldo nunca se
- * ejecuta sin que la política lo permita: `ASK` devuelve [ResolveOutcome.FallbackAvailable]
- * para que la interfaz pida autorización.
+ * Encadena el método propio de la app con el servicio externo. El respaldo
+ * externo nunca se ejecuta sin que la política lo permita: `ASK` devuelve
+ * [ResolveOutcome.FallbackAvailable] para que la interfaz pida autorización.
  */
 internal class ResolverChain(
     val platform: Platform,
-    private val primary: PlatformResolver,
-    private val native: PlatformResolver?
+    private val own: PlatformResolver,
+    private val external: PlatformResolver?
 ) {
-    val hasNativeFallback: Boolean get() = native != null
+    val hasExternalFallback: Boolean get() = external != null
 
     suspend fun resolve(
         url: String,
-        policy: NativeFallbackPolicy = NativeFallbackPolicy.ASK
+        policy: ExternalFallbackPolicy = ExternalFallbackPolicy.ASK
     ): ResolveOutcome {
-        val primaryResult = attempt(primary, url)
-        if (primaryResult is Attempt.Ok) {
-            return ResolveOutcome.Success(primaryResult.media, ResolveEngine.PRIMARY)
+        val ownResult = attempt(own, url)
+        if (ownResult is Attempt.Ok) {
+            return ResolveOutcome.Success(ownResult.media, ResolveEngine.OWN)
         }
-        val primaryError = (primaryResult as Attempt.Error).cause
+        val ownError = (ownResult as Attempt.Error).cause
 
-        if (native == null || policy == NativeFallbackPolicy.DENY) {
-            return ResolveOutcome.Failed(primaryError)
+        if (external == null || policy == ExternalFallbackPolicy.DENY) {
+            return ResolveOutcome.Failed(ownError)
         }
-        if (policy == NativeFallbackPolicy.ALLOW) {
-            return when (val nativeResult = attempt(native, url)) {
-                is Attempt.Ok -> ResolveOutcome.Success(nativeResult.media, ResolveEngine.NATIVE)
-                is Attempt.Error -> ResolveOutcome.Failed(nativeResult.cause)
+        if (policy == ExternalFallbackPolicy.ALLOW) {
+            return when (val externalResult = attempt(external, url)) {
+                is Attempt.Ok -> ResolveOutcome.Success(externalResult.media, ResolveEngine.EXTERNAL)
+                is Attempt.Error -> ResolveOutcome.Failed(externalResult.cause)
             }
         }
         return ResolveOutcome.FallbackAvailable
     }
 
-    /** Ejecuta el método propio aunque la política sea `ASK` (autorización explícita). */
-    suspend fun resolveNative(url: String): ResolveOutcome =
-        when (val nativeResult = attempt(native, url)) {
-            is Attempt.Ok -> ResolveOutcome.Success(nativeResult.media, ResolveEngine.NATIVE)
-            is Attempt.Error -> ResolveOutcome.Failed(nativeResult.cause)
+    /** Ejecuta el servicio externo aunque la política sea `ASK` (autorización explícita). */
+    suspend fun resolveExternal(url: String): ResolveOutcome =
+        when (val externalResult = attempt(external, url)) {
+            is Attempt.Ok -> ResolveOutcome.Success(externalResult.media, ResolveEngine.EXTERNAL)
+            is Attempt.Error -> ResolveOutcome.Failed(externalResult.cause)
         }
 
     private suspend fun attempt(resolver: PlatformResolver?, url: String): Attempt {
         if (resolver == null) {
-            return Attempt.Error(localizedException(R.string.error_no_native_method))
+            return Attempt.Error(localizedException(R.string.error_no_external_method))
         }
         return try {
             val media = resolver.resolve(url)
@@ -95,29 +97,31 @@ internal class ResolverChain(
 }
 
 /**
- * Registro de resolvedores por plataforma: el principal (servicio público o
- * YouTube nativo) y el propio, que sólo se usa como respaldo autorizado.
+ * Registro de resolvedores por plataforma: el método propio de la app primero
+ * (YouTube se consulta directamente), y el servicio externo
+ * (ssstik.io para TikTok, fdownloader.net para Facebook) solo como respaldo
+ * con consentimiento del usuario.
  */
 internal class PlatformResolverRegistry(
     private val youtube: YouTubeResolver = YouTubeResolver(),
-    private val facebook: FacebookResolver = FacebookResolver(),
-    private val tiktok: PlatformResolver = SsstikRepository,
-    private val tiktokNative: PlatformResolver = TikTokNativeResolver(),
-    private val facebookNative: PlatformResolver = FacebookNativeResolver()
+    private val tiktokOwn: PlatformResolver = TikTokNativeResolver(),
+    private val tiktokExternal: PlatformResolver = SsstikRepository,
+    private val facebookOwn: PlatformResolver = FacebookNativeResolver(),
+    private val facebookExternal: PlatformResolver = FacebookResolver()
 ) {
     fun primary(platform: Platform): PlatformResolver = when (platform) {
-        Platform.TIKTOK -> tiktok
+        Platform.TIKTOK -> tiktokOwn
         Platform.YOUTUBE -> youtube
-        Platform.FACEBOOK -> facebook
+        Platform.FACEBOOK -> facebookOwn
     }
 
-    /** YouTube ya resuelve de forma nativa; TikTok y Facebook tienen respaldo propio. */
-    fun native(platform: Platform): PlatformResolver? = when (platform) {
-        Platform.TIKTOK -> tiktokNative
-        Platform.FACEBOOK -> facebookNative
+    /** Servicio externo de respaldo; nulo para YouTube (no lo usa). */
+    fun external(platform: Platform): PlatformResolver? = when (platform) {
+        Platform.TIKTOK -> tiktokExternal
+        Platform.FACEBOOK -> facebookExternal
         Platform.YOUTUBE -> null
     }
 
     fun chain(platform: Platform): ResolverChain =
-        ResolverChain(platform, primary(platform), native(platform))
+        ResolverChain(platform, primary(platform), external(platform))
 }

@@ -15,8 +15,8 @@ internal enum class ThemeMode {
     }
 }
 
-/** Política del método propio de respaldo para TikTok y Facebook. */
-internal enum class NativeFallbackPolicy {
+/** Política del servicio externo de respaldo para TikTok y Facebook. */
+internal enum class ExternalFallbackPolicy {
     ASK,
     ALLOW,
     DENY
@@ -27,7 +27,7 @@ internal enum class NativeFallbackPolicy {
 internal data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
-    val nativeFallback: NativeFallbackPolicy = NativeFallbackPolicy.ASK,
+    val externalFallback: ExternalFallbackPolicy = ExternalFallbackPolicy.ASK,
     val language: AppLanguage = AppLanguage.SYSTEM
 ) {
     fun usesAmoled(systemDark: Boolean): Boolean = amoled && themeMode.isDark(systemDark)
@@ -36,5 +36,5 @@ internal data class AppSettings(
 internal fun parseThemeMode(raw: String?): ThemeMode =
     ThemeMode.entries.firstOrNull { it.name == raw } ?: ThemeMode.SYSTEM
 
-internal fun parseNativeFallbackPolicy(raw: String?): NativeFallbackPolicy =
-    NativeFallbackPolicy.entries.firstOrNull { it.name == raw } ?: NativeFallbackPolicy.ASK
+internal fun parseExternalFallbackPolicy(raw: String?): ExternalFallbackPolicy =
+    ExternalFallbackPolicy.entries.firstOrNull { it.name == raw } ?: ExternalFallbackPolicy.ASK

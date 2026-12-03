@@ -38,9 +38,9 @@ internal object SettingsRepository {
         mutate { current -> current.copy(amoled = enabled) }
     }
 
-    fun setNativeFallback(context: Context, policy: NativeFallbackPolicy) {
+    fun setExternalFallback(context: Context, policy: ExternalFallbackPolicy) {
         ensureLoaded(context)
-        mutate { current -> current.copy(nativeFallback = policy) }
+        mutate { current -> current.copy(externalFallback = policy) }
     }
 
     fun setLanguage(context: Context, language: AppLanguage) {

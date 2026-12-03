@@ -16,7 +16,7 @@ internal class SettingsStore(
             runCatching { prefs.getString(KEY_THEME_MODE, null) }.getOrNull()
         ),
         amoled = runCatching { prefs.getBoolean(KEY_AMOLED, false) }.getOrDefault(false),
-        nativeFallback = parseNativeFallbackPolicy(
+        externalFallback = parseExternalFallbackPolicy(
             runCatching { prefs.getString(KEY_NATIVE_FALLBACK, null) }.getOrNull()
         ),
         language = AppLanguage.fromStored(
@@ -28,7 +28,7 @@ internal class SettingsStore(
         prefs.edit()
             .putString(KEY_THEME_MODE, settings.themeMode.name)
             .putBoolean(KEY_AMOLED, settings.amoled)
-            .putString(KEY_NATIVE_FALLBACK, settings.nativeFallback.name)
+            .putString(KEY_NATIVE_FALLBACK, settings.externalFallback.name)
             .putString(KEY_LANGUAGE, settings.language.name)
             .apply()
     }

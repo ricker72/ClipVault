@@ -19,3 +19,9 @@ errors.txt
 failure.txt
 full_build.txt
 output.txt
+
+# Firma de release (no se sube al repositorio)
+*.jks
+*.keystore
+*release-signing.properties
+*release-keystore.properties

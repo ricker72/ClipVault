@@ -38,7 +38,7 @@ import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadSource
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.SettingsRepository
 import io.github.ricker72.clipvault.data.SettingsStore
@@ -161,7 +161,7 @@ internal fun AppNavigation(
     onLanguageChange: ((AppLanguage) -> Unit)? = null,
     onThemeModeChange: ((ThemeMode) -> Unit)? = null,
     onAmoledChange: ((Boolean) -> Unit)? = null,
-    onNativeFallbackChange: ((NativeFallbackPolicy) -> Unit)? = null,
+    onExternalFallbackChange: ((ExternalFallbackPolicy) -> Unit)? = null,
     requestNotifications: () -> Unit = {},
     requestStorage: () -> Unit = {}
 ) {
@@ -175,8 +175,8 @@ internal fun AppNavigation(
     val amoledChange = onAmoledChange ?: { enabled: Boolean ->
         SettingsRepository.setAmoled(context, enabled)
     }
-    val nativeFallbackChange = onNativeFallbackChange ?: { policy: NativeFallbackPolicy ->
-        SettingsRepository.setNativeFallback(context, policy)
+    val externalFallbackChange = onExternalFallbackChange ?: { policy: ExternalFallbackPolicy ->
+        SettingsRepository.setExternalFallback(context, policy)
     }
     val languageChanged = onLanguageChange ?: { language: AppLanguage ->
         SettingsRepository.setLanguage(context, language)
@@ -194,7 +194,7 @@ internal fun AppNavigation(
             onLanguageChange = languageChanged,
             onThemeModeChange = themeModeChange,
             onAmoledChange = amoledChange,
-            onNativeFallbackChange = nativeFallbackChange,
+            onExternalFallbackChange = externalFallbackChange,
             onTabChange = { screen = current.copy(tab = it, initialUrl = null) },
             onDownloadStarted = { platform, source, labelSpec, preview, label ->
                 DownloadRegistry.add(
@@ -235,7 +235,7 @@ private fun AppShell(
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
-    onNativeFallbackChange: (NativeFallbackPolicy) -> Unit,
+    onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit,
     onTabChange: (AppTab) -> Unit,
     onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
     requestNotifications: () -> Unit,
@@ -268,8 +268,8 @@ private fun AppShell(
                         onDownloadStarted = onDownloadStarted,
                         onRequestNotifications = requestNotifications,
                         onRequestStorage = requestStorage,
-                        nativeFallback = settings.nativeFallback,
-                        onNativeFallbackChange = onNativeFallbackChange
+                        externalFallback = settings.externalFallback,
+                        onExternalFallbackChange = onExternalFallbackChange
                     )
 
                     AppTab.DOWNLOADS -> DownloadsScreen(
@@ -283,7 +283,7 @@ private fun AppShell(
                         onLanguageChange = onLanguageChange,
                         onThemeModeChange = onThemeModeChange,
                         onAmoledChange = onAmoledChange,
-                        onNativeFallbackChange = onNativeFallbackChange
+                        onExternalFallbackChange = onExternalFallbackChange
                     )
                 }
             }

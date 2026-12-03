@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AppSettings
 import io.github.ricker72.clipvault.data.AppLanguage
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.data.effectiveAppLanguage
 import io.github.ricker72.clipvault.ui.PrivacyDialog
@@ -57,7 +57,7 @@ internal fun SettingsScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
-    onNativeFallbackChange: (NativeFallbackPolicy) -> Unit,
+    onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -145,11 +145,11 @@ internal fun SettingsScreen(
         Spacer(modifier = Modifier.height(12.dp))
         AppCard(contentPadding = PaddingValues(vertical = 8.dp)) {
             Column(modifier = Modifier.selectableGroup()) {
-                NativeFallbackPolicy.entries.forEach { policy ->
+                ExternalFallbackPolicy.entries.forEach { policy ->
                     FallbackPolicyRow(
                         policy = policy,
-                        selected = settings.nativeFallback == policy,
-                        onClick = { onNativeFallbackChange(policy) }
+                        selected = settings.externalFallback == policy,
+                        onClick = { onExternalFallbackChange(policy) }
                     )
                 }
             }
@@ -343,7 +343,7 @@ private fun AmoledRow(
 
 @Composable
 private fun FallbackPolicyRow(
-    policy: NativeFallbackPolicy,
+    policy: ExternalFallbackPolicy,
     selected: Boolean,
     onClick: () -> Unit
 ) {
@@ -378,23 +378,23 @@ private fun FallbackPolicyRow(
 }
 
 @Composable
-private fun NativeFallbackPolicy.label(): String = stringResource(labelRes())
+private fun ExternalFallbackPolicy.label(): String = stringResource(labelRes())
 
 @Composable
-private fun NativeFallbackPolicy.description(): String = stringResource(descriptionRes())
+private fun ExternalFallbackPolicy.description(): String = stringResource(descriptionRes())
 
 @StringRes
-private fun NativeFallbackPolicy.labelRes(): Int = when (this) {
-    NativeFallbackPolicy.ASK -> R.string.fallback_policy_ask
-    NativeFallbackPolicy.ALLOW -> R.string.fallback_policy_allow
-    NativeFallbackPolicy.DENY -> R.string.fallback_policy_deny
+private fun ExternalFallbackPolicy.labelRes(): Int = when (this) {
+    ExternalFallbackPolicy.ASK -> R.string.fallback_policy_ask
+    ExternalFallbackPolicy.ALLOW -> R.string.fallback_policy_allow
+    ExternalFallbackPolicy.DENY -> R.string.fallback_policy_deny
 }
 
 @StringRes
-private fun NativeFallbackPolicy.descriptionRes(): Int = when (this) {
-    NativeFallbackPolicy.ASK -> R.string.fallback_policy_ask_description
-    NativeFallbackPolicy.ALLOW -> R.string.fallback_policy_allow_description
-    NativeFallbackPolicy.DENY -> R.string.fallback_policy_deny_description
+private fun ExternalFallbackPolicy.descriptionRes(): Int = when (this) {
+    ExternalFallbackPolicy.ASK -> R.string.fallback_policy_ask_description
+    ExternalFallbackPolicy.ALLOW -> R.string.fallback_policy_allow_description
+    ExternalFallbackPolicy.DENY -> R.string.fallback_policy_deny_description
 }
 
 @Composable

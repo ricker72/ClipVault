@@ -26,9 +26,9 @@ import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /**
- * Autorización explícita antes de usar el método propio. La decisión de
- * recordar sólo se guarda si el usuario la marca; por defecto se pregunta
- * siempre.
+ * Autorización explícita antes de usar el servicio externo (ssstik.io /
+ * fdownloader.net) cuando el método propio falla. La decisión de recordar
+ * sólo se guarda si el usuario la marca; por defecto se pregunta siempre.
  */
 @Composable
 internal fun FallbackConsentDialog(

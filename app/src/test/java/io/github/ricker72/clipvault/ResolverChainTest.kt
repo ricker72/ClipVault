@@ -1,7 +1,7 @@
 package io.github.ricker72.clipvault
 
 import io.github.ricker72.clipvault.data.DownloadMedia
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.PlatformResolver
 import io.github.ricker72.clipvault.data.ResolveEngine
@@ -36,9 +36,9 @@ class ResolverChainTest {
         val native = FakeResolver { throw IOException("no deberia ejecutarse") }
         val chain = ResolverChain(Platform.TIKTOK, primary, native)
 
-        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", NativeFallbackPolicy.ASK)
+        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", ExternalFallbackPolicy.ASK)
 
-        assertEquals(ResolveOutcome.Success(sampleMedia, ResolveEngine.PRIMARY), outcome)
+        assertEquals(ResolveOutcome.Success(sampleMedia, ResolveEngine.OWN), outcome)
         assertEquals(0, native.calls)
     }
 
@@ -48,7 +48,7 @@ class ResolverChainTest {
         val native = FakeResolver { sampleMedia }
         val chain = ResolverChain(Platform.TIKTOK, primary, native)
 
-        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", NativeFallbackPolicy.ASK)
+        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", ExternalFallbackPolicy.ASK)
 
         assertTrue(outcome is ResolveOutcome.FallbackAvailable)
         assertEquals(0, native.calls)
@@ -60,9 +60,9 @@ class ResolverChainTest {
         val native = FakeResolver { sampleMedia }
         val chain = ResolverChain(Platform.TIKTOK, primary, native)
 
-        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", NativeFallbackPolicy.ALLOW)
+        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", ExternalFallbackPolicy.ALLOW)
 
-        assertEquals(ResolveOutcome.Success(sampleMedia, ResolveEngine.NATIVE), outcome)
+        assertEquals(ResolveOutcome.Success(sampleMedia, ResolveEngine.EXTERNAL), outcome)
         assertEquals(1, native.calls)
     }
 
@@ -72,7 +72,7 @@ class ResolverChainTest {
         val native = FakeResolver { sampleMedia }
         val chain = ResolverChain(Platform.TIKTOK, primary, native)
 
-        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", NativeFallbackPolicy.DENY)
+        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", ExternalFallbackPolicy.DENY)
 
         assertTrue(outcome is ResolveOutcome.Failed)
         assertEquals(0, native.calls)
@@ -84,7 +84,7 @@ class ResolverChainTest {
         val native = FakeResolver { sampleMedia }
         val chain = ResolverChain(Platform.TIKTOK, primary, native)
 
-        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", NativeFallbackPolicy.ASK)
+        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", ExternalFallbackPolicy.ASK)
 
         assertTrue(outcome is ResolveOutcome.FallbackAvailable)
     }
@@ -95,7 +95,7 @@ class ResolverChainTest {
         val native = FakeResolver { throw IOException("sin medios publicos") }
         val chain = ResolverChain(Platform.FACEBOOK, primary, native)
 
-        val outcome = chain.resolve("https://www.facebook.com/watch/?v=1", NativeFallbackPolicy.ALLOW)
+        val outcome = chain.resolve("https://www.facebook.com/watch/?v=1", ExternalFallbackPolicy.ALLOW)
 
         val failure = outcome as ResolveOutcome.Failed
         assertEquals("sin medios publicos", failure.error.message)
@@ -104,12 +104,12 @@ class ResolverChainTest {
     @Test
     fun youtubeNoTieneMetodoPropio() = runBlocking {
         val primary = FakeResolver { throw IOException("sin audio") }
-        val chain = ResolverChain(Platform.YOUTUBE, primary, native = null)
+        val chain = ResolverChain(Platform.YOUTUBE, primary, external = null)
 
-        val outcome = chain.resolve("https://www.youtube.com/watch?v=dQw4w9WgXcQ", NativeFallbackPolicy.ASK)
+        val outcome = chain.resolve("https://www.youtube.com/watch?v=dQw4w9WgXcQ", ExternalFallbackPolicy.ASK)
 
         assertTrue(outcome is ResolveOutcome.Failed)
-        assertEquals(false, chain.hasNativeFallback)
+        assertEquals(false, chain.hasExternalFallback)
     }
 
     @Test
@@ -118,9 +118,9 @@ class ResolverChainTest {
         val native = FakeResolver { sampleMedia }
         val chain = ResolverChain(Platform.TIKTOK, primary, native)
 
-        val outcome = chain.resolveNative("https://www.tiktok.com/@a/video/1")
+        val outcome = chain.resolveExternal("https://www.tiktok.com/@a/video/1")
 
-        assertEquals(ResolveOutcome.Success(sampleMedia, ResolveEngine.NATIVE), outcome)
+        assertEquals(ResolveOutcome.Success(sampleMedia, ResolveEngine.EXTERNAL), outcome)
         assertEquals(1, native.calls)
     }
 
@@ -131,17 +131,17 @@ class ResolverChainTest {
         val native = FakeResolver { throw IOException("no deberia ejecutarse") }
         val chain = ResolverChain(Platform.TIKTOK, primary, native)
 
-        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", NativeFallbackPolicy.ASK)
+        val outcome = chain.resolve("https://www.tiktok.com/@a/video/1", ExternalFallbackPolicy.ASK)
 
-        assertEquals(ResolveOutcome.Success(audioOnly, ResolveEngine.PRIMARY), outcome)
+        assertEquals(ResolveOutcome.Success(audioOnly, ResolveEngine.OWN), outcome)
         assertEquals(0, native.calls)
     }
 
     @Test
     fun sinMetodoPropioLaAutorizacionExplicitaFalla() = runBlocking {
-        val chain = ResolverChain(Platform.YOUTUBE, FakeResolver { sampleMedia }, native = null)
+        val chain = ResolverChain(Platform.YOUTUBE, FakeResolver { sampleMedia }, external = null)
 
-        val outcome = chain.resolveNative("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        val outcome = chain.resolveExternal("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
 
         assertTrue(outcome is ResolveOutcome.Failed)
     }
@@ -152,7 +152,7 @@ class ResolverChainTest {
         val native = FakeResolver { sampleMedia }
         val chain = ResolverChain(Platform.FACEBOOK, primary, native)
 
-        val outcome = chain.resolve("https://www.facebook.com/watch/?v=1", NativeFallbackPolicy.ASK)
+        val outcome = chain.resolve("https://www.facebook.com/watch/?v=1", ExternalFallbackPolicy.ASK)
 
         assertTrue(outcome is ResolveOutcome.FallbackAvailable)
         assertEquals(0, native.calls)

@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.InnertubePlayerResult
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.PlatformResolver
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
 import io.github.ricker72.clipvault.data.YouTubeResolver
@@ -46,12 +46,13 @@ private class CountingResolver(
 
 private fun fallbackRegistry(
     primary: PlatformResolver,
-    native: PlatformResolver
+    external: PlatformResolver
 ): PlatformResolverRegistry = PlatformResolverRegistry(
     youtube = fakeResolver,
-    tiktok = primary,
-    tiktokNative = native,
-    facebookNative = native
+    tiktokOwn = primary,
+    tiktokExternal = external,
+    facebookOwn = primary,
+    facebookExternal = external
 )
 
 @RunWith(AndroidJUnit4::class)
@@ -139,14 +140,14 @@ class HomeScreenTest {
         val native = CountingResolver {
             DownloadMedia(videoUrl = TIKTOK_VIDEO, title = "Demo propio")
         }
-        var policy: NativeFallbackPolicy? = null
+        var policy: ExternalFallbackPolicy? = null
         composeRule.setContent {
             ClipVaultTheme {
                 HomeScreen(
                     youtubeResolver = fakeResolver,
                     onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
-                    onNativeFallbackChange = { policy = it },
+                    onExternalFallbackChange = { policy = it },
                     testRegistry = fallbackRegistry(primary, native)
                 )
             }
@@ -158,8 +159,8 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("fallback_dialog").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("El primer método ha fallado, pero existe el método propio de la aplicación. ¿Autorizas a usarlo?").assertIsDisplayed()
-        assertEquals("El método propio no debe ejecutarse sin permiso", 0, native.calls)
+        composeRule.onNodeWithText("El método propio falló. ¿Autorizas usar el servicio externo (ssstik.io / fdownloader.net)?").assertIsDisplayed()
+        assertEquals("El servicio externo no debe ejecutarse sin permiso", 0, native.calls)
 
         composeRule.onNodeWithTag("fallback_remember").performClick()
         composeRule.onNodeWithTag("fallback_allow").performClick()
@@ -169,7 +170,7 @@ class HomeScreenTest {
         }
         assertEquals(1, native.calls)
         composeRule.onNodeWithText("Demo propio").assertIsDisplayed()
-        assertEquals(NativeFallbackPolicy.ALLOW, policy)
+        assertEquals(ExternalFallbackPolicy.ALLOW, policy)
     }
 
     @Test
@@ -184,7 +185,7 @@ class HomeScreenTest {
                     youtubeResolver = fakeResolver,
                     onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
-                    nativeFallback = NativeFallbackPolicy.ALLOW,
+                    externalFallback = ExternalFallbackPolicy.ALLOW,
                     testRegistry = fallbackRegistry(primary, native)
                 )
             }
@@ -213,7 +214,7 @@ class HomeScreenTest {
                     youtubeResolver = fakeResolver,
                     onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
-                    nativeFallback = NativeFallbackPolicy.DENY,
+                    externalFallback = ExternalFallbackPolicy.DENY,
                     testRegistry = fallbackRegistry(primary, native)
                 )
             }

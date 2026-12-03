@@ -65,7 +65,7 @@ import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.FacebookNativeResolver
 import io.github.ricker72.clipvault.data.FacebookResolver
 import io.github.ricker72.clipvault.data.MOBILE_AGENT
-import io.github.ricker72.clipvault.data.NativeFallbackPolicy
+import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
 import io.github.ricker72.clipvault.data.ResolveEngine
@@ -110,8 +110,8 @@ internal fun HomeScreen(
     onRequestNotifications: () -> Unit = {},
     onRequestStorage: () -> Unit = {},
     autoDetectClipboard: Boolean = true,
-    nativeFallback: NativeFallbackPolicy = NativeFallbackPolicy.ASK,
-    onNativeFallbackChange: (NativeFallbackPolicy) -> Unit = {},
+    externalFallback: ExternalFallbackPolicy = ExternalFallbackPolicy.ASK,
+    onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit = {},
     testRegistry: PlatformResolverRegistry? = null
 ) {
     val colors = LocalAppColors.current
@@ -136,9 +136,9 @@ internal fun HomeScreen(
         val facebookAgent = platformUserAgent(Platform.FACEBOOK, deviceUserAgent)
         PlatformResolverRegistry(
             youtube = youtubeResolver,
-            facebook = FacebookResolver(facebookAgent),
-            tiktokNative = TikTokNativeResolver(),
-            facebookNative = FacebookNativeResolver(facebookAgent)
+            facebookExternal = FacebookResolver(facebookAgent),
+            tiktokOwn = TikTokNativeResolver(),
+            facebookOwn = FacebookNativeResolver(facebookAgent)
         )
     }
 
@@ -201,12 +201,12 @@ internal fun HomeScreen(
         val chain = registry.chain(target)
         resolveJob = scope.launch {
             try {
-                when (val outcome = chain.resolve(link, nativeFallback)) {
+                when (val outcome = chain.resolve(link, externalFallback)) {
                     is ResolveOutcome.Success -> {
                         // Si otra resolucion tomo el relevo, esta ya no debe pintar nada.
                         if (!isActive) return@launch
                         media = outcome.media
-                        if (outcome.engine == ResolveEngine.NATIVE) {
+                        if (outcome.engine == ResolveEngine.EXTERNAL) {
                             Toast.makeText(
                                 context,
                                 context.getString(R.string.toast_native_applied),
@@ -252,7 +252,7 @@ internal fun HomeScreen(
 
     fun applyFallback(pending: PendingFallback, rememberDecision: Boolean) {
         pendingFallback = null
-        if (rememberDecision) onNativeFallbackChange(NativeFallbackPolicy.ALLOW)
+        if (rememberDecision) onExternalFallbackChange(ExternalFallbackPolicy.ALLOW)
         keyboardController?.hide()
         val requestId = resolveRequestId + 1
         resolveRequestId = requestId
@@ -262,7 +262,7 @@ internal fun HomeScreen(
         val chain = registry.chain(pending.target)
         resolveJob = scope.launch {
             try {
-                when (val outcome = chain.resolveNative(pending.link)) {
+                when (val outcome = chain.resolveExternal(pending.link)) {
                     is ResolveOutcome.Success -> {
                         if (!isActive) return@launch
                         media = outcome.media
@@ -297,7 +297,7 @@ internal fun HomeScreen(
 
     fun refuseFallback(rememberDecision: Boolean) {
         pendingFallback = null
-        if (rememberDecision) onNativeFallbackChange(NativeFallbackPolicy.DENY)
+        if (rememberDecision) onExternalFallbackChange(ExternalFallbackPolicy.DENY)
         Toast.makeText(
             context,
             context.getString(R.string.toast_native_settings),
@@ -628,7 +628,7 @@ internal fun HomeScreen(
     }
 }
 
-/** Enlace que espera la autorización para probar el método propio. */
+/** Enlace que espera la autorización para probar el servicio externo. */
 private data class PendingFallback(
     val link: String,
     val target: Platform
