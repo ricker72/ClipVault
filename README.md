@@ -65,7 +65,7 @@ Animated intro → Platform selector → Paste link
 
 | Verification | Result |
 |---|---|
-| JVM tests | **173 tests · 0 failures** |
+| JVM tests | **196 tests · 0 failures** |
 | Instrumented tests | **74 tests on device · 0 failures** |
 | Android Lint | **0 errors** (42 pre-existing icon warnings) |
 | Release APK | `clipvault.apk` generated, signed and installable |
