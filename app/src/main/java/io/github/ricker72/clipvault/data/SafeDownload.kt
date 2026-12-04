@@ -74,16 +74,79 @@ internal object SafeDownload {
                 requireHttps = requireHttps,
                 headers = headers,
                 knownTotal = totalSize.takeIf { it > 0 },
+                useRange = supportsRange,
                 onProgress = onProgress
             )
         }
     }
 
     /**
-     * Sondea tamano y soporte Range con HEAD (no consume el body).
-     * Si HEAD falla, devolvemos (-1, false) y se usa descarga simple.
+     * Sondea tamano y soporte Range con un GET de un solo byte.
+     *
+     * Algunos CDN (por ejemplo el de YouTube) responden `403` a un GET sin
+     * `Range` en las pistas adaptativas, pero `206` cuando se pide un rango.
+     * Por eso la sonda pide `bytes=0-0` y lee el total de `Content-Range`.
+     * Si el servidor no soporta rangos, el `HEAD` queda como respaldo.
      */
     private fun probe(
+        url: String,
+        allowedHosts: Set<String>,
+        requireHttps: Boolean,
+        headers: Map<String, String>
+    ): Pair<Long, Boolean> {
+        probeWithRange(url, allowedHosts, requireHttps, headers)?.let { return it }
+        return probeWithHead(url, allowedHosts, requireHttps, headers)
+    }
+
+    private fun probeWithRange(
+        url: String,
+        allowedHosts: Set<String>,
+        requireHttps: Boolean,
+        headers: Map<String, String>
+    ): Pair<Long, Boolean>? {
+        return try {
+            val connection = openTrustedConnection(
+                initialUrl = url,
+                allowHost = { host -> AllowedHosts.hostMatches(host, allowedHosts) },
+                configure = {
+                    requestMethod = "GET"
+                    headers.forEach { (name, value) -> setRequestProperty(name, value) }
+                    setRequestProperty("Range", "bytes=0-0")
+                    setRequestProperty("Accept-Encoding", "identity")
+                },
+                maxRedirects = 3,
+                requireHttps = requireHttps,
+                acceptedCodes = setOf(
+                    java.net.HttpURLConnection.HTTP_OK,
+                    java.net.HttpURLConnection.HTTP_PARTIAL
+                ),
+                operation = "sonda de tamano"
+            )
+            try {
+                val code = connection.responseCode
+                val totalFromRange = connection.getHeaderField("Content-Range")
+                    ?.substringAfterLast('/')
+                    ?.trim()
+                    ?.toLongOrNull()
+                val declared = connection.contentLengthLong
+                val total = when {
+                    totalFromRange != null && totalFromRange > 0 -> totalFromRange
+                    code == java.net.HttpURLConnection.HTTP_OK && declared > 0 -> declared
+                    else -> -1L
+                }
+                if (total <= 0) return null
+                val acceptRanges = connection.getHeaderField("Accept-Ranges")
+                    ?.equals("bytes", ignoreCase = true) == true
+                total to (code == java.net.HttpURLConnection.HTTP_PARTIAL || acceptRanges)
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun probeWithHead(
         url: String,
         allowedHosts: Set<String>,
         requireHttps: Boolean,
@@ -221,12 +284,18 @@ internal object SafeDownload {
         requireHttps: Boolean,
         headers: Map<String, String>,
         knownTotal: Long?,
+        useRange: Boolean,
         onProgress: (Long, Long) -> Unit
     ): Long {
+        val requestHeaders = if (useRange) {
+            headers + ("Range" to "bytes=0-")
+        } else {
+            headers
+        }
         val connection = openTrustedDownload(
             url = url,
             allowedHosts = allowedHosts,
-            headers = headers,
+            headers = requestHeaders,
             requireHttps = requireHttps,
             operation = "descarga del archivo"
         )

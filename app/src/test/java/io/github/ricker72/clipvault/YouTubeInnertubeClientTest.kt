@@ -3,9 +3,12 @@ package io.github.ricker72.clipvault
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.ANDROID_PROFILE
 import io.github.ricker72.clipvault.data.LocalizedException
+import io.github.ricker72.clipvault.data.VISIONOS_PROFILE
 import io.github.ricker72.clipvault.data.VerificationRequiredException
 import io.github.ricker72.clipvault.data.YOUTUBE_PLAYER_PATH
+import io.github.ricker72.clipvault.data.YOUTUBE_VISITOR_PATH
 import io.github.ricker72.clipvault.data.YouTubeInnertubeClient
+import io.github.ricker72.clipvault.data.parseVisitorId
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -84,6 +87,44 @@ class YouTubeInnertubeClientTest {
         } finally {
             server.shutdown()
         }
+    }
+
+    @Test
+    fun visionosObtieneElVisitanteYLoEnviaEnElReproductor() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody("{\"responseContext\":{\"visitorData\":\"VISITOR-123\"}}"))
+        server.enqueue(MockResponse().setBody(playerJson()))
+        server.start()
+
+        try {
+            clientFor(server).player(TestUrls.youtubeId, VISIONOS_PROFILE)
+            val visitorRequest = server.takeRequest()
+            val playerRequest = server.takeRequest()
+
+            assertEquals("POST", visitorRequest.method)
+            assertEquals(YOUTUBE_VISITOR_PATH, visitorRequest.path)
+            assertEquals("101", visitorRequest.getHeader("X-YouTube-Client-Name"))
+            assertEquals("1.02", visitorRequest.getHeader("X-YouTube-Client-Version"))
+            assertNull(visitorRequest.getHeader("X-Goog-Visitor-Id"))
+            assertEquals("VISIONOS", visitorRequest.body.readUtf8().let { body ->
+                Regex("\"clientName\":\"([^\"]+)\"").find(body)?.groupValues?.get(1)
+            })
+
+            assertEquals(YOUTUBE_PLAYER_PATH, playerRequest.path)
+            assertEquals("VISITOR-123", playerRequest.getHeader("X-Goog-Visitor-Id"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun extraeElVisitanteDelContextoDeRespuesta() {
+        assertEquals(
+            "VISITOR-123",
+            parseVisitorId("{\"responseContext\":{\"visitorData\":\"VISITOR-123\",\"maxAgeSeconds\":0}}")
+        )
+        assertNull(parseVisitorId("{\"responseContext\":{}}"))
+        assertNull(parseVisitorId("{"))
     }
 
     @Test

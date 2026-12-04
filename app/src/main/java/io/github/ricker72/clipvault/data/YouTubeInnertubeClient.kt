@@ -12,7 +12,9 @@ internal data class InnertubeProfile(
     val clientVersion: String,
     val clientId: String,
     val userAgent: String,
-    val extraJson: String = ""
+    val extraJson: String = "",
+    /** Cuando es `true`, se obtiene un visitante y se envía en `X-Goog-Visitor-Id`. */
+    val needsVisitor: Boolean = false
 )
 
 /** Cliente Android: entrega un MP4 progresivo con audio incluido y URL descargable. */
@@ -22,6 +24,21 @@ internal val ANDROID_PROFILE = InnertubeProfile(
     clientId = "3",
     userAgent = YOUTUBE_ANDROID_AGENT,
     extraJson = "\"androidSdkVersion\":33,\"osName\":\"Android\",\"osVersion\":\"13\""
+)
+
+/**
+ * Cliente VISIONOS: no ofrece formatos progresivos, pero sus URLs adaptativas
+ * permiten descargar el archivo completo por rangos. El reproductor exige el
+ * visitante (`X-Goog-Visitor-Id`); sin él responde `LOGIN_REQUIRED`.
+ */
+internal val VISIONOS_PROFILE = InnertubeProfile(
+    clientName = "VISIONOS",
+    clientVersion = "1.02",
+    clientId = "101",
+    userAgent = YOUTUBE_VISIONOS_AGENT,
+    extraJson = "\"deviceMake\":\"Apple\",\"deviceModel\":\"RealityDevice17,1\"," +
+        "\"osName\":\"visionOS\",\"osVersion\":\"26.5.23O471\"",
+    needsVisitor = true
 )
 
 internal data class InnertubeFormat(
@@ -55,24 +72,52 @@ internal typealias InnertubePlayerCall = suspend (String, InnertubeProfile) -> I
 internal class YouTubeInnertubeClient(
     private val apiHost: String = YOUTUBE_API_HOST,
     private val playerPath: String = YOUTUBE_PLAYER_PATH,
+    private val visitorPath: String = YOUTUBE_VISITOR_PATH,
     private val allowedHosts: Set<String> = AllowedHosts.forPlatform(Platform.YOUTUBE),
     private val requireHttps: Boolean = true
 ) {
+    /** El visitante dura horas; se reutiliza mientras viva esta instancia. */
+    @Volatile
+    private var cachedVisitorId: String? = null
+
     suspend fun player(videoId: String, profile: InnertubeProfile): InnertubePlayerResult =
         withContext(Dispatchers.IO) {
+            val visitorId = if (profile.needsVisitor) visitorId(videoId, profile) else null
             val response = postTrusted(
                 url = endpoint(),
                 allowedHosts = allowedHosts,
                 body = innertubePlayerBody(videoId, profile).toByteArray(Charsets.UTF_8),
-                headers = playerHeaders(profile),
+                headers = playerHeaders(profile, visitorId),
                 requireHttps = requireHttps,
                 operation = "consulta del reproductor de YouTube"
             )
             parseInnertubePlayer(response)
         }
 
+    /**
+     * Obtiene un identificador de visitante con el mismo contexto de cliente.
+     * Se hace por HTTP directo: no requiere cargar la portada ni aceptar cookies.
+     */
+    private fun visitorId(videoId: String, profile: InnertubeProfile): String? {
+        cachedVisitorId?.let { return it }
+        val response = postTrusted(
+            url = visitorEndpoint(),
+            allowedHosts = allowedHosts,
+            body = innertubePlayerBody(videoId, profile).toByteArray(Charsets.UTF_8),
+            headers = playerHeaders(profile, visitorId = null),
+            requireHttps = requireHttps,
+            operation = "consulta del visitante de YouTube"
+        )
+        val visitor = parseVisitorId(response) ?: return null
+        cachedVisitorId = visitor
+        return visitor
+    }
+
     private fun endpoint(): String =
         if (requireHttps) trustedUrl(apiHost, playerPath) else "$HTTP_PREFIX$apiHost$playerPath"
+
+    private fun visitorEndpoint(): String =
+        if (requireHttps) trustedUrl(apiHost, visitorPath) else "$HTTP_PREFIX$apiHost$visitorPath"
 }
 
 /** Cuerpo JSON de `player`; sólo contiene el contexto del cliente y el id validado. */
@@ -93,13 +138,27 @@ internal fun innertubePlayerBody(videoId: String, profile: InnertubeProfile): St
     }
 }
 
-private fun playerHeaders(profile: InnertubeProfile): Map<String, String> = mapOf(
-    "Content-Type" to "application/json",
-    "Accept" to "application/json",
-    "User-Agent" to sanitizeHeaderValue(profile.userAgent),
-    "X-YouTube-Client-Name" to sanitizeHeaderValue(profile.clientId, maxLength = 16),
-    "X-YouTube-Client-Version" to sanitizeHeaderValue(profile.clientVersion, maxLength = 64)
-)
+private fun playerHeaders(
+    profile: InnertubeProfile,
+    visitorId: String?
+): Map<String, String> = buildMap {
+    put("Content-Type", "application/json")
+    put("Accept", "application/json")
+    put("User-Agent", sanitizeHeaderValue(profile.userAgent))
+    put("X-YouTube-Client-Name", sanitizeHeaderValue(profile.clientId, maxLength = 16))
+    put("X-YouTube-Client-Version", sanitizeHeaderValue(profile.clientVersion, maxLength = 64))
+    visitorId
+        ?.takeIf { it.isNotBlank() }
+        ?.let { put("X-Goog-Visitor-Id", sanitizeHeaderValue(it, maxLength = 1024)) }
+}
+
+/** Extrae `responseContext.visitorData` de la respuesta del emisor de visitantes. */
+internal fun parseVisitorId(json: String): String? {
+    val context = findJsonObject(json, "responseContext") ?: return null
+    return jsonString(context, "visitorData")
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+}
 
 internal fun parseInnertubePlayer(json: String): InnertubePlayerResult {
     val statusObject = findJsonObject(json, "playabilityStatus").orEmpty()

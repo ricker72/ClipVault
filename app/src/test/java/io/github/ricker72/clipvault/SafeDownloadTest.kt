@@ -1,9 +1,7 @@
 package io.github.ricker72.clipvault
 
 import io.github.ricker72.clipvault.R
-import io.github.ricker72.clipvault.data.AllowedHosts
 import io.github.ricker72.clipvault.data.LocalizedException
-import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.SafeDownload
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -20,7 +18,8 @@ class SafeDownloadTest {
     @Test
     fun descarga200YReportaBytes() = runBlocking {
         val server = MockWebServer()
-        // SafeDownload hace una sonda HEAD antes del GET; MockWebServer consume una respuesta por petición.
+        // SafeDownload sondea con GET + Range y después descarga; MockWebServer
+        // consume una respuesta por petición.
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
@@ -39,8 +38,13 @@ class SafeDownloadTest {
             )
             assertEquals(4L, bytes)
             assertEquals("hola", file.readText())
-            assertEquals("HEAD", server.takeRequest().method)
-            assertEquals("GET", server.takeRequest().method)
+            val probe = server.takeRequest()
+            assertEquals("GET", probe.method)
+            assertEquals("bytes=0-0", probe.getHeader("Range"))
+            val download = server.takeRequest()
+            assertEquals("GET", download.method)
+            // El servidor no declaró soporte de rangos: la descarga va sin Range.
+            assertEquals(null, download.getHeader("Range"))
         } finally {
             server.shutdown()
         }
@@ -51,10 +55,17 @@ class SafeDownloadTest {
         val server = MockWebServer()
         server.enqueue(
             MockResponse()
-                .setResponseCode(200)
-                .setHeader("Content-Length", "16")
+                .setResponseCode(206)
+                .setHeader("Content-Range", "bytes 0-0/16")
+                .setHeader("Content-Length", "1")
+                .setBody("x")
         )
-        server.enqueue(MockResponse().setResponseCode(206).setBody(Buffer().write(ByteArray(16))))
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(206)
+                .setHeader("Content-Range", "bytes 0-15/16")
+                .setBody(Buffer().write(ByteArray(16)))
+        )
         server.start()
         try {
             val file = File.createTempFile("partial", ".bin")
@@ -66,8 +77,47 @@ class SafeDownloadTest {
                 requireHttps = false
             )
             assertEquals(16L, bytes)
-            assertEquals("HEAD", server.takeRequest().method)
+            assertEquals(16L, file.length())
             assertEquals("GET", server.takeRequest().method)
+            assertEquals("GET", server.takeRequest().method)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun laDescargaUsaRangeCuandoElServidorLoSoporta() = runBlocking {
+        // YouTube devuelve 403 en las pistas adaptativas si el GET no lleva Range.
+        val server = MockWebServer()
+        val total = 100_000L
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(206)
+                .setHeader("Content-Range", "bytes 0-0/$total")
+                .setHeader("Content-Length", "1")
+                .setBody("x")
+        )
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(206)
+                .setHeader("Content-Range", "bytes 0-${total - 1}/$total")
+                .setBody(Buffer().write(ByteArray(total.toInt())))
+        )
+        server.start()
+        try {
+            val file = File.createTempFile("range", ".bin")
+            file.deleteOnExit()
+            val bytes = SafeDownload.download(
+                url = server.url("/adaptive.mp4").toString(),
+                allowedHosts = setOf(server.hostName),
+                destination = file,
+                requireHttps = false
+            )
+            assertEquals(total, bytes)
+            val probe = server.takeRequest()
+            assertEquals("bytes=0-0", probe.getHeader("Range"))
+            val download = server.takeRequest()
+            assertEquals("bytes=0-", download.getHeader("Range"))
         } finally {
             server.shutdown()
         }
@@ -76,8 +126,8 @@ class SafeDownloadTest {
     @Test
     fun rechazaRedireccionAHostNoPermitido() {
         val redirectServer = MockWebServer()
-        // La sonda HEAD y el GET posterior deben recibir cada uno su redirección.
-        repeat(2) {
+        // Sonda con Range, respaldo HEAD y descarga: cada una recibe su redirección.
+        repeat(3) {
             redirectServer.enqueue(
                 MockResponse().setResponseCode(302).setHeader("Location", "http://evil.test/evil.bin")
             )
@@ -103,6 +153,7 @@ class SafeDownloadTest {
             assertTrue(error is LocalizedException)
             assertEquals(R.string.error_host_not_allowed, (error as LocalizedException).messageRes)
             assertTrue(!file.exists() || file.length() == 0L)
+            assertEquals("GET", redirectServer.takeRequest().method)
             assertEquals("HEAD", redirectServer.takeRequest().method)
             assertEquals("GET", redirectServer.takeRequest().method)
         } finally {

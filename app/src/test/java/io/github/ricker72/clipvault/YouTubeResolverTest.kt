@@ -6,6 +6,7 @@ import io.github.ricker72.clipvault.data.InnertubeFormat
 import io.github.ricker72.clipvault.data.InnertubePlayerResult
 import io.github.ricker72.clipvault.data.InnertubeProfile
 import io.github.ricker72.clipvault.data.LocalizedException
+import io.github.ricker72.clipvault.data.VISIONOS_PROFILE
 import io.github.ricker72.clipvault.data.VerificationRequiredException
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.youtubeVideoId
@@ -87,11 +88,45 @@ class YouTubeResolverTest {
         assertEquals(640, media.videoWidth)
         assertEquals(360, media.videoHeight)
         assertEquals(640f / 360f, media.aspectRatio!!, 0.0001f)
-        assertEquals(listOf(ANDROID_PROFILE, ANDROID_PROFILE), calls)
+        assertEquals(listOf(ANDROID_PROFILE, VISIONOS_PROFILE), calls)
     }
 
     @Test
-    fun siFallaElAudioMantieneSoloCalidadesProgresivas() = runBlocking {
+    fun prefiereLasPistasAdaptativasDelPerfilVisionos() = runBlocking {
+        val android360 = TestUrls.googleVideo("v/android-18.mp4")
+        val android720 = TestUrls.googleVideo("v/android-136.mp4")
+        val visionos1080 = TestUrls.googleVideo("v/visionos-137.mp4")
+        val visionosAudio = TestUrls.googleVideo("a/visionos-140.m4a")
+        val resolver = YouTubeResolver(playerCall = { _, profile ->
+            if (profile == VISIONOS_PROFILE) {
+                player(
+                    listOf(
+                        format(visionos1080, height = 1080, progressive = false),
+                        format(visionosAudio, audioMime, audioBitrate = 128, progressive = false)
+                    )
+                )
+            } else {
+                player(
+                    listOf(
+                        format(android360, height = 360),
+                        format(android720, height = 720, progressive = false)
+                    )
+                )
+            }
+        })
+
+        val media = resolver.resolve(TestUrls.youtubeWatch)
+
+        assertEquals(android360, media.videoUrl)
+        assertEquals(android360, media.previewUrl)
+        assertEquals(listOf("1080p", "360p"), media.videoQualities.map { it.label })
+        assertEquals(visionos1080, media.videoQualities.first { it.label == "1080p" }.videoUrl)
+        assertEquals(visionosAudio, media.videoQualities.first { it.label == "1080p" }.audioUrl)
+        assertEquals(visionosAudio, media.mp3Url)
+    }
+
+    @Test
+    fun siFallaVisionosMantieneSoloCalidadesProgresivas() = runBlocking {
         val video = TestUrls.googleVideo("v/360.mp4")
         val hd = TestUrls.googleVideo("v/137.mp4")
         var invocation = 0
@@ -110,7 +145,7 @@ class YouTubeResolverTest {
     }
 
     @Test
-    fun laVerificacionDelAudioSePropaga() {
+    fun laVerificacionDeVisionosSePropaga() {
         var invocation = 0
         val resolver = YouTubeResolver(playerCall = { _, _ ->
             invocation++

@@ -50,6 +50,20 @@ internal val YOUTUBE_ANDROID_AGENT: String by lazy {
         "Y29tLmdvb2dsZS5hbmRyb2lkLnlvdXR1YmUvMjAuMTAuMzggKExpbnV4OyBVOyBBbmRyb2lkIDEzOyBlbl9VUykgZ3ppcA=="
     )
 }
+/** Emite un identificador de visitante sin cargar páginas web ni usar cookies. */
+internal val YOUTUBE_VISITOR_PATH: String by lazy {
+    decodeObfuscated("L3lvdXR1YmVpL3YxL3Zpc2l0b3JfaWQ/cHJldHR5UHJpbnQ9ZmFsc2U=")
+}
+
+/**
+ * Agente del cliente VISIONOS. Sus URLs firmadas aceptan rangos profundos,
+ * mientras que el perfil ANDROID devuelve 403 pasados ~10 MiB.
+ */
+internal val YOUTUBE_VISIONOS_AGENT: String by lazy {
+    decodeObfuscated(
+        "TW96aWxsYS81LjAgKE1hY2ludG9zaDsgSW50ZWwgTWFjIE9TIFggMTVfN18zKSBBcHBsZVdlYktpdC82MDUuMS4xNSAoS0hUTUwsIGxpa2UgR2Vja28pIFZlcnNpb24vMjYuMCBTYWZhcmkvNjA1LjEuMTU="
+    )
+}
 internal val FACEBOOK_SITE_HOST: String by lazy { decodeObfuscated("ZmRvd25sb2FkZXIubmV0") }
 internal val FACEBOOK_SITE_PATH: String by lazy { decodeObfuscated("L2Vz") }
 internal val FACEBOOK_VERIFY_PATH: String by lazy { decodeObfuscated("L2FwaS91c2VydmVyaWZ5") }

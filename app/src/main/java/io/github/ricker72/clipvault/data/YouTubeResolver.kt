@@ -6,9 +6,9 @@ import java.io.IOException
 
 /**
  * Resolvedor de YouTube 100 % Kotlin: consulta el reproductor con el cliente
- * público de Android y valida contra la lista blanca cada URL final antes de
- * devolverla. Las calidades adaptativas se ofrecen por separado para unirlas
- * con la pista de audio antes de publicar el MP4.
+ * público de Android para los MP4 progresivos y con el cliente VISIONOS para
+ * las pistas adaptativas. Las URLs del perfil ANDROID dejan de responder a
+ * partir de ~10 MiB, así que las calidades HD sólo se ofrecen con VISIONOS.
  */
 internal class YouTubeResolver(
     private val playerCall: InnertubePlayerCall = YouTubeInnertubeClient()::player
@@ -20,29 +20,39 @@ internal class YouTubeResolver(
         val videoId = youtubeVideoId(validated)
             ?: throw localizedException(R.string.error_invalid_youtube_link)
 
-        val player = playerCall(videoId, ANDROID_PROFILE)
-        val progressive = player.formats.filter { it.isProgressiveVideo() }
-        if (progressive.isEmpty() && player.formats.none { it.isAdaptiveVideo() }) {
+        val androidPlayer = playerCall(videoId, ANDROID_PROFILE)
+        val progressive = androidPlayer.formats.filter { it.isProgressiveVideo() }
+
+        // VISIONOS es el único perfil con rangos profundos válidos. Si falla,
+        // se degrada al perfil Android para no perder la vista previa ni el 360p.
+        val visionosFormats = try {
+            playerCall(videoId, VISIONOS_PROFILE).formats
+        } catch (verification: VerificationRequiredException) {
+            throw verification
+        } catch (error: IOException) {
+            emptyList()
+        }
+
+        val adaptiveSource = visionosFormats.ifEmpty { androidPlayer.formats }
+        if (progressive.isEmpty() && adaptiveSource.none { it.isAdaptiveVideo() }) {
             throw localizedException(R.string.error_youtube_no_mp4_audio)
         }
 
-        val audio = runCatching { playerCall(videoId, ANDROID_PROFILE) }
-            .onFailure { error ->
-                if (error is VerificationRequiredException) throw error
-            }
-            .getOrNull()
-            ?.formats
-            ?.filter { it.mimeType.startsWith("audio/mp4", ignoreCase = true) }
-            ?.maxByOrNull { it.audioBitrate }
+        val audio = adaptiveSource
+            .filter { it.mimeType.startsWith("audio/mp4", ignoreCase = true) }
+            .maxByOrNull { it.audioBitrate }
+            ?: androidPlayer.formats
+                .filter { it.mimeType.startsWith("audio/mp4", ignoreCase = true) }
+                .maxByOrNull { it.audioBitrate }
 
-        val qualities = buildVideoQualities(progressive, player.formats, audio)
+        val qualities = buildVideoQualities(progressive, adaptiveSource, audio)
         if (qualities.isEmpty()) {
             throw localizedException(R.string.error_youtube_no_audio)
         }
 
         val bestProgressive = progressive.maxByOrNull { it.height }
         val preview = progressive.minByOrNull { it.height }
-            ?: player.formats.filter { it.isAdaptiveVideo() }.minByOrNull { it.height }
+            ?: adaptiveSource.filter { it.isAdaptiveVideo() }.minByOrNull { it.height }
         // La proporción sale del formato que se muestra en la vista previa.
         val geometry = preview ?: bestProgressive
 
@@ -52,8 +62,8 @@ internal class YouTubeResolver(
             posterUrl = null,
             mp3Url = audio?.url?.let(::resolveInnertubeUrl),
             audioExtension = audio?.let(::audioExtensionFor).orEmpty(),
-            title = player.title.takeIf { it.isNotBlank() },
-            duration = formatDuration(player.durationSeconds),
+            title = androidPlayer.title.takeIf { it.isNotBlank() },
+            duration = formatDuration(androidPlayer.durationSeconds),
             videoWidth = geometry?.width ?: 0,
             videoHeight = geometry?.height ?: 0,
             videoQualities = qualities
