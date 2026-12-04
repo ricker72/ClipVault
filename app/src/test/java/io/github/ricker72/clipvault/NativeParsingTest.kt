@@ -187,13 +187,52 @@ class NativeParsingTest {
 
         assertEquals("Video público", media.title)
         assertEquals(hd, media.videoUrl)
-        assertEquals(sd, media.previewUrl)
+        // La vista previa usa la mejor calidad completa, no la versión SD.
+        assertEquals(hd, media.previewUrl)
         assertEquals(cover, media.posterUrl)
         assertEquals(listOf("HD", "SD"), media.videoQualities.map { it.label })
         assertEquals(listOf(hd, sd), media.videoQualities.map { it.videoUrl })
         assertEquals(1080, media.videoWidth)
         assertEquals(1920, media.videoHeight)
         assertEquals(1080f / 1920f, media.aspectRatio!!, 0.0001f)
+    }
+
+    @Test
+    fun facebookPrefiereLaDescripcionAlTituloConReacciones() {
+        val page = """
+            <html><head>
+            <meta property="og:title" content="219 reacciones &#xb7; 11 veces compartido | Texto limpio | Autor">
+            <meta property="og:description" content="Texto limpio">
+            <meta property="og:video" content="${TestUrls.fbImage("video/og.mp4")}">
+            </head></html>
+        """.trimIndent()
+
+        val media = parseFacebookNativePage(page)
+
+        assertEquals("Texto limpio", media.title)
+    }
+
+    @Test
+    fun facebookDecodificaEntidadesNumericasDelTitulo() {
+        val page = """
+            <html><head>
+            <meta property="og:title" content="&#x1F4DA; Libro &#233;xito">
+            </head></html>
+        """.trimIndent()
+
+        val media = parseFacebookNativePage(page)
+
+        assertEquals("\uD83D\uDCDA Libro éxito", media.title)
+    }
+
+    @Test
+    fun facebookDecodificaAmpersandEnLaUrlDelVideo() {
+        val video = TestUrls.fbImage("video/og.mp4") + "?a=1&amp;b=2"
+        val page = """<html><head><meta property="og:video" content="$video"></head></html>"""
+
+        val media = parseFacebookNativePage(page)
+
+        assertEquals(TestUrls.fbImage("video/og.mp4") + "?a=1&b=2", media.videoUrl)
     }
 
     @Test

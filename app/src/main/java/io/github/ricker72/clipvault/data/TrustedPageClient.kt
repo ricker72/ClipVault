@@ -13,7 +13,9 @@ internal data class TrustedPage(
 internal class TrustedPageClient(
     private val userAgent: String = MOBILE_AGENT,
     private val maxBytes: Int = MAX_RESPONSE_BYTES,
-    private val acceptLanguage: String = "es-419,es;q=0.9"
+    private val acceptLanguage: String = "es-419,es;q=0.9",
+    /** Cabeceras adicionales; permiten imitar la navegación de un navegador real. */
+    private val extraHeaders: Map<String, String> = emptyMap()
 ) {
     fun get(
         url: String,
@@ -41,6 +43,7 @@ internal class TrustedPageClient(
                 // Sin compresión el parser recibe texto plano y el límite de
                 // bytes refleja el tamaño real de la página.
                 setRequestProperty("Accept-Encoding", "identity")
+                extraHeaders.forEach { (name, value) -> setRequestProperty(name, value) }
             },
             operation = operation
         )

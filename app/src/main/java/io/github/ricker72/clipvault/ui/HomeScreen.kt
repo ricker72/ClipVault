@@ -66,6 +66,7 @@ import io.github.ricker72.clipvault.data.FacebookNativeResolver
 import io.github.ricker72.clipvault.data.FacebookResolver
 import io.github.ricker72.clipvault.data.MOBILE_AGENT
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
+import io.github.ricker72.clipvault.data.FACEBOOK_PAGE_AGENT
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
 import io.github.ricker72.clipvault.data.ResolveEngine
@@ -138,7 +139,9 @@ internal fun HomeScreen(
             youtube = youtubeResolver,
             facebookExternal = FacebookResolver(facebookAgent),
             tiktokOwn = TikTokNativeResolver(),
-            facebookOwn = FacebookNativeResolver(facebookAgent)
+            // La página pública se pide como escritorio: la versión móvil sólo
+            // expone `og:video` en baja resolución.
+            facebookOwn = FacebookNativeResolver(FACEBOOK_PAGE_AGENT)
         )
     }
 

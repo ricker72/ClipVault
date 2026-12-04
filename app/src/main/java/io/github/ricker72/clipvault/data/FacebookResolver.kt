@@ -159,14 +159,16 @@ private fun attribute(tag: String, name: String): String? =
     Regex("""\b${Regex.escape(name)}\s*=\s*"([^"]*)"""", RegexOption.IGNORE_CASE)
         .find(tag)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotBlank() }
 
-private fun decodeHtmlEntities(value: String): String = value
-    .replace("&amp;", "&")
-    .replace("&quot;", "\"")
-    .replace("&#39;", "'")
-    .replace("&apos;", "'")
-    .replace("&lt;", "<")
-    .replace("&gt;", ">")
-    .replace("&nbsp;", " ")
+private fun decodeHtmlEntities(value: String): String = decodeNumericEntities(
+    value
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
+)
 
 private fun stripTags(value: String): String? =
     Regex("<[^>]+>").replace(value, "").trim().takeIf { it.isNotBlank() }

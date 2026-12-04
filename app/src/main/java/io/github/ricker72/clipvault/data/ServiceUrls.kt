@@ -33,6 +33,15 @@ internal val HTTP_PREFIX: String by lazy { decodeObfuscated("aHR0cDovLw==") }
 internal const val MOBILE_AGENT =
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
 
+/**
+ * Facebook sirve a los agentes móviles una página reducida que sólo incluye
+ * `og:video` en baja resolución. La versión de escritorio publica las URLs
+ * completas (`browser_native_hd_url` / `browser_native_sd_url`), así que la
+ * lectura de páginas públicas usa este agente.
+ */
+internal const val FACEBOOK_PAGE_AGENT =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+
 internal val SERVICE_BASE_URL: String by lazy { "$HTTPS_PREFIX$SERVICE_HOST/" }
 internal val SERVICE_RESOLVE_URL: String by lazy { "${SERVICE_BASE_URL}abc?url=dl" }
 
