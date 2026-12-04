@@ -55,6 +55,9 @@ class NativeParsingTest {
         assertEquals(TestUrls.cdn("music/song.mp3"), media.mp3Url)
         assertEquals("mp3", media.audioExtension)
         assertEquals(TestUrls.cdn("img/cover.jpg"), media.posterUrl)
+        assertEquals(1080, media.videoWidth)
+        assertEquals(1920, media.videoHeight)
+        assertEquals(1080f / 1920f, media.aspectRatio ?: 0f, 0.0001f)
         assertEquals(listOf("1080p", "720p"), media.videoQualities.map { it.label })
         assertEquals(listOf(1080, 720), media.videoQualities.map { it.height })
     }
@@ -176,7 +179,7 @@ class NativeParsingTest {
             <meta property="og:image" content="$cover">
             <meta property="og:video" content="$sd">
             </head><body>
-            <script>{"playable_url":"${TestUrls.jsonEscaped(sd)}","playable_url_quality_hd":"${TestUrls.jsonEscaped(hd)}","thumbnail_url":"${TestUrls.jsonEscaped(cover)}"}</script>
+            <script>{"playable_url":"${TestUrls.jsonEscaped(sd)}","playable_url_quality_hd":"${TestUrls.jsonEscaped(hd)}","thumbnail_url":"${TestUrls.jsonEscaped(cover)}","video_width":1080,"video_height":1920}</script>
             </body></html>
         """.trimIndent()
 
@@ -188,6 +191,9 @@ class NativeParsingTest {
         assertEquals(cover, media.posterUrl)
         assertEquals(listOf("HD", "SD"), media.videoQualities.map { it.label })
         assertEquals(listOf(hd, sd), media.videoQualities.map { it.videoUrl })
+        assertEquals(1080, media.videoWidth)
+        assertEquals(1920, media.videoHeight)
+        assertEquals(1080f / 1920f, media.aspectRatio!!, 0.0001f)
     }
 
     @Test

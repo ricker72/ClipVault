@@ -65,11 +65,17 @@ internal fun parseFacebookNativePage(html: String): DownloadMedia {
     val poster = trusted(fbMetaContent(html, "og:image"))
         ?: trusted(jsonString(html, "thumbnail_url"))
 
+    // Facebook publica las dimensiones del vídeo en el mismo JSON del reproductor.
+    val width = jsonLong(html, "video_width")?.toInt() ?: 0
+    val height = jsonLong(html, "video_height")?.toInt() ?: 0
+
     return DownloadMedia(
         videoUrl = qualities.firstOrNull()?.videoUrl,
         previewUrl = sd ?: ogVideo ?: hd,
         posterUrl = poster,
         title = fbMetaContent(html, "og:title")?.takeIf { it.isNotBlank() },
+        videoWidth = width,
+        videoHeight = height,
         videoQualities = qualities
     )
 }

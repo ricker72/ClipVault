@@ -53,6 +53,7 @@ import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 internal fun PreviewPlayerDialog(
     videoUrl: String,
     title: String?,
+    aspectRatio: Float? = null,
     onDismiss: () -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -127,7 +128,7 @@ internal fun PreviewPlayerDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
+                        .aspectRatio(previewAspectRatio(aspectRatio))
                         .background(Color.Black)
                 ) {
                     if (!videoFailed) {

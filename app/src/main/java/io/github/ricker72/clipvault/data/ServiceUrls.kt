@@ -1,5 +1,7 @@
 package io.github.ricker72.clipvault.data
 
+import java.net.URI
+
 private const val BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 /** Decodificador Base64 propio: funciona desde API 24 y en los tests JVM sin android.util.Base64. */
@@ -55,3 +57,29 @@ internal val FACEBOOK_SEARCH_HOST: String by lazy { decodeObfuscated("djMuZmRvd2
 internal val FACEBOOK_SEARCH_PATH: String by lazy { decodeObfuscated("L2FwaS9hamF4U2VhcmNo") }
 
 internal fun trustedUrl(host: String, path: String = ""): String = "$HTTPS_PREFIX$host$path"
+
+/**
+ * Cabeceras mínimas para pedir el MP4/CDN de una plataforma.
+ *
+ * Los CDN de TikTok devuelven `204 No Content` si la petición no lleva un
+ * `User-Agent`; el reproductor y el gestor de descargas del sistema no siempre
+ * envían uno propio. Añadirlo de forma explícita hace que el mismo enlace que
+ * resuelve la app se pueda descargar y reproducir.
+ */
+internal fun mediaRequestHeaders(url: String): Map<String, String> {
+    val headers = mutableMapOf(
+        "User-Agent" to MOBILE_AGENT,
+        "Accept" to "*/*"
+    )
+    val host = runCatching { URI(url).host }.getOrNull()?.lowercase().orEmpty()
+    val isTikTokCdn = host.endsWith("tiktok.com") ||
+        host.endsWith("tiktokcdn.com") ||
+        host.endsWith("tiktokcdn-us.com") ||
+        host.endsWith("tiktokv.com") ||
+        host.endsWith("tikcdn.io")
+    if (isTikTokCdn) {
+        headers["Referer"] = "https://www.tiktok.com/"
+        MediaSessionCookies.headerFor(url)?.let { headers["Cookie"] = it }
+    }
+    return headers
+}

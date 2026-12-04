@@ -61,4 +61,13 @@ class DownloadPreviewTest {
         assertEquals(previewVideo, preview.videoUrl)
         assertEquals(poster, preview.imageUrl)
     }
+
+    @Test
+    fun laPreviewConservaLaProporcionRealDelVideo() {
+        val vertical = media.copy(videoWidth = 1080, videoHeight = 1920)
+
+        val preview = buildDownloadPreview(vertical, DownloadFormat.VIDEO)
+
+        assertEquals(1080f / 1920f, preview.aspectRatio!!, 0.0001f)
+    }
 }

@@ -40,6 +40,7 @@ internal object SafeDownload {
         destination: File,
         requireHttps: Boolean = true,
         connections: Int = DEFAULT_CONNECTIONS,
+        headers: Map<String, String> = mediaRequestHeaders(url),
         onProgress: (bytes: Long, total: Long) -> Unit = { _, _ -> }
     ): Long = withContext(Dispatchers.IO) {
         val parent = destination.parentFile
@@ -48,7 +49,7 @@ internal object SafeDownload {
         }
         if (destination.exists()) destination.delete()
 
-        val (totalSize, supportsRange) = probe(url, allowedHosts, requireHttps)
+        val (totalSize, supportsRange) = probe(url, allowedHosts, requireHttps, headers)
 
         if (totalSize > MAX_DOWNLOAD_BYTES) {
             throw localizedException(R.string.error_file_too_large)
@@ -62,6 +63,7 @@ internal object SafeDownload {
                 totalSize = totalSize,
                 connections = connections,
                 requireHttps = requireHttps,
+                headers = headers,
                 onProgress = onProgress
             )
         } else {
@@ -70,6 +72,7 @@ internal object SafeDownload {
                 allowedHosts = allowedHosts,
                 destination = destination,
                 requireHttps = requireHttps,
+                headers = headers,
                 knownTotal = totalSize.takeIf { it > 0 },
                 onProgress = onProgress
             )
@@ -83,7 +86,8 @@ internal object SafeDownload {
     private fun probe(
         url: String,
         allowedHosts: Set<String>,
-        requireHttps: Boolean
+        requireHttps: Boolean,
+        headers: Map<String, String>
     ): Pair<Long, Boolean> {
         return try {
             val connection = openTrustedConnection(
@@ -91,6 +95,7 @@ internal object SafeDownload {
                 allowHost = { host -> AllowedHosts.hostMatches(host, allowedHosts) },
                 configure = {
                     requestMethod = "HEAD"
+                    headers.forEach { (name, value) -> setRequestProperty(name, value) }
                     setRequestProperty("Accept-Encoding", "identity")
                 },
                 maxRedirects = 3,
@@ -122,6 +127,7 @@ internal object SafeDownload {
         totalSize: Long,
         connections: Int,
         requireHttps: Boolean,
+        headers: Map<String, String>,
         onProgress: (Long, Long) -> Unit
     ): Long = coroutineScope {
         RandomAccessFile(destination, "rw").use { it.setLength(totalSize) }
@@ -140,7 +146,8 @@ internal object SafeDownload {
                     destination = destination,
                     start = start,
                     end = end,
-                    requireHttps = requireHttps
+                    requireHttps = requireHttps,
+                    headers = headers
                 ) { chunk ->
                     val current = downloaded.addAndGet(chunk)
                     if (current > MAX_DOWNLOAD_BYTES) {
@@ -174,12 +181,13 @@ internal object SafeDownload {
         start: Long,
         end: Long,
         requireHttps: Boolean,
+        headers: Map<String, String>,
         onChunk: (Long) -> Unit
     ) {
         val connection = openTrustedDownload(
             url = url,
             allowedHosts = allowedHosts,
-            headers = mapOf("Range" to "bytes=$start-$end"),
+            headers = headers + mapOf("Range" to "bytes=$start-$end"),
             requireHttps = requireHttps,
             operation = "rango $start-$end"
         )
@@ -211,12 +219,14 @@ internal object SafeDownload {
         allowedHosts: Set<String>,
         destination: File,
         requireHttps: Boolean,
+        headers: Map<String, String>,
         knownTotal: Long?,
         onProgress: (Long, Long) -> Unit
     ): Long {
         val connection = openTrustedDownload(
             url = url,
             allowedHosts = allowedHosts,
+            headers = headers,
             requireHttps = requireHttps,
             operation = "descarga del archivo"
         )

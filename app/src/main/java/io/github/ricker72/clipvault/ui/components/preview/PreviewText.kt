@@ -31,3 +31,18 @@ internal fun qualityBadge(quality: VideoQuality): String =
 
 internal fun imageCountLabel(count: Int): String =
     if (count == 1) "1 imagen" else "$count imágenes"
+
+/** Proporción por defecto mientras no se conocen las dimensiones reales. */
+internal const val DEFAULT_PREVIEW_ASPECT = 9f / 16f
+
+private const val MIN_PREVIEW_ASPECT = 0.5f
+private const val MAX_PREVIEW_ASPECT = 2f
+
+/**
+ * Proporción segura para el contenedor de vídeo: usa la real cuando está
+ * disponible y la acota para que un vídeo muy alto no desborde la pantalla.
+ */
+internal fun previewAspectRatio(value: Float?): Float =
+    value?.takeIf { it.isFinite() && it > 0f }
+        ?.coerceIn(MIN_PREVIEW_ASPECT, MAX_PREVIEW_ASPECT)
+        ?: DEFAULT_PREVIEW_ASPECT

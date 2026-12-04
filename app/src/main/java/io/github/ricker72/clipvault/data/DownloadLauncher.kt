@@ -24,8 +24,13 @@ object DownloadLauncher {
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             setTitle(fileName)
             setDescription(description)
+            setMimeType(mimeTypeFor(fileName))
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, downloadRelativePath(fileName))
+            // Sin User-Agent propio, algunos CDN de TikTok responden 204 sin cuerpo.
+            mediaRequestHeaders(url).forEach { (name, value) ->
+                addRequestHeader(name, value)
+            }
         }
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         manager.enqueue(request)

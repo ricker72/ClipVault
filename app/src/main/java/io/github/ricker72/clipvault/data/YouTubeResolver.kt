@@ -43,6 +43,8 @@ internal class YouTubeResolver(
         val bestProgressive = progressive.maxByOrNull { it.height }
         val preview = progressive.minByOrNull { it.height }
             ?: player.formats.filter { it.isAdaptiveVideo() }.minByOrNull { it.height }
+        // La proporción sale del formato que se muestra en la vista previa.
+        val geometry = preview ?: bestProgressive
 
         return DownloadMedia(
             videoUrl = bestProgressive?.url?.let(::resolveInnertubeUrl),
@@ -52,6 +54,8 @@ internal class YouTubeResolver(
             audioExtension = audio?.let(::audioExtensionFor).orEmpty(),
             title = player.title.takeIf { it.isNotBlank() },
             duration = formatDuration(player.durationSeconds),
+            videoWidth = geometry?.width ?: 0,
+            videoHeight = geometry?.height ?: 0,
             videoQualities = qualities
         )
     }

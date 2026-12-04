@@ -156,7 +156,7 @@ internal fun PreviewSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (media.hasPreview) {
+            if (media.hasPreview || media.hasVideo) {
                 OutlinedButton(
                     onClick = { showPlayer = true },
                     modifier = Modifier
@@ -203,10 +203,12 @@ internal fun PreviewSection(
     }
 
     if (showPlayer) {
-        media.previewUrl?.let { url ->
+        val playUrl = media.previewUrl ?: media.videoUrl
+        playUrl?.let { url ->
             PreviewPlayerDialog(
                 videoUrl = url,
                 title = media.title,
+                aspectRatio = media.aspectRatio,
                 onDismiss = { showPlayer = false }
             )
         }

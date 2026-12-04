@@ -23,6 +23,9 @@ data class DownloadMedia(
     val title: String? = null,
     val author: String? = null,
     val duration: String? = null,
+    /** Dimensiones reales del vídeo cuando la fuente las expone. */
+    val videoWidth: Int = 0,
+    val videoHeight: Int = 0,
     /** Calidades listas para descargar; YouTube añade las adaptativas HD. */
     val videoQualities: List<VideoQuality> = emptyList()
 ) : Parcelable {
@@ -31,4 +34,15 @@ data class DownloadMedia(
     val hasAudio: Boolean get() = !mp3Url.isNullOrBlank()
     val hasImages: Boolean get() = imageUrls.isNotEmpty()
     val previewImageUrl: String? get() = posterUrl ?: imageUrls.firstOrNull()
+
+    /**
+     * Relación ancho/alto real del vídeo. Sin dimensiones se usa null para que
+     * la interfaz aplique su proporción vertical por defecto.
+     */
+    val aspectRatio: Float?
+        get() = if (videoWidth > 0 && videoHeight > 0) {
+            videoWidth.toFloat() / videoHeight.toFloat()
+        } else {
+            null
+        }
 }

@@ -25,6 +25,7 @@ class YouTubeResolverTest {
     private fun format(
         url: String,
         mimeType: String = progressiveMime,
+        width: Int = 0,
         height: Int = 0,
         audioBitrate: Int = 0,
         progressive: Boolean = true,
@@ -35,7 +36,7 @@ class YouTubeResolverTest {
         url = url,
         mimeType = mimeType,
         qualityLabel = if (height > 0) "${height}p" else "",
-        width = 0,
+        width = width,
         height = height,
         contentLength = contentLength,
         audioBitrate = audioBitrate,
@@ -62,8 +63,8 @@ class YouTubeResolverTest {
             calls += profile
             player(
                 listOf(
-                    format(progressive360, height = 360),
-                    format(v1080, progressiveMime, height = 1080, progressive = false, bitrate = 4_000_000),
+                    format(progressive360, width = 640, height = 360),
+                    format(v1080, progressiveMime, width = 1920, height = 1080, progressive = false, bitrate = 4_000_000),
                     format(v720, progressiveMime, height = 720, progressive = false, bitrate = 2_000_000),
                     format(v480, progressiveMime, height = 480, progressive = false, bitrate = 1_000_000),
                     format(audio, audioMime, audioBitrate = 128, progressive = false)
@@ -83,6 +84,9 @@ class YouTubeResolverTest {
         assertEquals(audio, media.videoQualities.first { it.label == "1080p" }.audioUrl)
         assertEquals(progressive360, media.videoQualities.first { it.label == "360p" }.videoUrl)
         assertNull(media.videoQualities.first { it.label == "360p" }.audioUrl)
+        assertEquals(640, media.videoWidth)
+        assertEquals(360, media.videoHeight)
+        assertEquals(640f / 360f, media.aspectRatio!!, 0.0001f)
         assertEquals(listOf(ANDROID_PROFILE, ANDROID_PROFILE), calls)
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +76,7 @@ import io.github.ricker72.clipvault.data.mergeSnapshots
 import io.github.ricker72.clipvault.data.toSnapshot
 import io.github.ricker72.clipvault.ui.components.brandColor
 import io.github.ricker72.clipvault.ui.components.preview.LoopingVideo
+import io.github.ricker72.clipvault.ui.components.preview.previewAspectRatio
 import io.github.ricker72.clipvault.ui.downloads.cancelDownload
 import io.github.ricker72.clipvault.ui.downloads.openDownloadedFile
 import io.github.ricker72.clipvault.ui.downloads.systemSnapshots
@@ -352,7 +354,7 @@ private fun DownloadPreviewCard(preview: DownloadPreview) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(160.dp)
+            .aspectRatio(previewAspectRatio(preview.aspectRatio))
             .clip(MaterialTheme.shapes.medium)
             .background(colors.surfaceElevated),
         contentAlignment = Alignment.Center

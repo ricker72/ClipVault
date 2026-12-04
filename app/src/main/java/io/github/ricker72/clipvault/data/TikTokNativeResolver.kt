@@ -39,12 +39,14 @@ internal class TikTokNativeResolver(
     override suspend fun resolve(url: String): DownloadMedia = withContext(Dispatchers.IO) {
         val validated = Platform.TIKTOK.extractUrl(url)
             ?: throw localizedException(R.string.error_invalid_platform_link, "TikTok")
-        val html = pageClient.get(
+        val page = pageClient.getWithCookies(
             url = validated,
             allowedHosts = AllowedHosts.forPlatform(Platform.TIKTOK),
             operation = "página pública de TikTok"
         )
-        val media = parseTikTokNativePage(html)
+        // El CDN firmado exige la cookie de sesión que entrega esta página.
+        MediaSessionCookies.rememberTikTok(page.setCookieHeaders)
+        val media = parseTikTokNativePage(page.body)
         if (!media.isUsable) {
             throw localizedException(R.string.error_no_tiktok_media)
         }
@@ -88,6 +90,8 @@ internal fun parseTikTokNativePage(html: String): DownloadMedia {
     val authorName = author?.let { jsonString(it, "uniqueId") }
         ?: author?.let { jsonString(it, "nickname") }
 
+    val width = video?.let { jsonInt(it, "width") } ?: 0
+    val height = video?.let { jsonInt(it, "height") } ?: 0
     return DownloadMedia(
         videoUrl = qualities.firstOrNull()?.videoUrl,
         previewUrl = qualities.minByOrNull { it.height }?.videoUrl ?: fallback,
@@ -98,6 +102,8 @@ internal fun parseTikTokNativePage(html: String): DownloadMedia {
         title = item?.let { jsonString(it, "desc") }?.takeIf { it.isNotBlank() },
         author = authorName?.takeIf { it.isNotBlank() },
         duration = video?.let(::formatTikTokDuration),
+        videoWidth = width,
+        videoHeight = height,
         videoQualities = qualities
     )
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.ricker72.clipvault.data.mediaRequestHeaders
 
 /**
  * Reproduce un video en bucle. Cuando [muted] es falso lleva audio activado.
@@ -74,7 +75,9 @@ internal fun LoopingVideo(
                 view.tag = videoUrl
                 playback.prepared = false
                 playback.player = null
-                view.setVideoURI(Uri.parse(videoUrl))
+                // Los CDN de TikTok pueden responder 204 si la petición no lleva
+                // User-Agent/Referer; los enviamos para que el preview se reproduzca.
+                view.setVideoURI(Uri.parse(videoUrl), mediaRequestHeaders(videoUrl))
             }
             // Aplica el silencio cuando cambia (el player ya puede estar preparado).
             val player = playback.player
