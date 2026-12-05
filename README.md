@@ -27,20 +27,27 @@
 
 ## ✨ What it does
 
-> **ClipVault** resolves a link you paste and lets you choose which file to save. It requires no account, shows no advertising, and uploads nothing to its own servers. It keeps up to 100 previous downloads on your device (title, author, thumbnail and file; never the original link), and you can clear the history anytime from Downloads.
+> **ClipVault** is a privacy-first Android downloader for TikTok, YouTube and Facebook. Paste a link, preview the content and save the file you want — no account, no ads, no tracking and nothing uploaded to any server of its own.
 
-- 🎬 **Animated intro** with gradient, particles, logo and animated title, with **Skip** button.
-- 🧭 **Platform selector** with its own visual identity per platform.
-- 🔗 **Automatic link paste** from clipboard and validation before resolving.
-- 🖼️ **Real preview:** looping clip for MP4, concrete image for carousels and cover art from the original video for MP3.
-- ⬇️ **Formats per platform:** MP4, HD images and audio, with quality selector for YouTube and TikTok.
-- 🎚️ **YouTube HD local:** when the video offers it, you can choose 1080p, 720p or 480p; the app downloads video and audio separately and merges them on the device.
-- 🔁 **Own method first:** for TikTok and Facebook, the app reads the platform's public page first and extracts the MP4, images or audio it exposes. If it fails, it may use an external service (ssstik.io for TikTok, fdownloader.net for Facebook) only if you authorize it; then the link travels to that third-party service.
-- 📊 **Live tracking:** progress, size, status — including **paused** and "Merging audio and video…" — plus open or cancel actions.
-- 📂 **Organized output:** everything goes to `Descargas/clipvault/` on your device.
-- 📱 **Edge-to-Edge:** respects `WindowInsets.safeDrawing` for status bar and navigation bar.
-- 🎨 **`Rounded` iconography** throughout the UI and vector launcher icon centered in the safe area.
-- ✅ **Verified quality:** 173 JVM tests, 74 instrumented tests on device, lint with no errors, installable release APK.
+It keeps up to 100 previous downloads on your device (title, author, thumbnail and file path — never the original link). You can clear the history at any time from the Downloads screen.
+
+- 🎬 **Animated intro** with gradient, particles, logo and animated title (skippable)
+- 🧭 **Platform selector** with a unique visual identity per platform
+- 🔗 **Automatic clipboard paste** and strict link validation before resolving
+- 🖼️ **Real preview** — looping clip for MP4, image for carousels, cover art for audio
+- ⬇️ **Multiple formats** — MP4, HD images and audio, with quality selector for YouTube and TikTok
+- 🎚️ **YouTube HD on-device** — downloads video + audio separately and merges them locally (no re-encoding)
+- 🔁 **Own method first** — for TikTok and Facebook the app reads the public page; only falls back to an external service if you explicitly authorize it
+- 📊 **Live progress** — size, status (including paused and “Merging audio and video…”), open or cancel
+- 📂 **Organized output** — everything is saved under `Descargas/clipvault/`
+- 📱 **Edge-to-edge** — respects system bars via `WindowInsets.safeDrawing`
+- ✅ **High quality** — 196 JVM tests, 74 instrumented tests, zero lint errors, signed release APK
+
+## 📥 Get the app
+
+Download the latest release APK from the [Releases](https://github.com/ricker72/ClipVault/releases) page.
+
+> Google Play does not allow YouTube downloaders. The official distribution channels are **GitHub Releases** and, optionally, Obtainium or F-Droid.
 
 ## 🎬 Usage flow
 
@@ -53,11 +60,11 @@ Animated intro → Platform selector → Paste link
 <summary><font color="#25F4EE">🔎 View flow details</font></summary>
 
 1. The intro is shown when you open the app and can be skipped.
-2. The selector chooses the platform; the theme color changes with it.
-3. The app validates the link: requires HTTPS, rejects embedded credentials and checks the domain.
-4. The content is resolved and a preview matching the chosen format is shown.
-5. `DownloadManager` enqueues the file and the screen polls its progress until it completes, pauses or cancels.
-6. If the own method for TikTok or Facebook fails, the app may use the external service (ssstik.io / fdownloader.net) only with your authorization; you can remember the decision or change it in **Settings › Downloads**.
+2. Choose the platform; the theme color changes accordingly.
+3. The app validates the link (HTTPS required, no embedded credentials, domain allowlist).
+4. Content is resolved and a matching preview is shown.
+5. `DownloadManager` enqueues the file and the UI tracks progress until completion, pause or cancel.
+6. For TikTok / Facebook, if the own method fails the app asks permission before contacting an external service (ssstik.io / fdownloader.net). You can remember the decision in **Settings › Downloads**.
 
 </details>
 
@@ -69,27 +76,25 @@ Animated intro → Platform selector → Paste link
 | Instrumented tests | **74 tests on device · 0 failures** |
 | Android Lint | **0 errors** (42 pre-existing icon warnings) |
 | Release APK | `clipvault.apk` generated, signed and installable |
-| Own method | TikTok (MP4/images/audio) and Facebook (HD/SD/cover) |
+| Own method | TikTok (MP4 / images / audio) and Facebook (HD / SD / cover) |
 
 ## 🧩 Supported platforms
 
 | Platform | Identity | Available formats |
 |---|---|---|
 | 📱 TikTok | <font color="#FE2C55">● Pink</font> | MP4 · HD images · MP3 · Audio preview |
-| 📺 YouTube | <font color="#FF0000">● Red</font> | MP4 360p/480p/720p/1080p* · Audio M4A (labeled MP3) |
+| 📺 YouTube | <font color="#FF0000">● Red</font> | MP4 360p / 480p / 720p / 1080p* · Audio M4A (labeled MP3) |
 | 👍 Facebook | <font color="#1877F2">● Blue</font> | MP4 · HD · Best qualities first |
 
-\* HD qualities depend on what the video offers publicly. If a quality is unavailable or cannot be validated safely, it is not shown.
+\* HD qualities depend on what the video exposes publicly. Unavailable or unsafe qualities are simply not shown.
 
-> For TikTok and Facebook, the app tries its **own method** first, reading the public page. If it fails, it asks whether you want to try the **external service** (ssstik.io for TikTok, fdownloader.net for Facebook); you can remember the decision or change it in **Settings › Downloads**. Both methods only read public content and do not sign in or bypass verification.
+> For TikTok and Facebook the app tries its **own method** first (public page). If it fails it asks whether you want to try the **external service** (ssstik.io / fdownloader.net). Both methods only read public content and never sign in or bypass verification.
 
-> The download flow is shared: resolution and theme change, not how you use the app.
-
-> On YouTube, HD qualities are downloaded as **video MP4/AVC + audio MP4/AAC** and merged locally with `MediaMuxer`/`MediaExtractor`, without re-encoding. The standalone audio file is saved as `.m4a`; the interface labels it «MP3» for familiarity.
+> On YouTube, HD qualities are downloaded as **video MP4/AVC + audio MP4/AAC** and merged locally with `MediaMuxer` / `MediaExtractor` (no re-encoding). Standalone audio is saved as `.m4a` and labeled “MP3” in the UI for familiarity.
 
 ## 🏗️ Code architecture
 
-Built with **Kotlin**, **Jetpack Compose**, **Material 3** and **Coil**. No heavy navigation frameworks: navigation is a `when` over a sealed `Screen`.
+Built with **Kotlin**, **Jetpack Compose**, **Material 3** and **Coil**. Navigation is a simple `when` over a sealed `Screen` — no heavy navigation libraries.
 
 <details>
 <summary><font color="#7B2FF7">📁 View layer map</font></summary>
@@ -143,15 +148,15 @@ docs/assets/           # banner.gif and privacy.gif
 
 ### Design decisions
 
-- **Single source of truth for URLs:** `AllowedHosts` validates scheme, credentials and host before every network hop.
-- **POST without forwarding:** the request body is not propagated to a redirect.
-- **YouTube without WebView:** Kotlin queries the player directly with the public Android profile; no cookies, API keys or tokens.
-- **HD local, no server:** adaptive qualities are downloaded with per-host validation, merged with `MediaMuxer` and published to `Descargas/clipvault/`.
-- **Own method first, external service with consent:** for TikTok and Facebook the app tries its own method first; if it fails, the external service (ssstik.io / fdownloader.net) is only used after your authorization. Policy `ASK` shows a dialog; `ALLOW` and `DENY` are saved in Settings.
-- **Public content:** the own method reads the public page and discards any URL outside the platform allowlist. It uses no accounts, session cookies and does not attempt to solve captchas.
-- **Verification respected:** if the service asks for a captcha or challenge, the app fails with a clean message instead of trying to bypass it.
-- **Explicit states:** the UI distinguishes download, pause, error and post-process muxing.
-- **On-demand notifications:** requested only when you start a download, not when opening the app.
+- **Single source of truth for URLs** — `AllowedHosts` validates scheme, credentials and host before every network hop.
+- **POST without forwarding** — the request body is never propagated on a redirect.
+- **YouTube without WebView** — Kotlin queries the player directly with the public Android profile; no cookies, API keys or tokens.
+- **HD local, no server** — adaptive qualities are downloaded with per-host validation, merged with `MediaMuxer` and published to `Descargas/clipvault/`.
+- **Own method first, external service with consent** — for TikTok and Facebook the app tries its own method first; the external service is used only after explicit authorization (`ASK` / `ALLOW` / `DENY` in Settings).
+- **Public content only** — the own method reads the public page and discards any URL outside the platform allowlist. No accounts, no session cookies, no captcha solving.
+- **Verification respected** — if a service asks for a captcha or challenge the app fails cleanly instead of trying to bypass it.
+- **Explicit states** — the UI clearly distinguishes download, pause, error and post-process muxing.
+- **On-demand notifications** — requested only when a download starts, not when the app opens.
 
 ## 🔐 Security and privacy
 
@@ -178,18 +183,18 @@ docs/assets/           # banner.gif and privacy.gif
 
 </details>
 
-The full policy is in [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and also inside the app, via the privacy icon in the header.
+The full policy is in [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and also inside the app (privacy icon in the header).
 
-**Third-party services:** for TikTok and Facebook, if the own method fails and you authorize it, the app contacts an external service — **ssstik.io for TikTok** and **fdownloader.net for Facebook** — which are third-party services not controlled by this app, with their own privacy policies and possible tracking. The link you paste travels to that service only when you authorize it; the app itself does not store the link.
+**Third-party services:** for TikTok and Facebook, if the own method fails and you authorize it, the app contacts **ssstik.io** (TikTok) or **fdownloader.net** (Facebook). These are third-party services with their own privacy policies. The link travels to that service only when you authorize it; the app itself never stores the original link.
 
 ## ⚠️ Known limitations
 
-- **Video availability:** not all videos expose 1080p/720p/480p or MP4/AVC-compatible tracks.
-- **Own method:** works with public content the platform exposes on its page; does not access private, signed-in or verification-protected content.
-- **Formats/encryption:** formats incompatible with MP4/Muxer and URLs that cannot be validated safely are rejected.
-- **YouTube may be intermittent:** the player is queried with the public Android Innertube client, which YouTube rotates periodically. When a rotation takes effect, many videos return ciphered formats or require a PO token; the app then stops with a clean "encrypted" message and never tries to bypass it. Resolution may fail for a period until the client profile is updated.
-- **Performance:** HD download may take longer than 360p because it downloads two tracks and merges them locally; throughput depends on the CDN and the device network.
-- **Storage:** on Android 7–9 the legacy storage permission is used to write to `Descargas/clipvault/`.
+- **Video availability** — not every video exposes 1080p/720p/480p or MP4/AVC-compatible tracks.
+- **Own method** — works only with public content the platform exposes on its page; private, signed-in or verification-protected content is out of scope.
+- **Formats / encryption** — formats incompatible with MP4/Muxer and URLs that cannot be validated safely are rejected.
+- **YouTube may be intermittent** — the public Android Innertube client is rotated periodically by YouTube. When a rotation takes effect many videos return ciphered formats or require a PO token; the app then stops with a clean “encrypted” message and never tries to bypass it.
+- **Performance** — HD download takes longer than 360p because two tracks are downloaded and merged locally.
+- **Storage** — on Android 7–9 the legacy storage permission is used to write to `Descargas/clipvault/`.
 
 ## 🛠️ Build
 
@@ -214,14 +219,14 @@ adb install -r app\build\outputs\apk\release\clipvault.apk
 
 ## 🔁 Continuous integration
 
-- **Android CI** (`push`/`pull request` to `main` and manual run): unit tests, lint, instrumented test compilation and release APK. The APK is published as the `clipvault-apk` artifact.
+- **Android CI** (`push` / `pull request` to `main` and manual run): unit tests, lint, instrumented test compilation and release APK. The APK is published as the `clipvault-apk` artifact.
 - **Android instrumented tests** (manual run): runs `connectedDebugAndroidTest` on an API 35 emulator and publishes results as an artifact.
 
-Workflows are in `.github/workflows/`. You can reproduce the main validation locally with the build command above.
+Workflows live in `.github/workflows/`. You can reproduce the main validation locally with the build command above.
 
 ### Release signing
 
-For a durable release you can sign with your own keystore instead of `debug.keystore` (needed to publish updates without requiring users to uninstall):
+For a durable release you can sign with your own keystore instead of `debug.keystore` (needed to publish updates without forcing users to uninstall):
 
 ```powershell
 keytool -genkeypair -v -keystore release-keystore.jks ^
@@ -237,7 +242,7 @@ keyAlias=clipvault-release
 keyPassword=...
 ```
 
-Place both files next to `app/build.gradle.kts`. The release build then uses your keystore; `debug` builds keep using `debug.keystore`. Publish the APK plus its SHA-256 hash in a GitHub Release (the project's real distribution channel, since Google Play excludes YouTube downloaders per policy; see F-Droid or GitHub Releases + Obtainium).
+Place both files next to `app/build.gradle.kts`. The release build then uses your keystore; `debug` builds keep using `debug.keystore`. Publish the APK plus its SHA-256 hash in a GitHub Release (the project’s real distribution channel, since Google Play excludes YouTube downloaders).
 
 ## 🎨 Color palette
 
@@ -248,8 +253,6 @@ Place both files next to `app/build.gradle.kts`. The release build then uses you
 | Intro and formats | <font color="#7B2FF7">████████</font> | `#7B2FF7` |
 | Background | <font color="#000000">████████</font> | `#000000` |
 | Surfaces | <font color="#121212">████████</font> | `#121212` |
-
-> Swatches use `<font color>`; if a Markdown client sanitizes them, the same colors are baked into the animated banner and badges.
 
 ## 👤 Creator
 
