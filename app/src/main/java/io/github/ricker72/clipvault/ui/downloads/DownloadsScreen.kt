@@ -2,6 +2,7 @@ package io.github.ricker72.clipvault.ui.downloads
 
 import android.app.DownloadManager
 import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +60,10 @@ import io.github.ricker72.clipvault.data.aggregateOutcome
 import io.github.ricker72.clipvault.data.mergeSnapshots
 import io.github.ricker72.clipvault.data.toSnapshot
 import io.github.ricker72.clipvault.ui.components.SectionHeader
+import io.github.ricker72.clipvault.ui.compress.CompressVideoSheet
+import io.github.ricker72.clipvault.ui.compress.VideoCompressionViewModel
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -78,6 +82,8 @@ internal fun DownloadsScreen(
 
     val records by DownloadRegistry.records.collectAsStateWithLifecycle()
     val states = rememberDownloadStates(context, records)
+    var compressRecord by remember { mutableStateOf<DownloadRecord?>(null) }
+    val compressionViewModel = remember { VideoCompressionViewModel(context) }
 
     DownloadsContent(
         records = records,
@@ -95,10 +101,49 @@ internal fun DownloadsScreen(
             DownloadRegistry.markCancelled(context, record.id)
         },
         onRemove = { record -> DownloadRegistry.remove(context, listOf(record.id)) },
+        onCompress = { record -> compressRecord = record },
         onClearHistory = { ids -> DownloadRegistry.remove(context, ids) },
         onGoHome = onGoHome,
         modifier = modifier
     )
+
+    compressRecord?.let { record ->
+        val input = remember(record) { localVideoFile(context, record) }
+        if (input == null) {
+            LaunchedEffect(record) { compressRecord = null }
+        } else {
+            CompressVideoSheet(
+                viewModel = compressionViewModel,
+                inputFile = input,
+                onDismiss = {
+                    compressionViewModel.reset()
+                    compressRecord = null
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Copia el archivo local de una descarga a caché si es un `content://` y
+ * devuelve una ruta que FFmpeg pueda abrir directamente.
+ */
+private fun localVideoFile(context: Context, record: DownloadRecord): File? {
+    val raw = record.lastSnapshot?.localUri ?: return null
+    val name = record.lastSnapshot?.fileName ?: record.label
+    val extension = name.substringAfterLast('.', "mp4").take(5).ifBlank { "mp4" }
+    if (raw.startsWith("content://")) {
+        val dir = File(context.cacheDir, "compress_input").apply { mkdirs() }
+        val out = File(dir, record.id.replace(':', '_') + "." + extension)
+        return runCatching {
+            context.contentResolver.openInputStream(Uri.parse(raw))?.use { input ->
+                out.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+            out.takeIf { it.length() > 0L }
+        }.getOrNull()
+    }
+    val path = Uri.parse(raw).path ?: raw
+    return File(path).takeIf { it.isFile }
 }
 
 /** Composicion pura, sin registro ni sondeo, para poder probarla con datos fijos. */

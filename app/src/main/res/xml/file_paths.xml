@@ -3,4 +3,13 @@
     <external-path
         name="clipvault_downloads"
         path="Download/clipvault/" />
+    <external-files-path
+        name="compressed"
+        path="Movies/compressed/" />
+    <cache-path
+        name="cache"
+        path="." />
+    <files-path
+        name="files"
+        path="." />
 </paths>

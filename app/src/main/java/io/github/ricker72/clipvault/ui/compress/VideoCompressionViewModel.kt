@@ -44,7 +44,8 @@ class VideoCompressionViewModel(private val context: Context) : ViewModel() {
     fun compress(
         inputFile: File,
         outputFile: File,
-        preset: CompressionPreset
+        preset: CompressionPreset,
+        replaceOriginal: Boolean = false
     ) {
         cancelCompression()
 
@@ -52,7 +53,12 @@ class VideoCompressionViewModel(private val context: Context) : ViewModel() {
             try {
                 _uiState.value = CompressionUiState.Compressing(0f, inputFile.name)
 
-                val result = compressor.compress(inputFile, outputFile, preset) { progress ->
+                val result = compressor.compress(
+                    inputFile = inputFile,
+                    outputFile = outputFile,
+                    preset = preset,
+                    replaceOriginal = replaceOriginal
+                ) { progress ->
                     _uiState.value = CompressionUiState.Compressing(progress, inputFile.name)
                 }
 
@@ -73,6 +79,28 @@ class VideoCompressionViewModel(private val context: Context) : ViewModel() {
                 _uiState.value = CompressionUiState.Error(e.message ?: "Error al comprimir")
             }
         }
+    }
+
+    /**
+     * Comprime [inputFile] calculando el destino.
+     *
+     * Con [replaceOriginal] = true el resultado sustituye al propio archivo de
+     * entrada; en caso contrario se escribe en `Movies/compressed`.
+     */
+    fun compress(
+        inputFile: File,
+        preset: CompressionPreset,
+        replaceOriginal: Boolean = false
+    ) {
+        val root = context.getExternalFilesDir(android.os.Environment.DIRECTORY_MOVIES)
+            ?: context.filesDir
+        val dir = File(root, "compressed").apply { mkdirs() }
+        val output = if (replaceOriginal) {
+            inputFile
+        } else {
+            File(dir, inputFile.nameWithoutExtension + "_compressed.mp4")
+        }
+        compress(inputFile, output, preset, replaceOriginal)
     }
 
     /** Cancela la compresión en curso y destruye el proceso FFmpeg. */

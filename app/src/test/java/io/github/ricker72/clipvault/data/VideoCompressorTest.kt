@@ -19,4 +19,15 @@ class VideoCompressorTest {
         assertEquals(700L, result.compressedBytes)
         assertEquals(30, result.savedPercentage)
     }
+
+    @Test
+    fun savedPercentageHandlesEmptyOriginal() {
+        assertEquals(0, savedPercentage(originalBytes = 0L, compressedBytes = 0L))
+        assertEquals(0, savedPercentage(originalBytes = 0L, compressedBytes = 500L))
+    }
+
+    @Test
+    fun savedPercentageRoundsDown() {
+        assertEquals(30, savedPercentage(originalBytes = 1000L, compressedBytes = 700L))
+    }
 }

@@ -1,6 +1,6 @@
 # Plan B — Real, measurable video compression
 
-Status: **PROPOSED** (not executed)
+Status: **DONE** (2026-12-08; see `runs/2026-12-08-goal-b.md`)
 Owner: goal orchestrator (`/goal B`)
 Depends on: Plan A green (`10-plan-a-compile-recovery.md`)
 Blocks: D
@@ -466,12 +466,12 @@ Manual checklist on the device (screenshots optional, logcat required):
 
 ## Definition of done
 
-- [ ] Progress parser and command builder covered by JVM tests.
-- [ ] Device test compresses a generated video and passes instrumentation.
-- [ ] No `FFmpeg.execute`/`kill` references remain anywhere.
-- [ ] `file_paths.xml` covers `Movies/compressed` and cache/files.
-- [ ] Manual checklist items 1–8 verified with logcat evidence.
-- [ ] Run log written; INDEX status updated.
+- [x] Progress parser and command builder covered by JVM tests.
+- [x] Device test compresses a generated video and passes instrumentation.
+- [x] No `FFmpeg.execute`/`kill` references remain anywhere.
+- [x] `file_paths.xml` covers `Movies/compressed` and cache/files.
+- [x] Manual checklist items 1–8 verified with logcat evidence.
+- [x] Run log written; INDEX status updated.
 
 ## Risks
 

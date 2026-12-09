@@ -12,10 +12,8 @@ internal object FfmpegCommandBuilder {
 
     /**
      * Comprime [input] a [output] con H.264 (CRF de [preset]) y copia directa
-     * del audio, sin tocar la calidad del audio original.
-     *
-     * `-hide_banner`, `-nostdin` y `-y` van antes de `-i` para que la salida sea
-     * determinista y FFmpeg no espere entrada interactiva.
+     * del audio. `-progress pipe:1` emite el avance por stdout y `-nostats`
+     * evita que el progreso se mezcle con el log de stderr.
      */
     fun compression(
         input: File,
@@ -25,6 +23,8 @@ internal object FfmpegCommandBuilder {
         "-hide_banner",
         "-nostdin",
         "-y",
+        "-progress", "pipe:1",
+        "-nostats",
         "-i", input.absolutePath,
         "-c:v", "libx264",
         "-crf", preset.crf.toString(),
@@ -34,4 +34,18 @@ internal object FfmpegCommandBuilder {
         "-movflags", "+faststart",
         output.absolutePath
     )
+
+    /** Variante de respaldo: recodifica el audio a AAC si `-c:a copy` falla. */
+    fun compressionWithAacAudio(
+        input: File,
+        output: File,
+        preset: CompressionPreset
+    ): List<String> = compression(input, output, preset).toMutableList().apply {
+        val audio = indexOf("-c:a")
+        if (audio >= 0 && audio + 1 < size) {
+            this[audio + 1] = "aac"
+            add(audio + 2, "-b:a")
+            add(audio + 3, "128k")
+        }
+    }
 }

@@ -46,7 +46,8 @@ class SettingsScreenTest {
         onLanguageChange: (AppLanguage) -> Unit = {},
         onThemeModeChange: (ThemeMode) -> Unit = {},
         onAmoledChange: (Boolean) -> Unit = {},
-        onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit = {}
+        onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit = {},
+        onAutoCompressChange: (Boolean) -> Unit = {}
     ) {
         composeRule.setContent {
             ClipVaultTheme(darkTheme = settings.themeMode.isDark(systemDark)) {
@@ -57,7 +58,8 @@ class SettingsScreenTest {
                     onLanguageChange = onLanguageChange,
                     onThemeModeChange = onThemeModeChange,
                     onAmoledChange = onAmoledChange,
-                    onExternalFallbackChange = onExternalFallbackChange
+                    onExternalFallbackChange = onExternalFallbackChange,
+                    onAutoCompressChange = onAutoCompressChange
                 )
             }
         }
@@ -182,7 +184,8 @@ class SettingsScreenTest {
                         onLanguageChange = {},
                         onThemeModeChange = { selected = it },
                         onAmoledChange = {},
-                        onExternalFallbackChange = {}
+                        onExternalFallbackChange = {},
+                        onAutoCompressChange = {}
                     )
                 }
             }

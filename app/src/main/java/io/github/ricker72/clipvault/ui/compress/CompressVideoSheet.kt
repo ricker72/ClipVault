@@ -1,6 +1,5 @@
 package io.github.ricker72.clipvault.ui.compress
 
-import android.os.Environment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,19 +11,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -51,14 +52,7 @@ fun CompressVideoSheet(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     var selectedPreset by remember { mutableStateOf(CompressionPreset.BALANCED_CRF_23) }
-
-    // Destino estable mientras la hoja está abierta; Plan B añadirá la variante
-    // "reemplazar original".
-    val outputFile = remember(inputFile) {
-        val root = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir
-        val dir = File(root, "compressed").apply { mkdirs() }
-        File(dir, inputFile.nameWithoutExtension + "_compressed.mp4")
-    }
+    var replaceOriginal by remember { mutableStateOf(false) }
 
     val state = uiState
 
@@ -73,8 +67,10 @@ fun CompressVideoSheet(
                 CompressSheetContent(
                     selectedPreset = selectedPreset,
                     onPresetSelected = { selectedPreset = it },
+                    replaceOriginal = replaceOriginal,
+                    onReplaceChanged = { replaceOriginal = it },
                     onCompressClick = {
-                        viewModel.compress(inputFile, outputFile, selectedPreset)
+                        viewModel.compress(inputFile, selectedPreset, replaceOriginal)
                     }
                 )
             }
@@ -82,7 +78,10 @@ fun CompressVideoSheet(
 
         is CompressionUiState.Compressing -> {
             ModalBottomSheet(
-                onDismissRequest = { onDismiss() },
+                onDismissRequest = {
+                    viewModel.cancelCompression()
+                    onDismiss()
+                },
                 containerColor = colors.surface,
                 contentColor = colors.textPrimary,
                 modifier = modifier.fillMaxWidth()
@@ -168,14 +167,32 @@ fun CompressVideoSheet(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         TextButton(
-                            onClick = { onDismiss() }
+                            onClick = {
+                                viewModel.reset()
+                                onDismiss()
+                            }
                         ) {
                             Text(text = stringResource(R.string.action_close))
                         }
-                        TextButton(
-                            onClick = { onDismiss() }
-                        ) {
-                            Text(text = stringResource(R.string.compress_action_share))
+                        Row {
+                            TextButton(
+                                onClick = {
+                                    openCompressed(context, state.outputPath)
+                                }
+                            ) {
+                                Text(text = stringResource(R.string.action_open))
+                            }
+                            TextButton(
+                                onClick = {
+                                    shareCompressed(
+                                        context = context,
+                                        path = state.outputPath,
+                                        chooserTitle = context.getString(R.string.compress_action_share)
+                                    )
+                                }
+                            ) {
+                                Text(text = stringResource(R.string.compress_action_share))
+                            }
                         }
                     }
                 }
@@ -226,6 +243,8 @@ fun CompressVideoSheet(
 private fun CompressSheetContent(
     selectedPreset: CompressionPreset,
     onPresetSelected: (CompressionPreset) -> Unit,
+    replaceOriginal: Boolean,
+    onReplaceChanged: (Boolean) -> Unit,
     onCompressClick: () -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -296,6 +315,30 @@ private fun CompressSheetContent(
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Switch(
+                checked = replaceOriginal,
+                onCheckedChange = onReplaceChanged
+            )
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(
+                    text = stringResource(R.string.compress_replace_original),
+                    color = colors.textPrimary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = stringResource(R.string.compress_replace_original_desc),
+                    color = colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 

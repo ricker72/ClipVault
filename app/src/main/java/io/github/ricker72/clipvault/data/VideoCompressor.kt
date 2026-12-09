@@ -1,29 +1,19 @@
 package io.github.ricker72.clipvault.data
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
+import android.os.Build
 import com.yausername.ffmpeg.FFmpeg
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** Perfiles de compresión con valor CRF (menor = mejor calidad, mayor archivo). */
-enum class CompressionPreset(val crf: Int) {
-    HIGH_FIDELITY_CRF_20(20),
-    BALANCED_CRF_23(23),
-    MAXIMUM_SAVING_CRF_26(26)
-}
-
-/** Resultado de una compresión de video. */
-data class CompressionResult(
-    val originalBytes: Long,
-    val compressedBytes: Long,
-    val savedPercentage: Int
-)
 
 /**
  * Comprime videos ejecutando el binario FFmpeg incluido por
@@ -33,10 +23,11 @@ data class CompressionResult(
  * `nativeLibraryDir` y desempaqueta sus dependencias en
  * `noBackupFilesDir/youtubedl-android/packages/ffmpeg/usr/lib`. Por eso se
  * ejecuta con [ProcessBuilder] y `LD_LIBRARY_PATH`: esta versión de la librería
- * no ofrece una API `execute` de alto nivel para FFmpeg.
+ * no ofrece una API `execute` de alto nivel.
  *
- * Usa H.264 con calidad constante (CRF) y copia directa de audio (-c:a copy)
- * para reducir el tamaño sin recodificar el audio.
+ * Usa H.264 con calidad constante (CRF), publica el resultado de forma atómica
+ * y puede reemplazar el original dejando respaldo hasta que el nuevo archivo
+ * está en su sitio.
  */
 internal class VideoCompressor(private val context: Context) {
 
@@ -44,84 +35,255 @@ internal class VideoCompressor(private val context: Context) {
     @Volatile
     private var running: Process? = null
 
+    /** Se activa al cancelar para distinguir cancelación de un fallo real. */
+    @Volatile
+    private var cancelled = false
+
     /**
-     * Comprime [inputFile] a [outputFile] usando [preset].
+     * Comprime [inputFile] a [outputFile].
      *
-     * [onProgress] recibe 0 f al empezar y 100 f al publicar una salida válida.
-     * Plan B sustituye esos extremos por progreso real de FFmpeg.
+     * Con [replaceOriginal] = true el destino es el propio [inputFile]
+     * (el ViewModel pasa `outputFile == inputFile`): se comprime a un temporal,
+     * se aparta el original como respaldo, se publica el temporal y solo
+     * entonces se borra el respaldo.
+     *
+     * [onProgress] recibe porcentajes reales de FFmpeg (0..99) y termina en
+     * `100` únicamente cuando el archivo final es válido.
      */
     suspend fun compress(
         inputFile: File,
         outputFile: File,
         preset: CompressionPreset,
+        replaceOriginal: Boolean = false,
         onProgress: (Float) -> Unit
     ): CompressionResult = withContext(Dispatchers.IO) {
+        cancelled = false
+
+        if (!inputFile.isFile) {
+            throw IOException("No existe el video de entrada: ${inputFile.absolutePath}")
+        }
+
+        val target = if (replaceOriginal) inputFile else outputFile
+        val dir = target.parentFile
+            ?: throw IOException("El destino no tiene carpeta: ${target.absolutePath}")
+        dir.mkdirs()
+
+        val temp = File(dir, ".${target.nameWithoutExtension}.tmp.mp4")
+        val backup = File(dir, ".${inputFile.name}.orig-backup")
         val originalBytes = inputFile.length()
+        val duration = durationMs(inputFile)
         val binary = ensureBinary()
         val libDir = ffmpegLibDir()
 
-        outputFile.parentFile?.mkdirs()
-        if (outputFile.exists()) outputFile.delete()
+        var published = false
+        var publishingOutput = false
 
-        val command = listOf(binary.absolutePath) +
-            FfmpegCommandBuilder.compression(inputFile, outputFile, preset)
+        try {
+            if (temp.exists()) temp.delete()
+            if (replaceOriginal && backup.exists()) backup.delete()
 
-        val builder = ProcessBuilder(command)
+            onProgress(0f)
+
+            var run = runCommand(
+                binary = binary,
+                libDir = libDir,
+                args = FfmpegCommandBuilder.compression(inputFile, temp, preset),
+                durationMs = duration,
+                onProgress = onProgress
+            )
+            var usedAudioFallback = false
+
+            if (run.exit != 0 && isAudioFailure(run.log)) {
+                usedAudioFallback = true
+                if (temp.exists()) temp.delete()
+                onProgress(0f)
+                run = runCommand(
+                    binary = binary,
+                    libDir = libDir,
+                    args = FfmpegCommandBuilder.compressionWithAacAudio(inputFile, temp, preset),
+                    durationMs = duration,
+                    onProgress = onProgress
+                )
+            }
+
+            currentCoroutineContext().ensureActive()
+            if (cancelled) throw CancellationException("Compresión cancelada")
+
+            if (run.exit != 0) {
+                throw IOException("FFmpeg (${run.exit}): ${logTail(run.log)}")
+            }
+            if (!temp.isFile || temp.length() == 0L) {
+                throw IOException("FFmpeg no produjo un archivo válido: ${logTail(run.log)}")
+            }
+
+            if (replaceOriginal) {
+                publishReplacingOriginal(inputFile, temp, backup)
+            } else {
+                publishingOutput = true
+                publish(temp, outputFile)
+            }
+            published = true
+
+            val compressedBytes = target.length()
+            onProgress(100f)
+            CompressionResult(
+                originalBytes = originalBytes,
+                compressedBytes = compressedBytes,
+                savedPercentage = savedPercentage(originalBytes, compressedBytes),
+                usedAudioFallback = usedAudioFallback
+            )
+        } finally {
+            running = null
+            if (!published) {
+                runCatching { temp.delete() }
+                if (publishingOutput) runCatching { outputFile.delete() }
+                if (replaceOriginal) runCatching { backup.delete() }
+            }
+            running = null
+        }
+    }
+
+    /**
+     * Cancela el proceso en curso: primero `destroy()` y, si sigue vivo tras
+     * 500 ms, `destroyForcibly()` desde un hilo auxiliar (no bloquea la UI).
+     */
+    fun cancel() {
+        cancelled = true
+        val process = running ?: return
+        process.destroy()
+        Thread {
+            try {
+                if (!process.waitFor(500, TimeUnit.MILLISECONDS)) {
+                    process.destroyForcibly()
+                }
+            } catch (_: InterruptedException) {
+                process.destroyForcibly()
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /** Ejecuta una pasada de FFmpeg y devuelve código de salida + stderr. */
+    private suspend fun runCommand(
+        binary: File,
+        libDir: File,
+        args: List<String>,
+        durationMs: Long,
+        onProgress: (Float) -> Unit
+    ): CommandRun = coroutineScope {
+        val builder = ProcessBuilder(listOf(binary.absolutePath) + args)
         builder.directory(context.cacheDir)
         builder.environment()["LD_LIBRARY_PATH"] = libDir.absolutePath
-        // Un solo flujo evita bloqueos: FFmpeg no llena el buffer de stderr
-        // mientras esperamos a que termine.
-        builder.redirectErrorStream(true)
-
-        onProgress(0f)
+        builder.redirectErrorStream(false)
 
         val process = builder.start()
         running = process
 
-        val output: String
-        try {
-            // readText() drena el flujo mientras el proceso vive; se llama
-            // antes de waitFor() para no dejar al proceso sin lector.
-            output = process.inputStream.bufferedReader().use { reader -> reader.readText() }
-            process.waitFor()
-        } finally {
-            if (process.isAlive) {
-                process.destroy()
-                process.waitFor(2, TimeUnit.SECONDS)
+        val lock = Any()
+        val stderr = StringBuilder()
+
+        val stderrJob = launch(Dispatchers.IO) {
+            try {
+                process.errorStream.bufferedReader().use { reader ->
+                    val chunk = CharArray(4096)
+                    while (true) {
+                        val read = reader.read(chunk)
+                        if (read < 0) break
+                        synchronized(lock) {
+                            stderr.append(chunk, 0, read)
+                            if (stderr.length > MAX_LOG_CHARS) {
+                                stderr.delete(0, stderr.length - MAX_LOG_CHARS)
+                            }
+                        }
+                    }
+                }
+            } catch (_: IOException) {
+                // El proceso se destruyó al cancelar; el código de salida manda.
             }
-            if (running === process) running = null
         }
 
-        if (!currentCoroutineContext().isActive) {
-            throw CancellationException("Compresión cancelada")
+        var lastPercent = -1
+        try {
+            process.inputStream.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    val percent = FfmpegProgress.percent(line, durationMs)
+                    if (percent != null) {
+                        val rounded = percent.toInt()
+                        if (rounded != lastPercent) {
+                            lastPercent = rounded
+                            onProgress(rounded.toFloat())
+                        }
+                    }
+                    if (FfmpegProgress.isEnd(line)) {
+                        onProgress(100f)
+                    }
+                }
+            }
+        } catch (_: IOException) {
+            // Igual que arriba: el flujo se cierra al destruir el proceso.
         }
 
-        val exit = process.exitValue()
-        val tail = output.trim().takeLast(MAX_LOG_CHARS)
-        if (exit != 0) {
-            throw IOException("FFmpeg terminó con código $exit: $tail")
-        }
-        if (!outputFile.exists() || outputFile.length() == 0L) {
-            throw IOException("FFmpeg no produjo un archivo válido: $tail")
-        }
+        val exit = process.waitFor()
+        stderrJob.join()
 
-        val compressedBytes = outputFile.length()
-        val saved = if (originalBytes > 0L) {
-            ((originalBytes - compressedBytes).toDouble() / originalBytes * 100.0).toInt()
-        } else {
-            0
-        }
+        if (cancelled) throw CancellationException("Compresión cancelada")
 
-        onProgress(100f)
-        CompressionResult(originalBytes, compressedBytes, saved)
+        val log = synchronized(lock) { stderr.toString() }
+        CommandRun(exit, log)
+    }
+
+    /** Publica el temporal sin reemplazar el original. */
+    private fun publish(temp: File, outputFile: File) {
+        if (outputFile.exists()) outputFile.delete()
+        if (!temp.renameTo(outputFile)) {
+            try {
+                temp.copyTo(outputFile, overwrite = true)
+                temp.delete()
+            } catch (e: Exception) {
+                runCatching { outputFile.delete() }
+                throw e
+            }
+        }
     }
 
     /**
-     * Cancela el proceso en curso. Se llama antes de cancelar el `Job` para
-     * que la lectura bloqueante del flujo termine al cerrarse el pipe.
+     * Sustituye [original] por [temp] conservando el original como respaldo
+     * hasta que el nuevo archivo está en su ruta. Si la publicación falla, el
+     * respaldo vuelve a su sitio.
      */
-    fun cancel() {
-        running?.destroy()
+    private fun publishReplacingOriginal(original: File, temp: File, backup: File) {
+        if (backup.exists()) backup.delete()
+        if (!original.renameTo(backup)) {
+            throw IOException("No se pudo apartar el original: ${original.absolutePath}")
+        }
+        if (!temp.renameTo(original)) {
+            val restored = backup.renameTo(original)
+            throw IOException(
+                if (restored) "No se pudo reemplazar el original; se restauró el respaldo"
+                else "No se pudo reemplazar el original y el respaldo sigue en ${backup.absolutePath}"
+            )
+        }
+        backup.delete()
+    }
+
+    /** Duración en milisegundos; `0` si el contenedor no la expone. */
+    private fun durationMs(file: File): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            val retriever = MediaMetadataRetriever()
+            return try {
+                retriever.setDataSource(file.absolutePath)
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    ?.toLongOrNull() ?: 0L
+            } catch (_: Exception) {
+                0L
+            } finally {
+                retriever.release()
+            }
+        }
+        return MediaMetadataRetriever().use { retriever ->
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: 0L
+        }
     }
 
     /** Ruta del binario FFmpeg; lo desempaqueta si aún no existe. */
@@ -140,9 +302,27 @@ internal class VideoCompressor(private val context: Context) {
     /** Directorio con las dependencias dinámicas que FFmpeg necesita enlazar. */
     private fun ffmpegLibDir(): File = File(context.noBackupFilesDir, FFMPEG_LIB_DIR)
 
+    private fun isAudioFailure(log: String): Boolean {
+        val lower = log.lowercase()
+        return AUDIO_FAILURE_MARKERS.any { lower.contains(it) }
+    }
+
+    private fun logTail(log: String): String =
+        log.trim().takeLast(TAIL_CHARS).ifBlank { "sin salida de FFmpeg" }
+
+    private data class CommandRun(val exit: Int, val log: String)
+
     private companion object {
         private const val FFMPEG_BINARY = "libffmpeg.so"
         private const val FFMPEG_LIB_DIR = "youtubedl-android/packages/ffmpeg/usr/lib"
-        private const val MAX_LOG_CHARS = 600
+        private const val MAX_LOG_CHARS = 32 * 1024
+        private const val TAIL_CHARS = 600
+
+        private val AUDIO_FAILURE_MARKERS = listOf(
+            "codec not currently supported",
+            "could not write header",
+            "invalid argument",
+            "audio codec"
+        )
     }
 }
