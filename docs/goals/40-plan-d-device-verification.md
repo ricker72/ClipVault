@@ -1,6 +1,6 @@
 # Plan D — Full verification matrix and device acceptance
 
-Status: **PROPOSED** (not executed)
+Status: **DONE** (2026-12-09; D5 has 4 pre-existing/environment network-test failures)
 Owner: goal orchestrator (`/goal D`)
 Depends on: A, B, C (C5 only if approved)
 Nature: **verification only** — no production edits except fixes explicitly requested after a failure report

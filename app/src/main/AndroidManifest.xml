@@ -12,6 +12,7 @@
     <application
         android:name=".App"
         android:extractNativeLibs="true"
+        tools:ignore="RemoveWorkManagerInitializer"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"

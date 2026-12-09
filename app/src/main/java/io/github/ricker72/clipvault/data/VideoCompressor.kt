@@ -6,7 +6,6 @@ import android.os.Build
 import com.yausername.ffmpeg.FFmpeg
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -145,7 +144,9 @@ internal class VideoCompressor(private val context: Context) {
 
     /**
      * Cancela el proceso en curso: primero `destroy()` y, si sigue vivo tras
-     * 500 ms, `destroyForcibly()` desde un hilo auxiliar (no bloquea la UI).
+     * 500 ms, `destroyForcibly()` (solo API 26+) desde un hilo auxiliar
+     * (no bloquea la UI). `waitFor(long, TimeUnit)` requiere API 26, que
+     * supera el minSdk 24, así que se duerme el hilo auxiliar en su lugar.
      */
     fun cancel() {
         cancelled = true
@@ -153,11 +154,18 @@ internal class VideoCompressor(private val context: Context) {
         process.destroy()
         Thread {
             try {
-                if (!process.waitFor(500, TimeUnit.MILLISECONDS)) {
+                Thread.sleep(500)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     process.destroyForcibly()
+                } else {
+                    process.destroy()
                 }
             } catch (_: InterruptedException) {
-                process.destroyForcibly()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    process.destroyForcibly()
+                } else {
+                    process.destroy()
+                }
             }
         }.apply { isDaemon = true }.start()
     }
