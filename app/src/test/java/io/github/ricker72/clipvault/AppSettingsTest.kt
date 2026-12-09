@@ -14,7 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Resolucion pura de preferencias: modo, AMOLED y paleta efectiva. */
+/** Resolucion pura de preferencias: modo, AMOLED, política de respaldo y paleta efectiva. */
 class AppSettingsTest {
 
     @Test

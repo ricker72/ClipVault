@@ -25,3 +25,10 @@ output.txt
 *.keystore
 *release-signing.properties
 *release-keystore.properties
+
+# Analisis local de compilacion (no se sube al repositorio)
+compile2.log
+compile_out.txt
+errs_clean.txt
+compile-a-baseline.log
+*.log

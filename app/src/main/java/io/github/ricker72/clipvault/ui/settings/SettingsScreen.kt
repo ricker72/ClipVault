@@ -58,6 +58,7 @@ internal fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onAmoledChange: (Boolean) -> Unit,
     onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit,
+    onAutoCompressChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -152,6 +153,10 @@ internal fun SettingsScreen(
                         onClick = { onExternalFallbackChange(policy) }
                     )
                 }
+                AutoCompressRow(
+                    checked = settings.shareSheetAutoCompressDefault,
+                    onCheckedChange = onAutoCompressChange
+                )
             }
         }
 
@@ -342,6 +347,9 @@ private fun AmoledRow(
 }
 
 @Composable
+private fun ThemeMode.label(): String = stringResource(labelRes())
+
+@Composable
 private fun FallbackPolicyRow(
     policy: ExternalFallbackPolicy,
     selected: Boolean,
@@ -361,7 +369,7 @@ private fun FallbackPolicyRow(
             .testTag("native_fallback_${policy.name}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = null)
+        androidx.compose.material3.RadioButton(selected = selected, onClick = null)
         Column(modifier = Modifier.padding(start = 12.dp)) {
             Text(
                 text = policy.label(),
@@ -398,9 +406,6 @@ private fun ExternalFallbackPolicy.descriptionRes(): Int = when (this) {
 }
 
 @Composable
-private fun ThemeMode.label(): String = stringResource(labelRes())
-
-@Composable
 private fun ThemeMode.description(): String = stringResource(descriptionRes())
 
 @StringRes
@@ -415,4 +420,42 @@ private fun ThemeMode.descriptionRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.theme_system_description
     ThemeMode.LIGHT -> R.string.theme_light_description
     ThemeMode.DARK -> R.string.theme_dark_description
+}
+
+@Composable
+private fun AutoCompressRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = LocalAppColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = checked,
+                onValueChange = onCheckedChange
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag("share_auto_compress_switch"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = stringResource(R.string.compress_replace_original),
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = stringResource(R.string.compress_replace_original_desc),
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
 }

@@ -17,9 +17,9 @@ import org.junit.Test
  *
  * No se ejecuta en el CI normal: requiere la propiedad de Gradle `clipvault.smoke=true`
  * (por ejemplo, `./gradlew testDebugUnitTest --tests "*SmokeTest*" -Pclipvault.smoke=true`).
- * Los servicios de terceros (ssstik.io / fdownloader.net) cambian su HTML y sus tokens
- * sin aviso, por lo que este test es frágil por diseño: solo sirve como alarma temprana
- * ejecutada manualmente cada noche, no como puerta de fusione.
+ * Los resolvedores de yt-dlp dependen de los algoritmos de los sitios, que cambian
+ * sin aviso, por lo que este test es frágil por diseño: solo sirve como alarma
+ * temprana ejecutada manualmente cada noche, no como puerta de fusión.
  */
 class SmokeTest {
 
@@ -59,7 +59,7 @@ class SmokeTest {
             registry.chain(Platform.TIKTOK).resolve(url, ExternalFallbackPolicy.ASK)
         }
         val media = (outcome as? ResolveOutcome.Success)?.media
-            ?: error("TikTok no resolvió (ni siquiera con fallback): $outcome")
+            ?: error("TikTok no resolvió (ni siquiera con yt-dlp): $outcome")
         assertTrue("TikTok sin medios descargables: $media", media.isUsable)
     }
 
@@ -73,7 +73,7 @@ class SmokeTest {
             registry.chain(Platform.FACEBOOK).resolve(url, ExternalFallbackPolicy.ASK)
         }
         val media = (outcome as? ResolveOutcome.Success)?.media
-            ?: error("Facebook no resolvió (ni siquiera con fallback): $outcome")
+            ?: error("Facebook no resolvió (ni siquiera con yt-dlp): $outcome")
         assertTrue("Facebook sin medios descargables: $media", media.isUsable)
     }
 }

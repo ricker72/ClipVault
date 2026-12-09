@@ -67,6 +67,7 @@ internal fun DownloadItemCard(
     onOpen: () -> Unit,
     onCancel: () -> Unit,
     onRemove: () -> Unit,
+    onCompress: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -204,6 +205,22 @@ internal fun DownloadItemCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.action_open),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+
+            if (done && record.preview.format == DownloadFormat.VIDEO && onCompress != null) {
+                OutlinedButton(
+                    onClick = onCompress,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("download_compress"),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_compress),
+                        color = colors.textPrimary,
                         style = MaterialTheme.typography.labelMedium
                     )
                 }

@@ -36,11 +36,11 @@
     <!-- Home feedback -->
     <string name="toast_paste_link">Paste a %1$s link</string>
     <string name="toast_invalid_link">Paste a valid %1$s link</string>
-    <string name="toast_native_applied">External service used</string>
     <string name="toast_no_media">No media found at that link</string>
     <string name="toast_link_error">Could not process the link</string>
-    <string name="toast_native_error">The external service could not resolve the link either</string>
-    <string name="toast_native_settings">You can enable the external service in Settings › Downloads</string>
+    <string name="toast_native_applied">yt-dlp applied</string>
+    <string name="toast_native_error">yt-dlp could not resolve the link either</string>
+    <string name="toast_native_settings">You can enable yt-dlp in Settings › Downloads</string>
     <string name="toast_clipboard_empty">Clipboard is empty</string>
     <string name="toast_link_pasted">Link pasted ✓</string>
     <string name="toast_download_start_failed">Could not start the download</string>
@@ -148,14 +148,14 @@
     <string name="theme_dark_description">Deep background and violet details</string>
     <string name="settings_amoled">Pure black (AMOLED)</string>
     <string name="settings_amoled_description">Applies when the theme is dark</string>
-    <string name="settings_downloads_title">Downloads</string>
-    <string name="settings_downloads_subtitle">Own method first for TikTok and Facebook; external service only with your consent</string>
-    <string name="fallback_policy_ask">Always ask</string>
-    <string name="fallback_policy_ask_description">Ask for authorization before using the external service if the own method fails</string>
-    <string name="fallback_policy_allow">Allow automatically</string>
-    <string name="fallback_policy_allow_description">Use the external service without asking if the own method fails</string>
-    <string name="fallback_policy_deny">Do not use the external service</string>
-    <string name="fallback_policy_deny_description">Only the own method will be tried</string>
+    <string name="settings_downloads_title">Descargas</string>
+    <string name="settings_downloads_subtitle">Método propio primero para TikTok y Facebook; yt-dlp solo con tu consentimiento</string>
+    <string name="fallback_policy_ask">Siempre preguntar</string>
+    <string name="fallback_policy_ask_description">Pedir autorización antes de usar yt-dlp si el método propio falla</string>
+    <string name="fallback_policy_allow">Permitir automáticamente</string>
+    <string name="fallback_policy_allow_description">Usar yt-dlp sin preguntar si el método propio falla</string>
+    <string name="fallback_policy_deny">No usar yt-dlp</string>
+    <string name="fallback_policy_deny_description">Solo se probará el método propio</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_label">Privacy policy</string>
     <string name="settings_privacy_description">What the app processes and does not store</string>
@@ -165,11 +165,11 @@
     <string name="settings_footer">Made carefully for your gallery</string>
 
     <!-- Fallback consent -->
-    <string name="fallback_dialog_title">External service available</string>
-    <string name="fallback_dialog_message">The own method failed. Do you authorize using the external service (ssstik.io / fdownloader.net)?</string>
-    <string name="fallback_remember_decision">Remember my decision</string>
-    <string name="fallback_allow">Use external service</string>
-    <string name="fallback_deny">No, thanks</string>
+    <string name="fallback_dialog_title">yt-dlp disponible</string>
+    <string name="fallback_dialog_message">El método propio falló. ¿Autorizas usar yt-dlp para resolver el enlace?</string>
+    <string name="fallback_remember_decision">Recordar mi decisión</string>
+    <string name="fallback_allow">Usar yt-dlp</string>
+    <string name="fallback_deny">No, gracias</string>
 
     <!-- Intro -->
     <string name="intro_logo_cd">ClipVault logo</string>
@@ -283,4 +283,33 @@
         <item quantity="one">%1$d active download</item>
         <item quantity="other">%1$d active downloads</item>
     </plurals>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">Descarga rápida</string>
+    <string name="share_resolving">Resolviendo enlace…</string>
+    <string name="share_enqueued_toast">Descarga encolada</string>
+    <string name="share_invalid_url">Enlace no válido</string>
+    <string name="share_cancelled_toast">Descarga cancelada</string>
+    <string name="share_untitled">Sin título</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_compress">Comprimir video</string>
+    <string name="compress_title">Comprimir video</string>
+    <string name="compress_subtitle">Reduce el tamaño sin perder calidad visual ni audio</string>
+    <string name="compress_compressing">Comprimiendo %1$s…</string>
+    <string name="compress_success_title">Compresión completada</string>
+    <string name="compress_success_subtitle">%1$s MB → %2$s MB (ahorro %3$d%%)</string>
+    <string name="compress_error_title">Error de compresión</string>
+    <string name="compress_quality_label">Calidad de salida</string>
+    <string name="compress_preset_high_fidelity">Calidad visual idéntica (CRF 20)</string>
+    <string name="compress_preset_high_fidelity_desc">Máxima calidad, archivo más grande</string>
+    <string name="compress_preset_balanced">Recomendado (CRF 23)</string>
+    <string name="compress_preset_balanced_desc">Buena calidad y tamaño reducido</string>
+    <string name="compress_preset_max_saving">Ahorro máximo (CRF 26)</string>
+    <string name="compress_preset_max_saving_desc">Archivo más pequeño, calidad aceptable</string>
+    <string name="compress_replace_original">Reemplazar archivo original</string>
+    <string name="compress_replace_original_desc">Sobreescribe el video original con el comprimido</string>
+    <string name="compress_button_compress">Comprimir</string>
+    <string name="compress_action_share">Compartir</string>
+    <string name="pref_share_auto_compress_title">Comprimir videos al compartir</string>
+    <string name="pref_share_auto_compress_summary">Reduce el peso con calidad visual transparente (CRF 23) sin afectar el audio</string>
 </resources>

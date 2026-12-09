@@ -11,8 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ricker72.clipvault.data.DownloadMedia
-import io.github.ricker72.clipvault.data.InnertubePlayerResult
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
+import io.github.ricker72.clipvault.data.InnertubePlayerResult
 import io.github.ricker72.clipvault.data.PlatformResolver
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
 import io.github.ricker72.clipvault.data.YouTubeResolver
@@ -135,10 +135,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun siElPrincipalFallaPidePermisoAntesDeUsarElPropio() {
+    fun siElPrincipalFallaPidePermisoAntesDeUsarYtDlp() {
         val primary = CountingResolver { throw IOException("servicio caído") }
-        val native = CountingResolver {
-            DownloadMedia(videoUrl = TIKTOK_VIDEO, title = "Demo propio")
+        val external = CountingResolver {
+            DownloadMedia(videoUrl = TIKTOK_VIDEO, title = "Demo yt-dlp")
         }
         var policy: ExternalFallbackPolicy? = null
         composeRule.setContent {
@@ -148,7 +148,7 @@ class HomeScreenTest {
                     onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
                     onExternalFallbackChange = { policy = it },
-                    testRegistry = fallbackRegistry(primary, native)
+                    testRegistry = fallbackRegistry(primary, external)
                 )
             }
         }
@@ -159,8 +159,8 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("fallback_dialog").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("El método propio falló. ¿Autorizas usar el servicio externo (ssstik.io / fdownloader.net)?").assertIsDisplayed()
-        assertEquals("El servicio externo no debe ejecutarse sin permiso", 0, native.calls)
+        composeRule.onNodeWithText("yt-dlp disponible").assertIsDisplayed()
+        assertEquals("yt-dlp no debe ejecutarse sin permiso", 0, external.calls)
 
         composeRule.onNodeWithTag("fallback_remember").performClick()
         composeRule.onNodeWithTag("fallback_allow").performClick()
@@ -168,16 +168,16 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("preview_section").fetchSemanticsNodes().isNotEmpty()
         }
-        assertEquals(1, native.calls)
-        composeRule.onNodeWithText("Demo propio").assertIsDisplayed()
+        assertEquals(1, external.calls)
+        composeRule.onNodeWithText("Demo yt-dlp").assertIsDisplayed()
         assertEquals(ExternalFallbackPolicy.ALLOW, policy)
     }
 
     @Test
-    fun conPoliticaPermitirUsaElPropioSinMostrarElDialogo() {
+    fun conPoliticaPermitirUsaYtDlpSinMostrarElDialogo() {
         val primary = CountingResolver { throw IOException("servicio caído") }
-        val native = CountingResolver {
-            DownloadMedia(videoUrl = TIKTOK_VIDEO, title = "Demo propio")
+        val external = CountingResolver {
+            DownloadMedia(videoUrl = TIKTOK_VIDEO, title = "Demo yt-dlp")
         }
         composeRule.setContent {
             ClipVaultTheme {
@@ -186,7 +186,7 @@ class HomeScreenTest {
                     onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
                     externalFallback = ExternalFallbackPolicy.ALLOW,
-                    testRegistry = fallbackRegistry(primary, native)
+                    testRegistry = fallbackRegistry(primary, external)
                 )
             }
         }
@@ -197,16 +197,16 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("preview_section").fetchSemanticsNodes().isNotEmpty()
         }
-        assertEquals(1, native.calls)
-        composeRule.onNodeWithText("Demo propio").assertIsDisplayed()
+        assertEquals(1, external.calls)
+        composeRule.onNodeWithText("Demo yt-dlp").assertIsDisplayed()
         assertEquals(0, composeRule.onAllNodesWithTag("fallback_dialog").fetchSemanticsNodes().size)
     }
 
     @Test
-    fun conPoliticaDenegarNoEjecutaElPropioNiMuestraElDialogo() {
+    fun conPoliticaDenegarNoEjecutaYtDlpNiMuestraElDialogo() {
         val primary = CountingResolver { throw IOException("servicio caído") }
-        val native = CountingResolver {
-            DownloadMedia(videoUrl = TIKTOK_VIDEO, title = "Demo propio")
+        val external = CountingResolver {
+            DownloadMedia(videoUrl = TIKTOK_VIDEO, title = "Demo yt-dlp")
         }
         composeRule.setContent {
             ClipVaultTheme {
@@ -215,7 +215,7 @@ class HomeScreenTest {
                     onDownloadStarted = { _, _, _, _, _ -> },
                     autoDetectClipboard = false,
                     externalFallback = ExternalFallbackPolicy.DENY,
-                    testRegistry = fallbackRegistry(primary, native)
+                    testRegistry = fallbackRegistry(primary, external)
                 )
             }
         }
@@ -226,7 +226,7 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Buscando el video...").fetchSemanticsNodes().isEmpty()
         }
-        assertEquals(0, native.calls)
+        assertEquals(0, external.calls)
         assertEquals(0, composeRule.onAllNodesWithTag("fallback_dialog").fetchSemanticsNodes().size)
     }
 }

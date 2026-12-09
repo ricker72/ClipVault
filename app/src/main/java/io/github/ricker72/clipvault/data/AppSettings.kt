@@ -15,7 +15,7 @@ internal enum class ThemeMode {
     }
 }
 
-/** Política del servicio externo de respaldo para TikTok y Facebook. */
+/** Política del respaldo de yt-dlp para TikTok y Facebook. */
 internal enum class ExternalFallbackPolicy {
     ASK,
     ALLOW,
@@ -28,7 +28,10 @@ internal data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
     val externalFallback: ExternalFallbackPolicy = ExternalFallbackPolicy.ASK,
-    val language: AppLanguage = AppLanguage.SYSTEM
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val shareSheetDefaultFormat: String = "ask",
+    val shareSheetAutoDownload: Boolean = false,
+    val shareSheetAutoCompressDefault: Boolean = false
 ) {
     fun usesAmoled(systemDark: Boolean): Boolean = amoled && themeMode.isDark(systemDark)
 }

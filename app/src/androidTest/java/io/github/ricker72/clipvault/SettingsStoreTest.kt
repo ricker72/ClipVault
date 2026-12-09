@@ -35,9 +35,12 @@ class SettingsStoreTest {
     @Test
     fun escribeYLeeLaConfiguracionCompleta() {
         val store = freshStore()
-        store.write(AppSettings(themeMode = ThemeMode.DARK, amoled = true))
+        store.write(AppSettings(themeMode = ThemeMode.DARK, amoled = true, externalFallback = ExternalFallbackPolicy.DENY))
 
-        assertEquals(AppSettings(themeMode = ThemeMode.DARK, amoled = true), store.read())
+        assertEquals(
+            AppSettings(themeMode = ThemeMode.DARK, amoled = true, externalFallback = ExternalFallbackPolicy.DENY),
+            store.read()
+        )
     }
 
     @Test

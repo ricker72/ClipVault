@@ -189,7 +189,7 @@ internal fun DownloadOptionsSheet(
 }
 
 @Composable
-private fun DownloadOptionRow(
+internal fun DownloadOptionRow(
     icon: Painter?,
     title: String,
     subtitle: String,

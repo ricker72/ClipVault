@@ -109,6 +109,7 @@ internal fun DownloadsContent(
     onOpen: (DownloadRecord, DownloadSnapshot) -> Unit,
     onCancel: (DownloadRecord) -> Unit,
     onRemove: (DownloadRecord) -> Unit,
+    onCompress: (DownloadRecord) -> Unit = {},
     onClearHistory: (List<String>) -> Unit,
     onGoHome: () -> Unit,
     modifier: Modifier = Modifier
@@ -166,7 +167,8 @@ internal fun DownloadsContent(
                             state = record.effectiveState(states[record.id]),
                             onOpen = onOpen,
                             onCancel = onCancel,
-                            onRemove = onRemove
+                            onRemove = onRemove,
+                            onCompress = onCompress
                         )
                     }
                 }
@@ -196,7 +198,8 @@ internal fun DownloadsContent(
                             state = record.effectiveState(states[record.id]),
                             onOpen = onOpen,
                             onCancel = onCancel,
-                            onRemove = onRemove
+                            onRemove = onRemove,
+                            onCompress = onCompress
                         )
                     }
                 }
@@ -211,14 +214,16 @@ private fun DownloadCard(
     state: DownloadItemState,
     onOpen: (DownloadRecord, DownloadSnapshot) -> Unit,
     onCancel: (DownloadRecord) -> Unit,
-    onRemove: (DownloadRecord) -> Unit
+    onRemove: (DownloadRecord) -> Unit,
+    onCompress: (DownloadRecord) -> Unit
 ) {
     DownloadItemCard(
         record = record,
         state = state,
         onOpen = { onOpen(record, state.snapshot) },
         onCancel = { onCancel(record) },
-        onRemove = { onRemove(record) }
+        onRemove = { onRemove(record) },
+        onCompress = { onCompress(record) }
     )
 }
 

@@ -267,4 +267,13 @@
         <item quantity="one">%1$d descarga activa</item>
         <item quantity="other">%1$d descargas activas</item>
     </plurals>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">Descarga rápida</string>
+    <string name="share_resolving">Resolviendo enlace…</string>
+    <string name="share_enqueued_toast">Descarga encolada</string>
+    <string name="share_invalid_url">Enlace no válido</string>
+    <string name="share_cancelled_toast">Descarga cancelada</string>
+    <string name="share_untitled">Sin título</string>
+    <string name="action_close">Cerrar</string>
 </resources>

@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import io.github.ricker72.clipvault.App
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AllowedHosts
 import io.github.ricker72.clipvault.data.DownloadFormat
@@ -62,11 +63,9 @@ import io.github.ricker72.clipvault.data.DownloadLauncher
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadSource
-import io.github.ricker72.clipvault.data.FacebookNativeResolver
-import io.github.ricker72.clipvault.data.FacebookResolver
-import io.github.ricker72.clipvault.data.MOBILE_AGENT
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
-import io.github.ricker72.clipvault.data.FACEBOOK_PAGE_AGENT
+import io.github.ricker72.clipvault.data.FacebookNativeResolver
+import io.github.ricker72.clipvault.data.MOBILE_AGENT
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
 import io.github.ricker72.clipvault.data.ResolveEngine
@@ -80,7 +79,6 @@ import io.github.ricker72.clipvault.data.extractSingleUrl
 import io.github.ricker72.clipvault.data.extractUrl
 import io.github.ricker72.clipvault.data.isUsable
 import io.github.ricker72.clipvault.data.mediaFileName
-import io.github.ricker72.clipvault.data.platformUserAgent
 import io.github.ricker72.clipvault.service.HdDownloadRequest
 import io.github.ricker72.clipvault.service.HdDownloadService
 import io.github.ricker72.clipvault.ui.components.EmptyState
@@ -89,6 +87,7 @@ import io.github.ricker72.clipvault.ui.components.PlatformSelectorRow
 import io.github.ricker72.clipvault.ui.components.PrimaryActionButton
 import io.github.ricker72.clipvault.ui.components.brandColor
 import io.github.ricker72.clipvault.ui.components.preview.PreviewSection
+import io.github.ricker72.clipvault.ui.FallbackConsentDialog
 import io.github.ricker72.clipvault.ui.theme.appTween
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 import java.util.UUID
@@ -133,15 +132,14 @@ internal fun HomeScreen(
 
     val accent = platform.brandColor
     val deviceUserAgent = MOBILE_AGENT
+    val appContext = context.applicationContext
+    val updater = if (appContext is App) appContext.getYtDlpUpdater() else null
     val registry = testRegistry ?: remember(deviceUserAgent, youtubeResolver) {
-        val facebookAgent = platformUserAgent(Platform.FACEBOOK, deviceUserAgent)
         PlatformResolverRegistry(
             youtube = youtubeResolver,
-            facebookExternal = FacebookResolver(facebookAgent),
             tiktokOwn = TikTokNativeResolver(),
-            // La página pública se pide como escritorio: la versión móvil sólo
-            // expone `og:video` en baja resolución.
-            facebookOwn = FacebookNativeResolver(FACEBOOK_PAGE_AGENT)
+            facebookOwn = FacebookNativeResolver(deviceUserAgent),
+            updater = updater
         )
     }
 
@@ -631,7 +629,7 @@ internal fun HomeScreen(
     }
 }
 
-/** Enlace que espera la autorización para probar el servicio externo. */
+/** Enlace que espera la autorización para probar yt-dlp. */
 private data class PendingFallback(
     val link: String,
     val target: Platform

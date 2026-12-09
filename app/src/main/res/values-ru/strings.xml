@@ -279,4 +279,13 @@
         <item quantity="many">%1$d активных загрузок</item>
         <item quantity="other">%1$d активной загрузки</item>
     </plurals>
+
+    <!-- Share Sheet -->
+    <string name="share_sheet_title">Быстрая загрузка</string>
+    <string name="share_resolving">Разрешение ссылки…</string>
+    <string name="share_enqueued_toast">Загрузка поставлена в очередь</string>
+    <string name="share_invalid_url">Недопустимая ссылка</string>
+    <string name="share_cancelled_toast">Загрузка отменена</string>
+    <string name="share_untitled">Без названия</string>
+    <string name="action_close">Закрыть</string>
 </resources>

@@ -1,0 +1,128 @@
+package io.github.ricker72.clipvault.ui.downloads
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
+
+@Composable
+fun ClipVaultDownloadSection(
+    viewModel: ClipVaultDownloadViewModel,
+    outputDir: File,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.downloadState.collectAsStateWithLifecycle()
+    var urlInput by remember { mutableStateOf("") }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        OutlinedTextField(
+            value = urlInput,
+            onValueChange = { urlInput = it },
+            label = { Text(text = "Enlace de YouTube/TikTok/Facebook") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+        )
+
+        when (val state = uiState) {
+            is DownloadUiState.Idle -> {
+                Button(
+                    onClick = {
+                        if (urlInput.isNotBlank()) {
+                            viewModel.startDownload(urlInput, outputDir)
+                        }
+                    },
+                    enabled = urlInput.isNotBlank(),
+                    modifier = Modifier.width(200.dp)
+                ) {
+                    Text(text = "Descargar en ClipVault")
+                }
+            }
+
+            is DownloadUiState.Downloading -> {
+                val progress = state.progress
+                LinearProgressIndicator(
+                    progress = progress / 100f,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = state.statusLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${state.progress.toInt()}%",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                OutlinedButton(
+                    onClick = { viewModel.cancelDownload() },
+                    modifier = Modifier.width(200.dp)
+                ) {
+                    Text(text = "Cancelar")
+                }
+            }
+
+            is DownloadUiState.Completed -> {
+                Text(
+                    text = "Guardado en: ${state.outputDirPath}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Button(
+                    onClick = { viewModel.resetState() },
+                    modifier = Modifier.width(200.dp)
+                ) {
+                    Text(text = "Nueva descarga")
+                }
+            }
+
+            is DownloadUiState.Error -> {
+                Text(
+                    text = state.message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(onClick = { viewModel.resetState() }) {
+                        Text(text = "Reintentar")
+                    }
+                    TextButton(onClick = { viewModel.resetState() }) {
+                        Text(text = "Descartar")
+                    }
+                }
+            }
+        }
+    }
+}

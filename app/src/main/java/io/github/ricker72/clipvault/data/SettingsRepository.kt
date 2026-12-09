@@ -1,9 +1,11 @@
 package io.github.ricker72.clipvault.data
 
 import android.content.Context
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 
 /**
  * Fuente de verdad de las preferencias visuales.
@@ -46,6 +48,24 @@ internal object SettingsRepository {
     fun setLanguage(context: Context, language: AppLanguage) {
         ensureLoaded(context)
         mutate { current -> current.copy(language = language) }
+    }
+
+    fun setShareSheetDefaultFormat(context: Context, format: String) {
+        ensureLoaded(context)
+        mutate { current -> current.copy(shareSheetDefaultFormat = format) }
+    }
+
+    fun setShareSheetAutoDownload(context: Context, enabled: Boolean) {
+        ensureLoaded(context)
+        mutate { current -> current.copy(shareSheetAutoDownload = enabled) }
+    }
+
+    val shareSheetAutoCompressDefault: Flow<Boolean>
+        get() = _settings.map { it.shareSheetAutoCompressDefault }
+
+    fun setShareSheetAutoCompressDefault(context: Context, enabled: Boolean) {
+        ensureLoaded(context)
+        mutate { current -> current.copy(shareSheetAutoCompressDefault = enabled) }
     }
 
     /** Reinicia el singleton para aislar pruebas instrumentadas. Solo uso interno. */

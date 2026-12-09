@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.ricker72.clipvault"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.3"
+        versionCode = 6
+        versionName = "2.4"
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
@@ -87,6 +87,9 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     applicationVariants.all {
@@ -132,4 +135,17 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+
+    // yt-dlp para Android + FFmpeg + aria2c (junkfood02 fork, mantenido activamente).
+    // Aumenta ~40-60 MB por ABI; los splits de ABI ya están configurados arriba.
+    val ytdlVersion = "0.17.2"
+    implementation("io.github.junkfood02.youtubedl-android:library:$ytdlVersion")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$ytdlVersion")
+    implementation("io.github.junkfood02.youtubedl-android:aria2c:$ytdlVersion")
+
+    // WorkManager para actualizaciones en segundo plano del binario de yt-dlp.
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+
+    // TODO: NewPipeExtractor se añadirá aquí cuando la versión esté disponible en JitPack.
+    // implementation("com.github.NewPipeExtractor.NewPipeExtractor:NewPipeExtractor:VERSION")
 }

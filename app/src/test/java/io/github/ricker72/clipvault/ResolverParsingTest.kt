@@ -5,7 +5,6 @@ import io.github.ricker72.clipvault.data.ANDROID_PROFILE
 import io.github.ricker72.clipvault.data.HTTPS_PREFIX
 import io.github.ricker72.clipvault.data.LocalizedException
 import io.github.ricker72.clipvault.data.innertubePlayerBody
-import io.github.ricker72.clipvault.data.parseFacebookHtml
 import io.github.ricker72.clipvault.data.parseInnertubePlayer
 import io.github.ricker72.clipvault.data.resolveInnertubeUrl
 import org.junit.Assert.assertEquals
@@ -155,56 +154,5 @@ class ResolverParsingTest {
         assertFalse(body.contains("http"))
         assertFalse(body.contains("Cookie"))
         assertFalse(body.contains("X-Goog"))
-    }
-
-    @Test
-    fun facebookLeeEnlacesConCualquierOrdenDeAtributos() {
-        val low = TestUrls.snap("download?token=low")
-        val high = TestUrls.snap("download?token=high")
-        val html = """
-            <div class="content"><h3>Mi <b>video</b></h3><p>2:15</p></div>
-            <a href="$low" title="Download 360p">SD</a>
-            <a title="Download 720p" href="$high">HD</a>
-            <a href="${TestUrls.forbidden("video.mp4")}" title="Download 1080p">X</a>
-            <img src="${TestUrls.fbImage("v/t1.jpg")}">
-        """.trimIndent()
-
-        val media = parseFacebookHtml(html)
-
-        assertEquals(high, media.videoUrl)
-        assertEquals(low, media.previewUrl)
-        assertEquals(TestUrls.fbImage("v/t1.jpg"), media.posterUrl)
-        assertEquals("Mi video", media.title)
-        assertEquals("2:15", media.duration)
-        assertEquals(listOf("720p", "360p"), media.videoQualities.map { it.label })
-        assertEquals(high, media.videoQualities.first { it.label == "720p" }.videoUrl)
-        assertEquals(low, media.videoQualities.first { it.label == "360p" }.videoUrl)
-    }
-
-    @Test
-    fun facebookCalidadDuplicadaDevuelveUnaFilaPorResolucion() {
-        val high = TestUrls.snap("download?token=high")
-        val highDup = TestUrls.snap("download?token=high-dup")
-        val html = """
-            <a href="$high" title="Download 720p">HD</a>
-            <a href="$highDup" title="Download 720p">HD copia</a>
-        """.trimIndent()
-
-        val media = parseFacebookHtml(html)
-
-        assertEquals(1, media.videoQualities.size)
-        assertEquals("720p", media.videoQualities.first().label)
-        assertEquals(high, media.videoQualities.first().videoUrl)
-        assertEquals(high, media.videoUrl)
-    }
-
-    @Test
-    fun facebookSinEnlaceDirectoNoDevuelveVideo() {
-        val html = """<div class="content"><h3>Sin enlace</h3></div>"""
-        val media = parseFacebookHtml(html)
-
-        assertFalse(media.hasVideo)
-        assertNull(media.posterUrl)
-        assertTrue(media.title == "Sin enlace")
     }
 }

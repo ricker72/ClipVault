@@ -2,6 +2,7 @@ package io.github.ricker72.clipvault
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -51,13 +52,18 @@ import io.github.ricker72.clipvault.ui.DownloadScreen
 import io.github.ricker72.clipvault.ui.HomeScreen
 import io.github.ricker72.clipvault.ui.components.AppBottomBar
 import io.github.ricker72.clipvault.ui.downloads.DownloadsScreen
+import io.github.ricker72.clipvault.ui.downloads.ClipVaultDownloadSection
+import io.github.ricker72.clipvault.ui.downloads.ClipVaultDownloadViewModel
+import io.github.ricker72.clipvault.ui.library.MediaLibraryScreen
+import io.github.ricker72.clipvault.ui.library.MediaLibraryViewModel
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
+import java.io.File
 import kotlinx.parcelize.Parcelize
 
 /** Pestanas de la navegacion principal. */
-internal enum class AppTab { HOME, DOWNLOADS, SETTINGS }
+internal enum class AppTab { HOME, DOWNLOADS, SETTINGS, LIBRARY }
 
 @Parcelize
 internal sealed interface Screen : Parcelable {
@@ -89,6 +95,9 @@ class MainActivity : ComponentActivity() {
     private val requestStorage =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    /** Enlace recibido del "Compartir" del sistema o de un enlace directo http(s). */
+    private val sharedUrl = mutableStateOf<String?>(null)
+
     override fun attachBaseContext(newBase: Context?) {
         if (newBase == null) {
             super.attachBaseContext(null)
@@ -107,6 +116,7 @@ class MainActivity : ComponentActivity() {
         DownloadRegistry.ensureLoaded(applicationContext)
         SettingsRepository.ensureLoaded(applicationContext)
         val versionName = packageManager.versionName(packageName)
+        sharedUrl.value = extractSharedUrl(intent)
         setContent {
             val systemDark = isSystemInDarkTheme()
             val settings by SettingsRepository.settings.collectAsStateWithLifecycle()
@@ -124,11 +134,28 @@ class MainActivity : ComponentActivity() {
                         versionName = versionName,
                         onLanguageChange = ::changeLanguage,
                         requestNotifications = ::requestNotificationsIfNeeded,
-                        requestStorage = ::requestStorageIfNeeded
+                        requestStorage = ::requestStorageIfNeeded,
+                        initialScreen = if (sharedUrl.value.isNullOrBlank()) {
+                            Screen.Intro
+                        } else {
+                            Screen.Root(initialUrl = sharedUrl.value)
+                        }
                     )
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        sharedUrl.value = extractSharedUrl(intent)
+    }
+
+    /** Extrae el enlace compartido desde ACTION_SEND (EXTRA_TEXT) o ACTION_VIEW (data). */
+    private fun extractSharedUrl(intent: Intent): String? {
+        return intent.data?.toString()
+            ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }
     }
 
     private fun requestNotificationsIfNeeded() {
@@ -175,11 +202,11 @@ internal fun AppNavigation(
     val amoledChange = onAmoledChange ?: { enabled: Boolean ->
         SettingsRepository.setAmoled(context, enabled)
     }
-    val externalFallbackChange = onExternalFallbackChange ?: { policy: ExternalFallbackPolicy ->
-        SettingsRepository.setExternalFallback(context, policy)
-    }
     val languageChanged = onLanguageChange ?: { language: AppLanguage ->
         SettingsRepository.setLanguage(context, language)
+    }
+    val externalFallbackChange = onExternalFallbackChange ?: { policy: ExternalFallbackPolicy ->
+        SettingsRepository.setExternalFallback(context, policy)
     }
 
     when (val current = screen) {
@@ -242,6 +269,7 @@ private fun AppShell(
     requestStorage: () -> Unit
 ) {
     val colors = LocalAppColors.current
+    val context = LocalContext.current
     // Conserva el estado de cada pestana (URL, preview) al cambiarse de pestana.
     val stateHolder = rememberSaveableStateHolder()
 
@@ -271,6 +299,11 @@ private fun AppShell(
                         externalFallback = settings.externalFallback,
                         onExternalFallbackChange = onExternalFallbackChange
                     )
+                    val downloadViewModel = remember { ClipVaultDownloadViewModel() }
+                    ClipVaultDownloadSection(
+                        viewModel = downloadViewModel,
+                        outputDir = File(context.cacheDir, "clipvault_downloads")
+                    )
 
                     AppTab.DOWNLOADS -> DownloadsScreen(
                         onGoHome = { onTabChange(AppTab.HOME) }
@@ -283,7 +316,20 @@ private fun AppShell(
                         onLanguageChange = onLanguageChange,
                         onThemeModeChange = onThemeModeChange,
                         onAmoledChange = onAmoledChange,
-                        onExternalFallbackChange = onExternalFallbackChange
+                        onExternalFallbackChange = onExternalFallbackChange,
+                        onAutoCompressChange = { enabled ->
+                            SettingsRepository.setShareSheetAutoCompressDefault(context, enabled)
+                        }
+                    )
+
+                    AppTab.LIBRARY -> MediaLibraryScreen(
+                        viewModel = MediaLibraryViewModel(context),
+                        onOpenFile = { file ->
+                            // Abrir archivo desde la biblioteca
+                        },
+                        onCompressVideo = { file ->
+                            viewModel.compress(file, CompressionPreset.BALANCED_CRF_23)
+                        }
                     )
                 }
             }

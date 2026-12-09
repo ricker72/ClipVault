@@ -25,8 +25,6 @@ internal fun decodeObfuscated(encoded: String): String {
 }
 
 /** Host del servicio, decodificado en runtime para no dejar la dirección en claro en el código. */
-internal val SERVICE_HOST: String by lazy { decodeObfuscated("c3NzdGlrLmlv") }
-
 internal val HTTPS_PREFIX: String by lazy { decodeObfuscated("aHR0cHM6Ly8=") }
 internal val HTTP_PREFIX: String by lazy { decodeObfuscated("aHR0cDovLw==") }
 
@@ -41,11 +39,6 @@ internal const val MOBILE_AGENT =
  */
 internal const val FACEBOOK_PAGE_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
-
-internal val SERVICE_BASE_URL: String by lazy { "$HTTPS_PREFIX$SERVICE_HOST/" }
-internal val SERVICE_RESOLVE_URL: String by lazy { "${SERVICE_BASE_URL}abc?url=dl" }
-
-internal fun serviceOrigin(): String = "$HTTPS_PREFIX$SERVICE_HOST"
 
 /** Endpoint del reproductor de YouTube, contactado directamente desde Kotlin. */
 internal val YOUTUBE_API_HOST: String by lazy { decodeObfuscated("d3d3LnlvdXR1YmUuY29t") }

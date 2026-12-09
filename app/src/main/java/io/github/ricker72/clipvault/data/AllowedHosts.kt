@@ -13,7 +13,6 @@ internal object AllowedHosts {
 
     private val TIKTOK: Set<String> by lazy {
         setOf(
-            SERVICE_HOST,
             decodeObfuscated("dGlrdG9rLmNvbQ=="),
             decodeObfuscated("LnRpa3Rvay5jb20="),
             decodeObfuscated("dGlrdG9rY2RuLmNvbQ=="),
