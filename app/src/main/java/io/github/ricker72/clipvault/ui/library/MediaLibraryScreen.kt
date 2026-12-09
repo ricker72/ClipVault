@@ -33,6 +33,7 @@ import io.github.ricker72.clipvault.data.DownloadRecord
 import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.MediaLibraryCategory
 import io.github.ricker72.clipvault.ui.downloads.openDownloadedFile
+import io.github.ricker72.clipvault.ui.library.shareLibraryRecord
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /**
@@ -132,6 +133,13 @@ internal fun MediaLibraryScreen(
                                 fileName = record.lastSnapshot?.fileName ?: record.label
                             )
                         },
+                        onShare = {
+                            shareLibraryRecord(
+                                context = context,
+                                record = record,
+                                title = context.getString(R.string.library_action_share)
+                            )
+                        },
                         onDelete = { viewModel.deleteRecord(record) }
                     )
                 }
@@ -144,6 +152,7 @@ internal fun MediaLibraryScreen(
 private fun MediaLibraryRow(
     record: DownloadRecord,
     onOpen: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -176,6 +185,12 @@ private fun MediaLibraryRow(
             ) {
                 TextButton(onClick = onOpen) {
                     Text(stringResource(R.string.library_action_open))
+                }
+                TextButton(
+                    onClick = onShare,
+                    modifier = Modifier.testTag("library_share")
+                ) {
+                    Text(stringResource(R.string.library_action_share))
                 }
                 TextButton(onClick = onDelete) {
                     Text(stringResource(R.string.library_action_delete))

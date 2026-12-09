@@ -1,6 +1,7 @@
 package io.github.ricker72.clipvault.service
 
 import android.content.Context
+import android.util.Log
 import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ListenableWorker
@@ -30,11 +31,8 @@ internal class ResolverSyncWorker(
         return withContext(Dispatchers.IO) {
             val updater = YtDlpUpdater(applicationContext)
             val updated = updater.updateIfNeeded(force = false)
-            if (updated) {
-                ListenableWorker.Result.success()
-            } else {
-                ListenableWorker.Result.failure()
-            }
+            Log.i("ClipVault", "ResolverSyncWorker updateIfNeeded=$updated")
+            return@withContext if (updated) ListenableWorker.Result.success() else ListenableWorker.Result.failure()
         }
     }
 
@@ -57,17 +55,6 @@ internal class ResolverSyncWorker(
 
             WorkManager.getInstance(context)
                 .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
-        }
-
-        /** Inicializa WorkManager con configuración personalizada. */
-        fun init(context: Context) {
-            WorkManager.initialize(
-                context,
-                Configuration.Builder()
-                    .setMinimumLoggingLevel(android.util.Log.DEBUG)
-                    .build()
-            )
-            register(context)
         }
     }
 }

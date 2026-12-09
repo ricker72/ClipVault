@@ -162,11 +162,12 @@ internal class PlatformResolverRegistry(
     private val youtube: YouTubeResolver = YouTubeResolver(),
     private val tiktokOwn: PlatformResolver = TikTokNativeResolver(),
     private val facebookOwn: PlatformResolver = FacebookNativeResolver(),
-    private val newPipe: PlatformResolver = NewPipeMediaResolver(),
-    private val ytDlp: PlatformResolver = YtDlpMediaResolver(null),
+    private val newPipe: PlatformResolver? = null,
+    private val ytDlp: PlatformResolver? = null,
     private val tiktokExternal: PlatformResolver? = null,
     private val facebookExternal: PlatformResolver? = null,
-    private var updater: YtDlpUpdater? = null) {
+    private var updater: YtDlpUpdater? = null
+) {
     fun primary(platform: Platform): PlatformResolver = when (platform) {
         Platform.TIKTOK -> tiktokOwn
         Platform.YOUTUBE -> youtube
@@ -180,12 +181,26 @@ internal class PlatformResolverRegistry(
         Platform.YOUTUBE -> null
     }
 
-    fun chain(platform: Platform): ResolverChain =
-        ResolverChain(platform, newPipe, primary(platform), ytDlp, external(platform), updater)
+    fun chain(platform: Platform): ResolverChain = ResolverChain(
+        platform = platform,
+        // NewPipe solo aplica a YouTube (C3); para TikTok/Facebook es null.
+        newPipe = newPipeFor(platform, newPipe),
+        own = primary(platform),
+        // yt-Dlp se construye con el updater actual, así setUpdater surtirá efecto.
+        ytDlp = ytDlp ?: YtDlpMediaResolver(updater),
+        external = external(platform),
+        updater = updater
+    )
 
     /** Establece el actualizador de yt-dlp (llamado desde App.onCreate). */
     fun setUpdater(updater: YtDlpUpdater) {
-        // Nota: esta es una simplificación; en producción se reconstruiría el registro
-        // con el updater inyectado. Aquí se deja como placeholder para futuras mejoras.
+        this.updater = updater
     }
 }
+
+/**
+ * NewPipe solo se aplica a YouTube; para TikTok y Facebook devuelve null.
+ * Función pura para poder probarla sin instancia de registro.
+ */
+internal fun newPipeFor(platform: Platform, newPipe: PlatformResolver?): PlatformResolver? =
+    newPipe?.takeIf { platform == Platform.YOUTUBE }

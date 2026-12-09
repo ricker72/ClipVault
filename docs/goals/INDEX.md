@@ -1,6 +1,6 @@
 # Goal plans — ClipVault (SSSTikApp)
 
-Source of truth for `/goal` runs. **The plans are written and executed in order; A and B are done.**
+Source of truth for `/goal` runs. **The plans are written and executed in order; A, B and C are done.**
 
 - Evidence date: 2026-12-08
 - Baseline: uncommitted WIP (33 modified, 3 deleted, ~20 untracked files)
@@ -14,7 +14,7 @@ Source of truth for `/goal` runs. **The plans are written and executed in order;
 | ---- | ------ | ------- |
 | A — compile recovery | `DONE` (2026-12-08) | [2026-12-08-goal-a.md](runs/2026-12-08-goal-a.md) |
 | B — compression | `DONE` (2026-12-08) | [2026-12-08-goal-b.md](runs/2026-12-08-goal-b.md) |
-| C — share/resolvers/library | `PROPOSED` (unblocked; C5 stays blocked by GPL decision) | — |
+| C — share/resolvers/library | `DONE` (2026-12-09; C5 skipped, GPL gate) | [2026-12-09-goal-c.md](runs/2026-12-09-goal-c.md) |
 | D — verification | `PROPOSED` (blocked by B–C) | — |
 
 ## Plans

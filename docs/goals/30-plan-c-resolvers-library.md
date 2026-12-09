@@ -1,6 +1,6 @@
 # Plan C — Share flow, resolvers, updater, WorkManager and library integration
 
-Status: **PROPOSED** (not executed)
+Status: **DONE** (2026-12-09; C5 skipped, GPL-3.0 gate)
 Owner: goal orchestrator (`/goal C`)
 Depends on: Plan A green. C5 additionally requires a licensing decision.
 Blocks: D

@@ -23,16 +23,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import io.github.ricker72.clipvault.R
 import java.io.File
 
 @Composable
 fun ClipVaultDownloadSection(
     viewModel: ClipVaultDownloadViewModel,
     outputDir: File,
+    url: String = "",
+    onUrlChange: (String) -> Unit = {},
+    onCompleted: (List<File>) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.downloadState.collectAsStateWithLifecycle()
-    var urlInput by remember { mutableStateOf("") }
+    var urlInput by remember { mutableStateOf(url) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -40,8 +45,11 @@ fun ClipVaultDownloadSection(
     ) {
         OutlinedTextField(
             value = urlInput,
-            onValueChange = { urlInput = it },
-            label = { Text(text = "Enlace de YouTube/TikTok/Facebook") },
+            onValueChange = { text ->
+                urlInput = text
+                onUrlChange(text)
+            },
+            label = { Text(text = stringResource(R.string.direct_download_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
         )
@@ -57,7 +65,7 @@ fun ClipVaultDownloadSection(
                     enabled = urlInput.isNotBlank(),
                     modifier = Modifier.width(200.dp)
                 ) {
-                    Text(text = "Descargar en ClipVault")
+                    Text(text = stringResource(R.string.direct_download_button))
                 }
             }
 
@@ -86,21 +94,22 @@ fun ClipVaultDownloadSection(
                     onClick = { viewModel.cancelDownload() },
                     modifier = Modifier.width(200.dp)
                 ) {
-                    Text(text = "Cancelar")
+                    Text(text = stringResource(R.string.direct_download_cancel))
                 }
             }
 
             is DownloadUiState.Completed -> {
                 Text(
-                    text = "Guardado en: ${state.outputDirPath}",
+                    text = stringResource(R.string.direct_download_saved, state.outputDirPath),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
+                onCompleted(state.files)
                 Button(
                     onClick = { viewModel.resetState() },
                     modifier = Modifier.width(200.dp)
                 ) {
-                    Text(text = "Nueva descarga")
+                    Text(text = stringResource(R.string.direct_download_new))
                 }
             }
 
@@ -116,10 +125,10 @@ fun ClipVaultDownloadSection(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     TextButton(onClick = { viewModel.resetState() }) {
-                        Text(text = "Reintentar")
+                        Text(text = stringResource(R.string.direct_download_retry))
                     }
                     TextButton(onClick = { viewModel.resetState() }) {
-                        Text(text = "Descartar")
+                        Text(text = stringResource(R.string.direct_download_discard))
                     }
                 }
             }

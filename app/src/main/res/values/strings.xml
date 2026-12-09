@@ -293,6 +293,15 @@
     <string name="share_untitled">Sin título</string>
     <string name="action_close">Cerrar</string>
     <string name="action_compress">Comprimir video</string>
+
+    <!-- Direct download (ClipVault section) -->
+    <string name="direct_download_label">Enlace de YouTube/TikTok/Facebook</string>
+    <string name="direct_download_button">Descargar en ClipVault</string>
+    <string name="direct_download_cancel">Cancelar</string>
+    <string name="direct_download_saved">Guardado en: %1$s</string>
+    <string name="direct_download_new">Nueva descarga</string>
+    <string name="direct_download_retry">Reintentar</string>
+    <string name="direct_download_discard">Descartar</string>
     <string name="compress_title">Comprimir video</string>
     <string name="compress_subtitle">Reduce el tamaño sin perder calidad visual ni audio</string>
     <string name="compress_compressing">Comprimiendo %1$s…</string>
@@ -312,6 +321,7 @@
     <string name="compress_action_share">Compartir</string>
     <string name="pref_share_auto_compress_title">Comprimir videos al compartir</string>
     <string name="pref_share_auto_compress_summary">Reduce el peso con calidad visual transparente (CRF 23) sin afectar el audio</string>
+    <string name="pref_share_auto_compress_unavailable">Disponible en una próxima versión</string>
 
     <!-- Media library -->
     <string name="tab_library">Library</string>
@@ -324,6 +334,7 @@
     <string name="library_category_images">Images</string>
     <string name="library_category_audio">Audio</string>
     <string name="library_action_open">Open</string>
+    <string name="library_action_share">Share</string>
     <string name="library_action_delete">Remove from list</string>
     <string name="library_unknown_title">Untitled</string>
 </resources>

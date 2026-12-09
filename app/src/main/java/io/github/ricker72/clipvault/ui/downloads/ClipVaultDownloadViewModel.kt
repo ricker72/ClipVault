@@ -26,6 +26,7 @@ class ClipVaultDownloadViewModel : ViewModel() {
     fun startDownload(url: String, outputDir: File) {
         cancelDownload()
         processId = "clipvault_${System.currentTimeMillis()}"
+        val startedAt = System.currentTimeMillis()
         downloadJob = viewModelScope.launch {
             try {
                 val request = YoutubeDLRequest(url).apply {
@@ -43,7 +44,8 @@ class ClipVaultDownloadViewModel : ViewModel() {
                         )
                     }
                 }
-                _downloadState.value = DownloadUiState.Completed(outputDir.absolutePath)
+                val produced = producedFiles(outputDir, startedAt)
+                _downloadState.value = DownloadUiState.Completed(outputDir.absolutePath, produced)
             } catch (e: CancellationException) {
                 _downloadState.value = DownloadUiState.Idle
                 throw e
@@ -52,6 +54,9 @@ class ClipVaultDownloadViewModel : ViewModel() {
             }
         }
     }
+
+    private fun producedFiles(dir: File, since: Long): List<File> =
+        dir.listFiles()?.filter { it.isFile && it.lastModified() >= since }.orEmpty()
 
     fun cancelDownload() {
         YoutubeDL.getInstance().destroyProcessById(processId)

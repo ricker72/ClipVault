@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +42,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import io.github.ricker72.clipvault.R
+import android.os.Environment
+import androidx.core.content.FileProvider
 import io.github.ricker72.clipvault.ui.IconPack
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,6 +62,13 @@ import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.DownloadSnapshot
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.HdDownloadRepository
+import io.github.ricker72.clipvault.data.DownloadFormat
+import io.github.ricker72.clipvault.data.DownloadLabelSpec
+import io.github.ricker72.clipvault.data.DownloadPhase
+import io.github.ricker72.clipvault.data.DownloadPreview
+import io.github.ricker72.clipvault.data.Platform
+import io.github.ricker72.clipvault.data.downloadRecord
+import io.github.ricker72.clipvault.data.detectPlatform
 import io.github.ricker72.clipvault.data.aggregateOutcome
 import io.github.ricker72.clipvault.data.mergeSnapshots
 import io.github.ricker72.clipvault.data.toSnapshot
@@ -85,27 +98,107 @@ internal fun DownloadsScreen(
     var compressRecord by remember { mutableStateOf<DownloadRecord?>(null) }
     val compressionViewModel = remember { VideoCompressionViewModel(context) }
 
-    DownloadsContent(
-        records = records,
-        states = states,
-        onOpen = { record, snapshot ->
-            openDownloadedFile(
-                context = context,
-                source = record.source,
-                localUri = snapshot.localUri,
-                fileName = snapshot.fileName ?: record.label
+    var directUrl by remember { mutableStateOf("") }
+    var directExpanded by rememberSaveable { mutableStateOf(false) }
+    val directViewModel = remember { ClipVaultDownloadViewModel() }
+    val outputDir = remember {
+        File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir, "direct")
+            .apply { mkdirs() }
+    }
+
+    Column(modifier = modifier) {
+        AnimatedVisibility(
+            visible = directExpanded,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            ClipVaultDownloadSection(
+                viewModel = directViewModel,
+                outputDir = outputDir,
+                url = directUrl,
+                onUrlChange = { directUrl = it },
+                onCompleted = { files ->
+                    for (file in files) {
+                        val id = "direct:${file.absolutePath}"
+                        val uri = FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            file
+                        )
+                        val platform = detectPlatform(directUrl) ?: Platform.TIKTOK
+                        val preview = DownloadPreview(
+                            format = if (
+                                file.extension.lowercase() in
+                                setOf("mp3", "m4a", "opus", "ogg", "wav")
+                            ) DownloadFormat.AUDIO else DownloadFormat.VIDEO,
+                            title = file.nameWithoutExtension
+                        )
+                        DownloadRegistry.add(
+                            context,
+                            downloadRecord(
+                                platform = platform,
+                                source = DownloadSource.Hd(id),
+                                label = file.name,
+                                preview = preview,
+                                labelSpec = DownloadLabelSpec.Legacy(file.name)
+                            ).copy(
+                                lastSnapshot = DownloadSnapshot(
+                                    status = DownloadManager.STATUS_SUCCESSFUL,
+                                    progress = 100,
+                                    bytes = file.length(),
+                                    total = file.length(),
+                                    fileName = file.name,
+                                    localUri = uri.toString(),
+                                    phase = DownloadPhase.DONE
+                                )
+                            )
+                        )
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
             )
-        },
-        onCancel = { record ->
-            cancelDownload(context, record.source)
-            DownloadRegistry.markCancelled(context, record.id)
-        },
-        onRemove = { record -> DownloadRegistry.remove(context, listOf(record.id)) },
-        onCompress = { record -> compressRecord = record },
-        onClearHistory = { ids -> DownloadRegistry.remove(context, ids) },
-        onGoHome = onGoHome,
-        modifier = modifier
-    )
+        }
+
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = { directExpanded = !directExpanded },
+                modifier = Modifier.testTag("direct_download_toggle")
+            ) {
+                Text(
+                    text = stringResource(
+                        if (directExpanded) R.string.direct_download_new else R.string.direct_download_button
+                    ),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        DownloadsContent(
+            records = records,
+            states = states,
+            onOpen = { record, snapshot ->
+                openDownloadedFile(
+                    context = context,
+                    source = record.source,
+                    localUri = snapshot.localUri,
+                    fileName = snapshot.fileName ?: record.label
+                )
+            },
+            onCancel = { record ->
+                cancelDownload(context, record.source)
+                DownloadRegistry.markCancelled(context, record.id)
+            },
+            onRemove = { record -> DownloadRegistry.remove(context, listOf(record.id)) },
+            onCompress = { record -> compressRecord = record },
+            onClearHistory = { ids -> DownloadRegistry.remove(context, ids) },
+            onGoHome = onGoHome,
+            modifier = Modifier
+        )
+    }
 
     compressRecord?.let { record ->
         val input = remember(record) { localVideoFile(context, record) }

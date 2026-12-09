@@ -1,5 +1,6 @@
 package io.github.ricker72.clipvault.ui.share
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -7,10 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import android.content.Context
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AppSettings
 import io.github.ricker72.clipvault.data.DownloadMedia
+import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
@@ -19,9 +20,9 @@ import io.github.ricker72.clipvault.data.ResolveEngine
 import io.github.ricker72.clipvault.data.ResolveOutcome
 import io.github.ricker72.clipvault.data.ResolverChain
 import io.github.ricker72.clipvault.data.SettingsRepository
+import io.github.ricker72.clipvault.data.downloadRecord
 import io.github.ricker72.clipvault.data.detectPlatform
-import io.github.ricker72.clipvault.data.extractSingleUrl
-import io.github.ricker72.clipvault.data.extractTikTokUrl
+import io.github.ricker72.clipvault.ui.share.extractShareLink
 
 /**
  * Estados del flujo de descarga rápida desde el Share Sheet.
@@ -39,6 +40,11 @@ sealed class ShareSheetUiState {
  * ViewModel del Share Sheet. Resuelve el enlace compartido usando el motor propio
  * de la app con yt-dlp como respaldo, y opcionalmente encola la descarga
  * automáticamente según la preferencia del usuario.
+ *
+ * La resolución ya no se dispara automáticamente al crear el ViewModel (eliminado
+ * el `init { resolve() }` falso que dejaba al sheet girando para siempre). Se
+ * dispara desde [onRawText] cuando la actividad entrega el texto compartido, y
+ * [onExternalConsent] reintenta con el enlace y plataforma guardados.
  */
 internal class ShareDownloadViewModel(
     private val context: Context,
@@ -51,59 +57,22 @@ internal class ShareDownloadViewModel(
 
     var autoCompressEnabled: Boolean = settings.shareSheetAutoCompressDefault
 
-    init {
-        viewModelScope.launch {
-            resolve()
-        }
-    }
-
-    private fun resolve() {
-        _uiState.value = ShareSheetUiState.Resolving
-    }
+    /** Último enlace y plataforma detectados, para re-resolver tras el consentimiento. */
+    private var lastLink: String? = null
+    private var lastPlatform: Platform? = null
 
     fun onRawText(rawText: String) {
-        viewModelScope.launch {
-            try {
-                _uiState.value = ShareSheetUiState.Resolving
-
-                val link = extractLink(rawText) ?: return@launch
-                val detected = detectPlatform(link) ?: return@launch
-
-                val chain = registry.chain(detected)
-                val outcome = chain.resolve(link, settings.externalFallback)
-
-                when (outcome) {
-                    is ResolveOutcome.Success -> {
-                        _uiState.value = ShareSheetUiState.Ready(outcome.media, detected)
-                    }
-                    ResolveOutcome.FallbackAvailable -> {
-                        if (settings.externalFallback == ExternalFallbackPolicy.ASK) {
-                            _uiState.value = ShareSheetUiState.NeedsExternalConsent
-                        } else {
-                            val externalOutcome = chain.resolveExternal(link)
-                            when (externalOutcome) {
-                                is ResolveOutcome.Success -> {
-                                    _uiState.value = ShareSheetUiState.Ready(externalOutcome.media, detected)
-                                }
-                                is ResolveOutcome.Failed -> {
-                                    _uiState.value = ShareSheetUiState.Error(externalOutcome.error.message ?: "Error al resolver")
-                                }
-                                ResolveOutcome.FallbackAvailable -> {
-                                    _uiState.value = ShareSheetUiState.Error("Error al resolver con yt-dlp")
-                                }
-                            }
-                        }
-                    }
-                    is ResolveOutcome.Failed -> {
-                        _uiState.value = ShareSheetUiState.Error(outcome.error.message ?: "Error al resolver")
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.value = ShareSheetUiState.Error(e.message ?: "Error inesperado")
-            }
+        val link = extractShareLink(rawText) ?: run {
+            _uiState.value = ShareSheetUiState.Error(context.getString(R.string.share_invalid_url))
+            return
         }
+        val platform = detectPlatform(link) ?: run {
+            _uiState.value = ShareSheetUiState.Error(context.getString(R.string.toast_link_error))
+            return
+        }
+        lastLink = link
+        lastPlatform = platform
+        resolveLink(link, platform, allowExternal = false)
     }
 
     fun onExternalConsent(allow: Boolean) {
@@ -111,8 +80,42 @@ internal class ShareDownloadViewModel(
             _uiState.value = ShareSheetUiState.Error(context.getString(R.string.toast_link_error))
             return
         }
+        val link = lastLink
+        val platform = lastPlatform
+        if (link == null || platform == null) {
+            _uiState.value = ShareSheetUiState.Error(context.getString(R.string.toast_link_error))
+            return
+        }
+        resolveLink(link, platform, allowExternal = true)
+    }
+
+    private fun resolveLink(
+        link: String,
+        platform: Platform,
+        allowExternal: Boolean
+    ) {
         viewModelScope.launch {
-            _uiState.value = ShareSheetUiState.Resolving
+            try {
+                _uiState.value = ShareSheetUiState.Resolving
+                val chain = registry.chain(platform)
+                val outcome = if (allowExternal) {
+                    chain.resolveExternal(link)
+                } else {
+                    chain.resolve(link, settings.externalFallback)
+                }
+                when (outcome) {
+                    is ResolveOutcome.Success ->
+                        _uiState.value = ShareSheetUiState.Ready(outcome.media, platform)
+                    ResolveOutcome.FallbackAvailable ->
+                        _uiState.value = ShareSheetUiState.NeedsExternalConsent
+                    is ResolveOutcome.Failed ->
+                        _uiState.value = ShareSheetUiState.Error(outcome.error.message ?: "Error al resolver")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = ShareSheetUiState.Error(e.message ?: "Error inesperado")
+            }
         }
     }
 
@@ -125,8 +128,6 @@ internal class ShareDownloadViewModel(
 
         val useCase = QuickEnqueueUseCase(context)
 
-        val useCompress = settings.externalFallback == ExternalFallbackPolicy.ALLOW && autoCompressEnabled
-
         when (format) {
             "best_video" -> {
                 val bestQuality = media.videoQualities.maxByOrNull { it.height }
@@ -134,44 +135,65 @@ internal class ShareDownloadViewModel(
                     _uiState.value = ShareSheetUiState.Error("No hay calidades de video disponibles")
                     return
                 }
-                useCase.enqueueVideo(
+                val started = useCase.enqueueVideo(
                     platformName = currentState.platform.name,
                     platformDisplayName = currentState.platform.displayName,
                     quality = bestQuality,
                     media = media,
-                    onDownloadStarted = { _, _, _, _, _ -> },
+                    onDownloadStarted = { platform, source, spec, preview, label ->
+                        DownloadRegistry.add(
+                            context,
+                            downloadRecord(
+                                platform = platform,
+                                source = source,
+                                label = label,
+                                preview = preview,
+                                labelSpec = spec
+                            )
+                        )
+                    },
                     onError = { _uiState.value = ShareSheetUiState.Error(it) }
                 )
+                if (started) {
+                    _uiState.value = ShareSheetUiState.Enqueued(context.getString(R.string.share_enqueued_toast))
+                }
             }
             "best_audio" -> {
                 if (!media.hasAudio) {
                     _uiState.value = ShareSheetUiState.Error("No hay audio disponible")
                     return
                 }
-                useCase.enqueueAudio(
+                val started = useCase.enqueueAudio(
                     platformName = currentState.platform.name,
                     platformDisplayName = currentState.platform.displayName,
                     media = media,
-                    onDownloadStarted = { _, _, _, _, _ -> },
+                    onDownloadStarted = { platform, source, spec, preview, label ->
+                        DownloadRegistry.add(
+                            context,
+                            downloadRecord(
+                                platform = platform,
+                                source = source,
+                                label = label,
+                                preview = preview,
+                                labelSpec = spec
+                            )
+                        )
+                    },
                     onError = { _uiState.value = ShareSheetUiState.Error(it) }
                 )
+                if (started) {
+                    _uiState.value = ShareSheetUiState.Enqueued(context.getString(R.string.share_enqueued_toast))
+                }
             }
             else -> {
                 _uiState.value = ShareSheetUiState.Error("Formato no soportado")
                 return
             }
         }
-
-        _uiState.value = ShareSheetUiState.Enqueued(context.getString(R.string.share_enqueued_toast))
     }
 
     fun toggleAutoCompress(enabled: Boolean) {
         autoCompressEnabled = enabled
         SettingsRepository.setShareSheetAutoCompressDefault(context, enabled)
-    }
-
-    private fun extractLink(rawText: String): String? {
-        return extractSingleUrl(rawText)
-            ?: extractTikTokUrl(rawText)
     }
 }

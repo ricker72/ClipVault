@@ -155,7 +155,8 @@ internal fun SettingsScreen(
                 }
                 AutoCompressRow(
                     checked = settings.shareSheetAutoCompressDefault,
-                    onCheckedChange = onAutoCompressChange
+                    enabled = false,
+                    onCheckedChange = {}
                 )
             }
         }
@@ -425,6 +426,7 @@ private fun ThemeMode.descriptionRes(): Int = when (this) {
 @Composable
 private fun AutoCompressRow(
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -434,6 +436,7 @@ private fun AutoCompressRow(
             .heightIn(min = 48.dp)
             .toggleable(
                 value = checked,
+                enabled = enabled,
                 onValueChange = onCheckedChange
             )
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -443,19 +446,20 @@ private fun AutoCompressRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
-                text = stringResource(R.string.compress_replace_original),
-                color = colors.textPrimary,
+                text = stringResource(R.string.pref_share_auto_compress_title),
+                color = if (enabled) colors.textPrimary else colors.textSecondary,
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = stringResource(R.string.compress_replace_original_desc),
+                text = stringResource(R.string.pref_share_auto_compress_unavailable),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = if (enabled) onCheckedChange else null,
+            enabled = enabled
         )
     }
 }

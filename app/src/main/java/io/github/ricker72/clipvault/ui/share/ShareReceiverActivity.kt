@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ricker72.clipvault.App
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AppSettings
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
@@ -37,7 +38,8 @@ internal class ShareReceiverActivity : ComponentActivity() {
         }
 
         SettingsRepository.ensureLoaded(applicationContext)
-        val registry = PlatformResolverRegistry()
+        val updater = (application as? App)?.getYtDlpUpdater()
+        val registry = PlatformResolverRegistry(updater = updater)
 
         setContent {
             val settingsState = SettingsRepository.settings.collectAsStateWithLifecycle()
@@ -71,6 +73,12 @@ internal class ShareReceiverActivity : ComponentActivity() {
         val context = LocalContext.current
         val viewModel = remember {
             ShareDownloadViewModel(context = context, registry = registry, settings = settings)
+        }
+
+        // Resolver el texto compartido tras la composición (no durante `remember`,
+        // que se repetiría en cada recomposición).
+        LaunchedEffect(rawText, viewModel) {
+            viewModel.onRawText(rawText)
         }
 
         QuickDownloadSheet(

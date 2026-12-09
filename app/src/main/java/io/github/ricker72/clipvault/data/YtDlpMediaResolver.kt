@@ -179,3 +179,17 @@ internal class YtDlpMediaResolver(
         }
     }
 }
+
+/** Formato extraído del JSON `--dump-json` de yt-dlp. */
+internal data class YtDlpFormat(
+    val formatId: String,
+    val ext: String,
+    val url: String,
+    val vcodec: String,
+    val acodec: String,
+    val height: Int,
+    val width: Int,
+    val filesize: Long,
+    val tbr: Long,
+    val fps: Int
+)
