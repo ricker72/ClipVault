@@ -312,4 +312,18 @@
     <string name="compress_action_share">Compartir</string>
     <string name="pref_share_auto_compress_title">Comprimir videos al compartir</string>
     <string name="pref_share_auto_compress_summary">Reduce el peso con calidad visual transparente (CRF 23) sin afectar el audio</string>
+
+    <!-- Media library -->
+    <string name="tab_library">Library</string>
+    <string name="library_title">Media library</string>
+    <string name="library_subtitle">Your downloaded videos, images and audio</string>
+    <string name="library_search_hint">Search your library</string>
+    <string name="library_empty">Nothing here yet. Download something from Home.</string>
+    <string name="library_empty_search">No results for this search.</string>
+    <string name="library_category_videos">Videos</string>
+    <string name="library_category_images">Images</string>
+    <string name="library_category_audio">Audio</string>
+    <string name="library_action_open">Open</string>
+    <string name="library_action_delete">Remove from list</string>
+    <string name="library_unknown_title">Untitled</string>
 </resources>

@@ -42,6 +42,13 @@ internal fun AppBottomBar(
             onSelect = onSelect
         )
         BottomItem(
+            tab = AppTab.LIBRARY,
+            label = stringResource(R.string.tab_library),
+            icon = painterResource(id = IconPack.favorites),
+            selected = selected,
+            onSelect = onSelect
+        )
+        BottomItem(
             tab = AppTab.SETTINGS,
             label = stringResource(R.string.tab_settings),
             icon = painterResource(id = IconPack.settings),
@@ -80,5 +87,6 @@ private val AppTab.testTag: String
     get() = when (this) {
         AppTab.HOME -> "tab_inicio"
         AppTab.DOWNLOADS -> "tab_descargas"
+        AppTab.LIBRARY -> "tab_biblioteca"
         AppTab.SETTINGS -> "tab_ajustes"
     }

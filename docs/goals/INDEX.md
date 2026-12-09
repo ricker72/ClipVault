@@ -12,10 +12,10 @@ Source of truth for `/goal` runs. **The plans are written; none has been execute
 
 | Plan | Status | Run log |
 | ---- | ------ | ------- |
-| A — compile recovery | `PROPOSED` | — |
-| B — compression | `PROPOSED` (blocked by A) | — |
-| C — share/resolvers/library | `PROPOSED` (blocked by A; C5 by GPL decision) | — |
-| D — verification | `PROPOSED` (blocked by A–C) | — |
+| A — compile recovery | `DONE` (2026-12-08) | [2026-12-08-goal-a.md](runs/2026-12-08-goal-a.md) |
+| B — compression | `PROPOSED` (unblocked; device online) | — |
+| C — share/resolvers/library | `PROPOSED` (unblocked; C5 stays blocked by GPL decision) | — |
+| D — verification | `PROPOSED` (blocked by B–C) | — |
 
 ## Plans
 

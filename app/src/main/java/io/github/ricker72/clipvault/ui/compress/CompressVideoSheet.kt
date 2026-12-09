@@ -1,7 +1,6 @@
 package io.github.ricker72.clipvault.ui.compress
 
-import android.content.Context
-import androidx.compose.animation.animateFloatAsState
+import android.os.Environment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,7 +17,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
@@ -28,16 +25,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.CompressionPreset
-import io.github.ricker72.clipvault.data.CompressionUiState
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 import java.io.File
 
@@ -51,10 +47,18 @@ fun CompressVideoSheet(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     var selectedPreset by remember { mutableStateOf(CompressionPreset.BALANCED_CRF_23) }
-    var replaceOriginal by remember { mutableStateOf(false) }
+
+    // Destino estable mientras la hoja está abierta; Plan B añadirá la variante
+    // "reemplazar original".
+    val outputFile = remember(inputFile) {
+        val root = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir
+        val dir = File(root, "compressed").apply { mkdirs() }
+        File(dir, inputFile.nameWithoutExtension + "_compressed.mp4")
+    }
 
     val state = uiState
 
@@ -69,10 +73,8 @@ fun CompressVideoSheet(
                 CompressSheetContent(
                     selectedPreset = selectedPreset,
                     onPresetSelected = { selectedPreset = it },
-                    replaceOriginal = replaceOriginal,
-                    onReplaceChanged = { replaceOriginal = it },
                     onCompressClick = {
-                        viewModel.compress(inputFile, selectedPreset, replaceOriginal)
+                        viewModel.compress(inputFile, outputFile, selectedPreset)
                     }
                 )
             }
@@ -224,8 +226,6 @@ fun CompressVideoSheet(
 private fun CompressSheetContent(
     selectedPreset: CompressionPreset,
     onPresetSelected: (CompressionPreset) -> Unit,
-    replaceOriginal: Boolean,
-    onReplaceChanged: (Boolean) -> Unit,
     onCompressClick: () -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -296,30 +296,6 @@ private fun CompressSheetContent(
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Switch(
-                checked = replaceOriginal,
-                onCheckedChange = onReplaceChanged
-            )
-            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(
-                    text = stringResource(R.string.compress_replace_original),
-                    color = colors.textPrimary,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = stringResource(R.string.compress_replace_original_desc),
-                    color = colors.textSecondary,
-                    style = MaterialTheme.typography.bodySmall
-                )
             }
         }
 

@@ -52,14 +52,11 @@ import io.github.ricker72.clipvault.ui.DownloadScreen
 import io.github.ricker72.clipvault.ui.HomeScreen
 import io.github.ricker72.clipvault.ui.components.AppBottomBar
 import io.github.ricker72.clipvault.ui.downloads.DownloadsScreen
-import io.github.ricker72.clipvault.ui.downloads.ClipVaultDownloadSection
-import io.github.ricker72.clipvault.ui.downloads.ClipVaultDownloadViewModel
 import io.github.ricker72.clipvault.ui.library.MediaLibraryScreen
 import io.github.ricker72.clipvault.ui.library.MediaLibraryViewModel
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
-import java.io.File
 import kotlinx.parcelize.Parcelize
 
 /** Pestanas de la navegacion principal. */
@@ -299,11 +296,6 @@ private fun AppShell(
                         externalFallback = settings.externalFallback,
                         onExternalFallbackChange = onExternalFallbackChange
                     )
-                    val downloadViewModel = remember { ClipVaultDownloadViewModel() }
-                    ClipVaultDownloadSection(
-                        viewModel = downloadViewModel,
-                        outputDir = File(context.cacheDir, "clipvault_downloads")
-                    )
 
                     AppTab.DOWNLOADS -> DownloadsScreen(
                         onGoHome = { onTabChange(AppTab.HOME) }
@@ -323,13 +315,7 @@ private fun AppShell(
                     )
 
                     AppTab.LIBRARY -> MediaLibraryScreen(
-                        viewModel = MediaLibraryViewModel(context),
-                        onOpenFile = { file ->
-                            // Abrir archivo desde la biblioteca
-                        },
-                        onCompressVideo = { file ->
-                            viewModel.compress(file, CompressionPreset.BALANCED_CRF_23)
-                        }
+                        viewModel = remember { MediaLibraryViewModel(context) }
                     )
                 }
             }

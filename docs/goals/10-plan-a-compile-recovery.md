@@ -1,6 +1,6 @@
 # Plan A — Compile recovery and first launch (hard prerequisite)
 
-Status: **PROPOSED** (not executed)
+Status: **DONE** (2026-12-08) — see `docs/goals/runs/2026-12-08-goal-a.md`
 Owner: goal orchestrator (`/goal A`)
 Depends on: none
 Blocks: B, C, D

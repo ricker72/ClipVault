@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ricker72.clipvault.data.CompressionPreset
-import io.github.ricker72.clipvault.data.CompressionResult
 import io.github.ricker72.clipvault.data.VideoCompressor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +30,7 @@ sealed class CompressionUiState {
 /** ViewModel de compresión de video. Expone [uiState] para observar en Compose. */
 class VideoCompressionViewModel(private val context: Context) : ViewModel() {
 
+    private val compressor = VideoCompressor(context)
     private var compressionJob: Job? = null
 
     private val _uiState = MutableStateFlow<CompressionUiState>(CompressionUiState.Idle)
@@ -51,7 +52,6 @@ class VideoCompressionViewModel(private val context: Context) : ViewModel() {
             try {
                 _uiState.value = CompressionUiState.Compressing(0f, inputFile.name)
 
-                val compressor = VideoCompressor(context)
                 val result = compressor.compress(inputFile, outputFile, preset) { progress ->
                     _uiState.value = CompressionUiState.Compressing(progress, inputFile.name)
                 }
@@ -68,13 +68,16 @@ class VideoCompressionViewModel(private val context: Context) : ViewModel() {
                 _uiState.value = CompressionUiState.Idle
                 throw e
             } catch (e: Exception) {
+                // Si el Job fue cancelado, no publiques un error engañoso.
+                if (!isActive) return@launch
                 _uiState.value = CompressionUiState.Error(e.message ?: "Error al comprimir")
             }
         }
     }
 
-    /** Cancela la compresión en curso. */
+    /** Cancela la compresión en curso y destruye el proceso FFmpeg. */
     fun cancelCompression() {
+        compressor.cancel()
         compressionJob?.cancel()
         compressionJob = null
         _uiState.value = CompressionUiState.Idle
@@ -83,5 +86,10 @@ class VideoCompressionViewModel(private val context: Context) : ViewModel() {
     /** Reinicia el estado a Idle. */
     fun reset() {
         cancelCompression()
+    }
+
+    override fun onCleared() {
+        compressor.cancel()
+        super.onCleared()
     }
 }

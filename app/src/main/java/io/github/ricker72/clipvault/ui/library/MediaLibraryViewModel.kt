@@ -3,21 +3,18 @@ package io.github.ricker72.clipvault.ui.library
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.DownloadRecord
 import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.MediaLibraryCategory
 import io.github.ricker72.clipvault.data.classifyMediaRecord
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Estado de la UI de la biblioteca multimedia. */
-data class MediaLibraryUiState(
+internal data class MediaLibraryUiState(
     val selectedCategory: MediaLibraryCategory = MediaLibraryCategory.VIDEOS,
     val searchQuery: String = "",
     val videos: List<DownloadRecord> = emptyList(),
@@ -26,7 +23,7 @@ data class MediaLibraryUiState(
 )
 
 /** ViewModel de la biblioteca multimedia. */
-class MediaLibraryViewModel(private val context: Context) : ViewModel() {
+internal class MediaLibraryViewModel(private val context: Context) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MediaLibraryUiState())
     val uiState: StateFlow<MediaLibraryUiState> = _uiState.asStateFlow()
@@ -65,9 +62,9 @@ class MediaLibraryViewModel(private val context: Context) : ViewModel() {
         DownloadRegistry.remove(context, listOf(record.id))
     }
 
-    /** Devuelve la ruta del archivo para compartir. */
+    /** Devuelve la URI local del archivo para compartir, si existe. */
     fun shareRecord(record: DownloadRecord): String? {
-        return record.preview.videoUrl
+        return record.lastSnapshot?.localUri
     }
 
     /** Devuelve la lista filtrada por categoría y búsqueda. */
@@ -93,9 +90,11 @@ class MediaLibraryViewModel(private val context: Context) : ViewModel() {
         val audio = mutableListOf<DownloadRecord>()
 
         for (record in records) {
+            // Clasifica por el nombre real del archivo; `preview.videoUrl` es
+            // una URL remota y no dice nada sobre el tipo del archivo local.
             val category = classifyMediaRecord(
                 mimeType = null,
-                filePath = record.preview.videoUrl,
+                filePath = record.lastSnapshot?.fileName,
                 mediaTypeHint = record.preview.format
             )
             when (category) {
