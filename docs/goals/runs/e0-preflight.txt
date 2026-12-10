@@ -1,0 +1,23 @@
+﻿
+------------------------------------------------------------
+Gradle 9.0.0
+------------------------------------------------------------
+
+Build time:    2025-07-31 16:35:12 UTC
+Revision:      328772c6bae126949610a8beb59cb227ee580241
+
+Kotlin:        2.2.0
+Groovy:        4.0.27
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  17.0.12 (Oracle Corporation 17.0.12+8-LTS-286)
+Daemon JVM:    C:\Program Files\Java\jdk-17 (no JDK specified, using current Java home)
+OS:            Windows 11 10.0 amd64
+
+=== adb devices ===
+List of devices attached
+V49HZHRWQG6LFUKF	device
+
+2207117BPG
+13
+33
+arm64-v8a

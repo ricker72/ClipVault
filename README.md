@@ -38,13 +38,13 @@ It keeps up to 100 previous downloads on your device (title, author, thumbnail a
 - 🖼️ **Real preview** — looping clip for MP4, image for carousels, cover art for audio
 - ⬇️ **Multiple formats** — MP4, HD images and audio, with quality selector for YouTube and TikTok
 - 🎚️ **YouTube HD on-device** — downloads video + audio separately and merges them locally (no re-encoding)
-- 🔁 **Own method first** — for TikTok and Facebook the app reads the public page; only falls back to an external service if you explicitly authorize it
+- 🧩 **Own method** — the app resolves public platform content with its own methods and does not depend on ssstik.io or fdownloader.net
 - 📊 **Live progress** — size, status (including paused and “Merging audio and video…”), open or cancel
 - 📂 **Organized output** — everything is saved under `Descargas/clipvault/`
 - 🗜️ **Real video compression** — H.264/CRF compression from the Downloads screen with real FFmpeg progress, cancel, atomic output, AAC audio fallback, replace-original with backup, and Share/Open of the result
 - 📥 **Direct ClipVault downloads** — collapsible direct-download section on the Downloads tab that registers each result in the history and Library
 - 📱 **Edge-to-edge** — respects system bars via `WindowInsets.safeDrawing`
-- ✅ **Verified** — clean compile, JVM unit tests, zero lint errors, signed release APK, device smoke matrix on a physical device
+- ✅ **Verified** — debug compile and JVM unit tests pass; production signing and device smoke verification are release-gated checks
 
 ## 📥 Get the app
 
@@ -67,7 +67,7 @@ Animated intro → Platform selector → Paste link
 3. The app validates the link (HTTPS required, no embedded credentials, domain allowlist).
 4. Content is resolved and a matching preview is shown.
 5. `DownloadManager` enqueues the file and the UI tracks progress until completion, pause or cancel.
-6. For TikTok / Facebook, if the own method fails the app asks permission before contacting an external service (ssstik.io / fdownloader.net). You can remember the decision in **Settings › Downloads**.
+6. The app uses its own resolver methods for public TikTok, YouTube and Facebook content.
 7. From **Downloads** you can open, share or compress any finished video. Compression runs real FFmpeg with live progress and can replace the original file safely (keeps a `.orig-backup` until the new file is in place).
 8. The **Direct ClipVault downloads** section (collapsible on the Downloads tab) lets you paste a URL, download it with yt-dlp, and have it appear in Downloads and Library.
 
@@ -95,7 +95,7 @@ Animated intro → Platform selector → Paste link
 
 \* HD qualities depend on what the video exposes publicly. Unavailable or unsafe qualities are simply not shown.
 
-> For TikTok and Facebook the app tries its **own method** first (public page). If it fails it asks whether you want to try the **external service** (ssstik.io / fdownloader.net). Both methods only read public content and never sign in or bypass verification.
+> The app uses its own methods to read public platform content. It does not sign in, bypass verification, or depend on ssstik.io or fdownloader.net.
 
 > On YouTube, HD qualities are downloaded as **video MP4/AVC + audio MP4/AAC** and merged locally with `MediaMuxer` / `MediaExtractor` (no re-encoding). Standalone audio is saved as `.m4a` and labeled “MP3” in the UI for familiarity.
 
@@ -122,7 +122,6 @@ app/src/main/java/io/github/ricker72/clipvault/
 │   ├── DownloadRegistry.kt  # In-memory + SharedPreferences history
 │   ├── DownloadSnapshot.kt  # Terminal download state
 │   ├── DownloadSource.kt    # System / Hd download identity
-│   ├── ExternalFallbackPolicy.kt  # ASK / ALLOW / DENY
 │   ├── Platform.kt          # Domains, links and video IDs
 │   ├── PlatformResolverRegistry.kt # Resolver chain registry
 │   ├── QuickEnqueueUseCase.kt # Enqueue from share sheet / direct section
@@ -160,7 +159,6 @@ app/src/main/java/io/github/ricker72/clipvault/
 │   │   └── LibraryActions.kt          # content:// Share with cache fallback
 │   ├── settings/SettingsScreen.kt
 │   ├── components/…               # Reusable Compose widgets
-│   ├── FallbackConsentDialog.kt   # Authorization before external service
 │   ├── PrivacyDialog.kt
 │   └── theme/                     # Color.kt and Theme.kt
 ├── data/ (FFmpeg)
@@ -184,7 +182,7 @@ docs/assets/           # banner.gif and privacy.gif
 - **POST without forwarding** — the request body is never propagated on a redirect.
 - **YouTube without WebView** — Kotlin queries the player directly with the public Android profile; no cookies, API keys or tokens.
 - **HD local, no server** — adaptive qualities are downloaded with per-host validation, merged with `MediaMuxer` and published to `Descargas/clipvault/`.
-- **Own method first, external service with consent** — for TikTok and Facebook the app tries its own method first; the external service is used only after explicit authorization (`ASK` / `ALLOW` / `DENY` in Settings).
+- **Own resolver methods** — public platform pages are resolved directly by the app; no ssstik.io or fdownloader.net dependency is required.
 - **Public content only** — the own method reads the public page and discards any URL outside the platform allowlist. No accounts, no session cookies, no captcha solving.
 - **Verification respected** — if a service asks for a captcha or challenge the app fails cleanly instead of trying to bypass it.
 - **Explicit states** — the UI clearly distinguishes download, pause, error and post-process muxing.
@@ -222,7 +220,7 @@ docs/assets/           # banner.gif and privacy.gif
 
 The full policy is in [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and also inside the app (privacy icon in the header).
 
-**Third-party services:** for TikTok and Facebook, if the own method fails and you authorize it, the app contacts **ssstik.io** (TikTok) or **fdownloader.net** (Facebook). These are third-party services with their own privacy policies. The link travels to that service only when you authorize it; the app itself never stores the original link.
+**Network services:** the app contacts only the public platform endpoints needed to resolve the link and download the selected media. It does not use ssstik.io or fdownloader.net as download services.
 
 ## ⚠️ Known limitations
 
@@ -232,7 +230,7 @@ The full policy is in [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and also inside the
 - **YouTube may be intermittent** — the public Android Innertube client is rotated periodically by YouTube. When a rotation takes effect many videos return ciphered formats or require a PO token; the app then stops with a clean “encrypted” message and never tries to bypass it.
 - **Performance** — HD download takes longer than 360p because two tracks are downloaded and merged locally. Compression of long videos can take tens of seconds; progress is real and cancel kills the FFmpeg process.
 - **Storage** — on Android 7–9 the legacy storage permission is used to write to `Descargas/clipvault/`.
-- **Release signing** — the local release build is signed with `debug.keystore` unless you provide `release-signing.properties`.
+- **Release signing** — release builds fail unless `release-signing.properties` and the production keystore are present. Debug builds remain available without production secrets.
 
 ## 🛠️ Build
 
@@ -253,18 +251,18 @@ app\build\outputs\apk\release\clipvault.apk
 adb install -r app\build\outputs\apk\release\clipvault.apk
 ```
 
-> By default the release variant is signed with the local `debug.keystore`, so this command updates a previous installation without uninstalling. Requires USB debugging enabled and the device authorized in `adb devices`.
+> A production-signed release is required for updates over an existing installation. Requires USB debugging enabled and the device authorized in `adb devices`.
 
 ## 🔁 Continuous integration
 
-- **Android CI** (`push` / `pull request` to `main` and manual run): unit tests, lint, instrumented test compilation and release APK. The APK is published as the `clipvault-apk` artifact.
+- **Android CI** (`push` / `pull request` to `main` and manual run): unit tests, lint, instrumented test compilation and debug APK. Production release publication is isolated in `android-release.yml` and requires the production environment secrets.
 - **Android instrumented tests** (manual run): runs `connectedDebugAndroidTest` on a physical device and publishes results as an artifact.
 
 Workflows live in `.github/workflows/`. You can reproduce the main validation locally with the build command above.
 
 ### Release signing
 
-For a durable release you can sign with your own keystore instead of `debug.keystore` (needed to publish updates without forcing users to uninstall):
+For a durable release, configure the production keystore (needed to publish updates without forcing users to uninstall):
 
 ```powershell
 keytool -genkeypair -v -keystore release-keystore.jks ^
@@ -280,7 +278,7 @@ keyAlias=clipvault-release
 keyPassword=...
 ```
 
-Place both files next to `app/build.gradle.kts`. The release build then uses your keystore; `debug` builds keep using `debug.keystore`. Publish the APK plus its SHA-256 hash in a GitHub Release (the project’s real distribution channel, since Google Play excludes YouTube downloaders).
+Place both files next to `app/build.gradle.kts` locally, or configure the equivalent GitHub Environment secrets used by `android-release.yml`. Never commit either file. Publish the APK plus its SHA-256 hash and certificate fingerprint in a GitHub Release (the project’s real distribution channel, since Google Play excludes YouTube downloaders).
 
 ## 🎨 Color palette
 

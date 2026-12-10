@@ -157,6 +157,19 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun compresionAutomaticaAlCompartirSePuedeActivar() {
+        var enabled: Boolean? = null
+        setSettings(onAutoCompressChange = { enabled = it })
+
+        composeRule.onNodeWithTag("share_auto_compress_switch")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals(true, enabled)
+    }
+
+    @Test
     fun laPoliticaDePrivacidadAbreElDialogo() {
         composeRule.setContent {
             ClipVaultTheme {

@@ -141,6 +141,17 @@ internal fun DownloadScreen(
                         delay(350)
                     }
                 }
+
+                is DownloadSource.Private -> {
+                    val snapshot = DownloadSnapshot(
+                        status = DownloadManager.STATUS_SUCCESSFUL,
+                        progress = 100,
+                        fileName = source.filePath,
+                        localUri = source.filePath
+                    )
+                    snapshots = listOf(snapshot)
+                    outcome = DownloadOutcome.DONE
+                }
             }
         }
     }

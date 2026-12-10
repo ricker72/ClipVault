@@ -34,6 +34,7 @@ import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
+import io.github.ricker72.clipvault.data.storage.SaveDestination
 import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.components.PrimaryActionButton
 import io.github.ricker72.clipvault.ui.components.StatusPill
@@ -48,9 +49,9 @@ import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 internal fun PreviewSection(
     media: DownloadMedia,
     platform: Platform,
-    onDownloadVideo: (VideoQuality) -> Unit,
-    onDownloadAudio: () -> Unit,
-    onDownloadImages: () -> Unit,
+    onDownloadVideo: (VideoQuality, SaveDestination) -> Unit,
+    onDownloadAudio: (SaveDestination) -> Unit,
+    onDownloadImages: (SaveDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current

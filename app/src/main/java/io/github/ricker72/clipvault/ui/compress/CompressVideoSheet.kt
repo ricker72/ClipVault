@@ -106,7 +106,7 @@ fun CompressVideoSheet(
 
                     val progress = state.progress
                     LinearProgressIndicator(
-                        progress = progress / 100f,
+                        progress = { progress / 100f },
                         modifier = Modifier.fillMaxWidth().height(4.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))

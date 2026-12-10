@@ -35,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,6 +55,11 @@ import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
+import io.github.ricker72.clipvault.data.storage.SaveDestination
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.components.SectionHeader
 import io.github.ricker72.clipvault.ui.components.StatusPill
@@ -70,14 +76,15 @@ internal fun DownloadOptionsSheet(
     media: DownloadMedia,
     platform: Platform,
     onDismiss: () -> Unit,
-    onDownloadVideo: (VideoQuality) -> Unit,
-    onDownloadAudio: () -> Unit,
-    onDownloadImages: () -> Unit
+    onDownloadVideo: (VideoQuality, SaveDestination) -> Unit,
+    onDownloadAudio: (SaveDestination) -> Unit,
+    onDownloadImages: (SaveDestination) -> Unit
 ) {
     val colors = LocalAppColors.current
     val accent = platform.brandColor
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var destination by rememberSaveable { mutableStateOf(SaveDestination.PRIVATE_VAULT) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -98,6 +105,18 @@ internal fun DownloadOptionsSheet(
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.titleLarge
             )
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
+                FilterChip(
+                    selected = destination == SaveDestination.DOWNLOADS_EXPORT,
+                    onClick = { destination = SaveDestination.DOWNLOADS_EXPORT },
+                    label = { Text("Downloads") }
+                )
+                FilterChip(
+                    selected = destination == SaveDestination.PRIVATE_VAULT,
+                    onClick = { destination = SaveDestination.PRIVATE_VAULT },
+                    label = { Text("Vault") }
+                )
+            }
             Text(
                 text = stringResource(R.string.options_subtitle, platform.displayName),
                 color = colors.textSecondary,
@@ -129,7 +148,7 @@ internal fun DownloadOptionsSheet(
                         accent = accent,
                         onClick = {
                             onDismiss()
-                            onDownloadVideo(quality)
+                            onDownloadVideo(quality, destination)
                         },
                         modifier = Modifier.testTag("quality_row_${quality.label}")
                     )
@@ -156,7 +175,7 @@ internal fun DownloadOptionsSheet(
                     accent = colors.accent,
                     onClick = {
                         onDismiss()
-                        onDownloadImages()
+                        onDownloadImages(destination)
                     },
                     modifier = Modifier.testTag("option_images")
                 )
@@ -179,7 +198,7 @@ internal fun DownloadOptionsSheet(
                     accent = colors.primary,
                     onClick = {
                         onDismiss()
-                        onDownloadAudio()
+                        onDownloadAudio(destination)
                     },
                     modifier = Modifier.testTag("option_audio")
                 )

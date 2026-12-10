@@ -79,6 +79,12 @@ internal object DownloadRecordCodec {
                 put("kind", "hd")
                 put("jobId", origin.jobId)
             }
+
+            is DownloadSource.Private -> {
+                put("kind", "private")
+                put("itemId", origin.itemId.take(MAX_LABEL))
+                put("filePath", origin.filePath.take(MAX_FILE_NAME))
+            }
         }
         put("preview", JSONObject().apply {
             put("format", preview.format.name)
@@ -117,6 +123,13 @@ internal object DownloadRecordCodec {
             "hd" -> {
                 val jobId = optString("jobId").takeIf { it.isNotBlank() } ?: return null
                 DownloadSource.Hd(jobId)
+            }
+
+            "private" -> {
+                val itemId = optString("itemId").takeIf { it.matches(Regex("[A-Za-z0-9._-]+")) }
+                    ?: return null
+                val filePath = optString("filePath").takeIf { it.isNotBlank() } ?: return null
+                DownloadSource.Private(itemId, filePath)
             }
 
             else -> return null

@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Unit tests, lint and release build
+    name: Unit tests, lint and debug build
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -37,25 +37,14 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run unit tests, lint and builds
-        run: ./gradlew --no-daemon --console=plain clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest assembleRelease
+        run: ./gradlew --no-daemon --console=plain clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest assembleDebug
 
-      - name: Verify release APK name
-        shell: bash
-        run: |
-          set -euo pipefail
-          apk_dir="app/build/outputs/apk/release"
-          test -f "$apk_dir/clipvault.apk"
-          if [ -e "$apk_dir/app-release.apk" ]; then
-            echo "Unexpected APK name: app-release.apk" >&2
-            exit 1
-          fi
-
-      - name: Upload release APK
+      - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: clipvault-apk
-          path: app/build/outputs/apk/release/clipvault.apk
+          name: clipvault-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 

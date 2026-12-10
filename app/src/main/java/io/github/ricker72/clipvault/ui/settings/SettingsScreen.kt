@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,8 @@ internal fun SettingsScreen(
     onAmoledChange: (Boolean) -> Unit,
     onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit,
     onAutoCompressChange: (Boolean) -> Unit,
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -146,17 +149,10 @@ internal fun SettingsScreen(
         Spacer(modifier = Modifier.height(12.dp))
         AppCard(contentPadding = PaddingValues(vertical = 8.dp)) {
             Column(modifier = Modifier.selectableGroup()) {
-                ExternalFallbackPolicy.entries.forEach { policy ->
-                    FallbackPolicyRow(
-                        policy = policy,
-                        selected = settings.externalFallback == policy,
-                        onClick = { onExternalFallbackChange(policy) }
-                    )
-                }
                 AutoCompressRow(
                     checked = settings.shareSheetAutoCompressDefault,
-                    enabled = false,
-                    onCheckedChange = {}
+                    enabled = true,
+                    onCheckedChange = onAutoCompressChange
                 )
             }
         }
@@ -176,6 +172,16 @@ internal fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 2.dp)
             )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        SectionHeader(title = "Vault backup", subtitle = "Encrypted export and import")
+        Spacer(modifier = Modifier.height(12.dp))
+        AppCard {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onExportBackup) { Text("Export") }
+                Button(onClick = onImportBackup) { Text("Import") }
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -451,7 +457,7 @@ private fun AutoCompressRow(
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = stringResource(R.string.pref_share_auto_compress_unavailable),
+                text = stringResource(R.string.pref_share_auto_compress_summary),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall
             )

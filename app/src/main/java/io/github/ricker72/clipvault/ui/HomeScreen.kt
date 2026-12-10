@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -67,6 +69,8 @@ import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.FacebookNativeResolver
 import io.github.ricker72.clipvault.data.MOBILE_AGENT
 import io.github.ricker72.clipvault.data.Platform
+import io.github.ricker72.clipvault.data.QuickEnqueueUseCase
+import io.github.ricker72.clipvault.data.storage.SaveDestination
 import io.github.ricker72.clipvault.data.PlatformResolverRegistry
 import io.github.ricker72.clipvault.data.ResolveEngine
 import io.github.ricker72.clipvault.data.ResolveOutcome
@@ -116,10 +120,18 @@ internal fun HomeScreen(
 ) {
     val colors = LocalAppColors.current
     val context = LocalContext.current
+    fun showToast(message: CharSequence, duration: Int) {
+        Handler(Looper.getMainLooper()).post {
+            Toast.makeText(context, message, duration).show()
+        }
+    }
     var platform by rememberSaveable { mutableStateOf(Platform.TIKTOK) }
     var url by rememberSaveable { mutableStateOf(initialUrl.orEmpty()) }
     var isResolving by remember { mutableStateOf(false) }
-    var media by rememberSaveable { mutableStateOf<DownloadMedia?>(null) }
+    // El resultado de red no forma parte del estado restaurable de la pantalla;
+    // mantenerlo en remember evita que el Saver intercepte la publicación del
+    // resultado durante las pruebas y al recrear la actividad.
+    var media by remember { mutableStateOf<DownloadMedia?>(null) }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
     var initialUrlApplied by rememberSaveable { mutableStateOf(false) }
     var clipboardDone by rememberSaveable { mutableStateOf(false) }
@@ -208,18 +220,10 @@ internal fun HomeScreen(
                         if (!isActive) return@launch
                         media = outcome.media
                         if (outcome.engine == ResolveEngine.EXTERNAL) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.toast_native_applied),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showToast(context.getString(R.string.toast_native_applied), Toast.LENGTH_SHORT)
                         }
                         if (!outcome.media.isUsable) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.toast_no_media),
-                                Toast.LENGTH_LONG
-                            ).show()
+                            showToast(context.getString(R.string.toast_no_media), Toast.LENGTH_LONG)
                         }
                     }
 
@@ -232,11 +236,7 @@ internal fun HomeScreen(
                     is ResolveOutcome.Failed -> {
                         if (!isActive) return@launch
                         media = null
-                        Toast.makeText(
-                            context,
-                            context.localizedError(outcome.error),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        showToast(context.localizedError(outcome.error), Toast.LENGTH_LONG)
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -267,21 +267,13 @@ internal fun HomeScreen(
                     is ResolveOutcome.Success -> {
                         if (!isActive) return@launch
                         media = outcome.media
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.toast_native_applied),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        showToast(context.getString(R.string.toast_native_applied), Toast.LENGTH_SHORT)
                     }
 
                     is ResolveOutcome.Failed -> {
                         if (!isActive) return@launch
                         media = null
-                        Toast.makeText(
-                            context,
-                            context.localizedError(outcome.error),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        showToast(context.localizedError(outcome.error), Toast.LENGTH_LONG)
                     }
 
                     ResolveOutcome.FallbackAvailable -> Unit
@@ -347,16 +339,32 @@ internal fun HomeScreen(
     }
 
     fun notifyEnqueueError(error: Throwable) {
-        Toast.makeText(
-            context,
-            context.localizedError(error),
-            Toast.LENGTH_LONG
-        ).show()
+            Handler(Looper.getMainLooper()).post {
+            Toast.makeText(
+                context,
+                context.localizedError(error),
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
-    fun enqueueVideo(quality: VideoQuality) {
+    fun enqueueVideo(quality: VideoQuality, destination: SaveDestination = SaveDestination.PRIVATE_VAULT) {
         ensureNotifications()
         val current = media ?: return
+        if (destination == SaveDestination.PRIVATE_VAULT) {
+            if (quality.requiresMux) {
+                notifyEnqueueError(IllegalArgumentException("Private vault does not yet support muxed downloads"))
+                return
+            }
+            QuickEnqueueUseCase(context).enqueueVideoPrivate(
+                platformName = platform.name,
+                quality = quality,
+                media = current,
+                onDownloadStarted = onDownloadStarted,
+                onError = { error -> Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() } }
+            )
+            return
+        }
         val spec = DownloadLabelSpec.VideoQuality(quality.label)
         val technical = spec.technicalLabel()
         val fileName = mediaFileName(platform, DownloadFormat.VIDEO, "mp4", System.currentTimeMillis())
@@ -417,8 +425,17 @@ internal fun HomeScreen(
         }
     }
 
-    fun enqueueImages() {
+    fun enqueueImages(destination: SaveDestination = SaveDestination.PRIVATE_VAULT) {
         val current = media ?: return
+        if (destination == SaveDestination.PRIVATE_VAULT) {
+            QuickEnqueueUseCase(context).enqueueImagesPrivate(
+                platformName = platform.name,
+                media = current,
+                onDownloadStarted = onDownloadStarted,
+                onError = { error -> Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() } }
+            )
+            return
+        }
         val urls = current.imageUrls.ifEmpty { listOfNotNull(current.posterUrl) }
         if (urls.isEmpty()) return
         ensureNotifications()
@@ -447,8 +464,17 @@ internal fun HomeScreen(
         }
     }
 
-    fun enqueueAudio() {
+    fun enqueueAudio(destination: SaveDestination = SaveDestination.PRIVATE_VAULT) {
         val current = media ?: return
+        if (destination == SaveDestination.PRIVATE_VAULT) {
+            QuickEnqueueUseCase(context).enqueueAudioPrivate(
+                platformName = platform.name,
+                media = current,
+                onDownloadStarted = onDownloadStarted,
+                onError = { error -> Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() } }
+            )
+            return
+        }
         val mp3Url = current.mp3Url ?: return
         ensureNotifications()
         val allowedHosts = AllowedHosts.forPlatform(platform)
@@ -598,7 +624,8 @@ internal fun HomeScreen(
                     platform = platform,
                     onDownloadVideo = ::enqueueVideo,
                     onDownloadAudio = ::enqueueAudio,
-                    onDownloadImages = ::enqueueImages
+                    onDownloadImages = ::enqueueImages,
+                    modifier = Modifier.testTag("home_preview_ready")
                 )
             } else {
                 EmptyState(
@@ -638,15 +665,12 @@ private data class PendingFallback(
 @Composable
 internal fun LoadingOverlay(visible: Boolean, accent: Color) {
     val colors = LocalAppColors.current
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(animationSpec = appTween<Float>()),
-        exit = fadeOut(animationSpec = appTween<Float>())
-    ) {
+    if (visible) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background.copy(alpha = 0.82f))
+                .testTag("home_loading_overlay")
                 .semantics { liveRegion = LiveRegionMode.Polite },
             contentAlignment = Alignment.Center
         ) {

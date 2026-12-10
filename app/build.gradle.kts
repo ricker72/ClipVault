@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.parcelize")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -34,25 +35,33 @@ android {
             // Genera el keystore con:
             //   keytool -genkeypair -v -keystore release-keystore.jks
             //       -alias clipvault-release -keyalg RSA -keysize 2048 -validity 10000
-            // Si falta el archivo de propiedades, se usa la debug para builds locales.
+            // La variante release nunca debe producir un APK firmado con debug.
             val releaseProps = File("release-signing.properties")
-            signingConfig = if (releaseProps.exists()) {
-                signingConfigs.create("release").apply {
-                    val props = mutableMapOf<String, String>()
-                    releaseProps.readLines().forEach { line ->
-                        val trimmed = line.trim()
-                        if (trimmed.isNotEmpty() && trimmed.contains("=") && !trimmed.startsWith("#")) {
-                            val (key, value) = trimmed.split("=", limit = 2)
-                            props[key.trim()] = value.trim()
-                        }
+            val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+            if (!releaseProps.exists() && releaseRequested) {
+                error("Missing release-signing.properties. Configure production signing before assembling release.")
+            }
+            signingConfig = signingConfigs.create("release").apply {
+                val props = mutableMapOf<String, String>()
+                if (releaseProps.exists()) releaseProps.readLines().forEach { line ->
+                    val trimmed = line.trim()
+                    if (trimmed.isNotEmpty() && trimmed.contains("=") && !trimmed.startsWith("#")) {
+                        val (key, value) = trimmed.split("=", limit = 2)
+                        props[key.trim()] = value.trim()
                     }
-                    storeFile = File(props["storeFile"] ?: "")
-                    storePassword = props["storePassword"] ?: ""
-                    keyAlias = props["keyAlias"] ?: ""
-                    keyPassword = props["keyPassword"] ?: ""
                 }
-            } else {
-                signingConfigs.getByName("debug")
+                val required = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+                if (releaseRequested) require(required.all { !props[it].isNullOrBlank() }) {
+                    "release-signing.properties must define storeFile, storePassword, keyAlias and keyPassword."
+                }
+                if (required.all { !props[it].isNullOrBlank() }) {
+                    val keystore = File(props.getValue("storeFile"))
+                    if (releaseRequested) require(keystore.exists()) { "Release keystore does not exist: ${keystore.absolutePath}" }
+                    storeFile = keystore
+                    storePassword = props.getValue("storePassword")
+                    keyAlias = props.getValue("keyAlias")
+                    keyPassword = props.getValue("keyPassword")
+                }
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -116,6 +125,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.biometric:biometric:1.1.0")
 
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -149,6 +159,15 @@ dependencies {
     // WorkManager para actualizaciones en segundo plano del binario de yt-dlp.
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    ksp("androidx.room:room-compiler:2.6.1")
+
     // TODO: NewPipeExtractor se añadirá aquí cuando la versión esté disponible en JitPack.
     // implementation("com.github.NewPipeExtractor.NewPipeExtractor:NewPipeExtractor:VERSION")
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.generateKotlin", "true")
 }

@@ -7,6 +7,7 @@ import androidx.work.Configuration
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import io.github.ricker72.clipvault.data.YtDlpUpdater
+import io.github.ricker72.clipvault.data.storage.cleanupExpiredShareCopies
 import io.github.ricker72.clipvault.service.ResolverSyncWorker
 
 class App : Application(), Configuration.Provider {
@@ -23,6 +24,7 @@ class App : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        runCatching { cleanupExpiredShareCopies(this) }
 
         // Cada subsistema se inicia de forma independiente: que uno falle no
         // impide que el resto quede disponible.

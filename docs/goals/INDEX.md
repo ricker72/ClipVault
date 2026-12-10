@@ -1,6 +1,6 @@
 # Goal plans — ClipVault (SSSTikApp)
 
-Source of truth for `/goal` runs. **The plans are written and executed in order; A, B, C and D are done.**
+Source of truth for `/goal` runs. **The plans are written and executed in order; A, B, C, D and E are done.**
 
 - Evidence date: 2026-12-08
 - Baseline: uncommitted WIP (33 modified, 3 deleted, ~20 untracked files)
@@ -16,6 +16,7 @@ Source of truth for `/goal` runs. **The plans are written and executed in order;
 | B — compression | `DONE` (2026-12-08) | [2026-12-08-goal-b.md](runs/2026-12-08-goal-b.md) |
 | C — share/resolvers/library | `DONE` (2026-12-09; C5 skipped, GPL gate) | [2026-12-09-goal-c.md](runs/2026-12-09-goal-c.md) |
 | D — verification | `DONE` (2026-12-09; D5 has 4 pre-existing/environment network-test failures) | [2026-12-09-goal-d.md](runs/2026-12-09-goal-d.md) |
+| E — HomeScreen instrumentation | `DONE` (2026-12-09; 76/76 device tests) | [2026-12-09-goal-e.md](runs/2026-12-09-goal-e.md) |
 
 ## Plans
 
@@ -25,6 +26,7 @@ Source of truth for `/goal` runs. **The plans are written and executed in order;
 | B | [20-plan-b-compression.md](20-plan-b-compression.md) | Correct, measurable video compression: progress, cancel, retry, atomic output, device test. | None | A gates + `assembleDebugAndroidTest`, `connectedDebugAndroidTest` |
 | C | [30-plan-c-resolvers-library.md](30-plan-c-resolvers-library.md) | Share sheet, yt-dlp updater, WorkManager, library/downloads integration, resolver cleanup. Optional GPL-gated NewPipe. | None for C1–C4. C5 only if GPL-3.0 is approved. | A gates + lint + instrumented tests |
 | D | [40-plan-d-device-verification.md](40-plan-d-device-verification.md) | Full verification matrix on `V49HZHRWQG6LFUKF`, evidence template, release APK. | Follows A–C | All gates + device smoke + logcat |
+| E | [50-plan-e-home-screen-instrumentation.md](50-plan-e-home-screen-instrumentation.md) | Deterministic resolver injection, observable Compose state, fallback semantics and physical-device regression tests. | None | Host gates + `HomeScreenTest` + full connected suite |
 
 Supporting documents:
 

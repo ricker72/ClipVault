@@ -8,12 +8,14 @@ import android.database.Cursor
 import android.net.Uri
 import android.text.format.Formatter
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
 import io.github.ricker72.clipvault.data.DownloadSnapshot
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.HdDownloadRepository
 import io.github.ricker72.clipvault.data.mimeTypeFor
+import io.github.ricker72.clipvault.data.storage.LocalMediaStorageRepository
 
 /**
  * Abre el archivo con una URI `content://`.
@@ -35,6 +37,9 @@ internal fun openDownloadedFile(
         }
 
         is DownloadSource.Hd -> localUri?.takeIf { it.isNotBlank() }?.let(Uri::parse)
+        is DownloadSource.Private -> LocalMediaStorageRepository(context)
+            .materializeForShare(source.itemId, fileName)
+            ?.let { file -> FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file) }
     }
     if (uri == null) {
         Toast.makeText(context, R.string.toast_file_not_ready, Toast.LENGTH_SHORT).show()
@@ -59,6 +64,7 @@ internal fun cancelDownload(context: Context, source: DownloadSource) {
         }
 
         is DownloadSource.Hd -> HdDownloadRepository.cancel(source.jobId)
+        is DownloadSource.Private -> Unit
     }
 }
 

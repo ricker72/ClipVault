@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.VideoQuality
+import io.github.ricker72.clipvault.data.storage.SaveDestination
 import io.github.ricker72.clipvault.ui.components.preview.PreviewSection
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
 import org.junit.Assert.assertEquals
@@ -32,9 +33,9 @@ class PreviewSectionTest {
 
     private fun setPreview(
         media: DownloadMedia,
-        onDownloadVideo: (VideoQuality) -> Unit = {},
-        onDownloadAudio: () -> Unit = {},
-        onDownloadImages: () -> Unit = {}
+        onDownloadVideo: (VideoQuality, SaveDestination) -> Unit = { _, _ -> },
+        onDownloadAudio: (SaveDestination) -> Unit = {},
+        onDownloadImages: (SaveDestination) -> Unit = {}
     ) {
         composeRule.setContent {
             ClipVaultTheme {
@@ -59,15 +60,15 @@ class PreviewSectionTest {
     fun muestraHeroMetadatosYAcciones() {
         setPreview(youtubeMedia())
 
-        composeRule.onNodeWithTag("preview_hero").assertIsDisplayed()
-        composeRule.onNodeWithTag("preview_platform_badge").assertIsDisplayed()
-        composeRule.onNodeWithText("Título de prueba").assertIsDisplayed()
-        composeRule.onNodeWithText("Canal de prueba").assertIsDisplayed()
-        composeRule.onNodeWithText("Hasta 1080p").assertIsDisplayed()
-        composeRule.onNodeWithText("M4A").assertIsDisplayed()
-        composeRule.onNodeWithText("3 imágenes").assertIsDisplayed()
-        composeRule.onNodeWithTag("preview_play_cta").assertIsDisplayed()
-        composeRule.onNodeWithTag("preview_download_cta").assertIsDisplayed()
+        composeRule.onNodeWithTag("preview_hero").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("preview_platform_badge").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Título de prueba").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Canal de prueba").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Hasta 1080p").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("M4A").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("3 imágenes").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("preview_play_cta").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("preview_download_cta").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -75,7 +76,7 @@ class PreviewSectionTest {
         var selected: VideoQuality? = null
         setPreview(
             media = youtubeMedia(),
-            onDownloadVideo = { selected = it }
+            onDownloadVideo = { quality, _ -> selected = quality }
         )
 
         composeRule.onNodeWithTag("preview_download_cta").performScrollTo().performClick()

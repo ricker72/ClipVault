@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.AppSettings
@@ -128,16 +129,18 @@ internal class ShareDownloadViewModel(
 
         val useCase = QuickEnqueueUseCase(context)
 
-        when (format) {
+        viewModelScope.launch(Dispatchers.IO) {
+          when (format) {
             "best_video" -> {
-                val bestQuality = media.videoQualities.maxByOrNull { it.height }
+                val bestQuality = media.videoQualities
+                    .filterNot { it.requiresMux }
+                    .maxByOrNull { it.height }
                 if (bestQuality == null) {
                     _uiState.value = ShareSheetUiState.Error("No hay calidades de video disponibles")
-                    return
+                    return@launch
                 }
-                val started = useCase.enqueueVideo(
+                val started = useCase.enqueueVideoPrivate(
                     platformName = currentState.platform.name,
-                    platformDisplayName = currentState.platform.displayName,
                     quality = bestQuality,
                     media = media,
                     onDownloadStarted = { platform, source, spec, preview, label ->
@@ -161,11 +164,10 @@ internal class ShareDownloadViewModel(
             "best_audio" -> {
                 if (!media.hasAudio) {
                     _uiState.value = ShareSheetUiState.Error("No hay audio disponible")
-                    return
+                    return@launch
                 }
-                val started = useCase.enqueueAudio(
+                val started = useCase.enqueueAudioPrivate(
                     platformName = currentState.platform.name,
-                    platformDisplayName = currentState.platform.displayName,
                     media = media,
                     onDownloadStarted = { platform, source, spec, preview, label ->
                         DownloadRegistry.add(
@@ -187,8 +189,9 @@ internal class ShareDownloadViewModel(
             }
             else -> {
                 _uiState.value = ShareSheetUiState.Error("Formato no soportado")
-                return
+                return@launch
             }
+          }
         }
     }
 

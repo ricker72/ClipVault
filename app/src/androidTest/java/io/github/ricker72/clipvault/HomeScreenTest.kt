@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ricker72.clipvault.data.DownloadMedia
@@ -83,7 +84,7 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("platform_YOUTUBE").assertIsDisplayed()
         composeRule.onNodeWithTag("platform_FACEBOOK").assertIsDisplayed()
         composeRule.onNodeWithText("Enlace de TikTok").assertIsDisplayed()
-        composeRule.onNodeWithText("Pega un enlace para ver la vista previa").assertIsDisplayed()
+        composeRule.onNodeWithText("Pega un enlace para ver la vista previa").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -117,7 +118,11 @@ class HomeScreenTest {
                 HomeScreen(
                     youtubeResolver = slowFailingResolver,
                     onDownloadStarted = { _, _, _, _, _ -> },
-                    autoDetectClipboard = false
+                    autoDetectClipboard = false,
+                    testRegistry = PlatformResolverRegistry(
+                        youtube = slowFailingResolver,
+                        updater = null
+                    )
                 )
             }
         }
@@ -126,10 +131,10 @@ class HomeScreenTest {
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         )
         composeRule.onNodeWithTag("home_preview_button").performClick()
-        composeRule.onNodeWithText("Buscando el vídeo…").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_loading_overlay").assertIsDisplayed()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Buscando el vídeo…").fetchSemanticsNodes().isEmpty()
+            composeRule.onAllNodesWithTag("home_loading_overlay").fetchSemanticsNodes().isEmpty()
         }
         composeRule.onNodeWithText("Pega un enlace para ver la vista previa").assertIsDisplayed()
     }
@@ -159,17 +164,18 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("fallback_dialog").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("yt-dlp disponible").assertIsDisplayed()
+        composeRule.onNodeWithTag("fallback_dialog").assertIsDisplayed()
         assertEquals("yt-dlp no debe ejecutarse sin permiso", 0, external.calls)
 
         composeRule.onNodeWithTag("fallback_remember").performClick()
         composeRule.onNodeWithTag("fallback_allow").performClick()
 
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("preview_section").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.waitUntil(timeoutMillis = 5_000) { external.calls == 1 }
         assertEquals(1, external.calls)
-        composeRule.onNodeWithText("Demo yt-dlp").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("home_preview_ready").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("home_preview_ready").assertIsDisplayed()
         assertEquals(ExternalFallbackPolicy.ALLOW, policy)
     }
 
@@ -194,11 +200,12 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home_link_input").performTextInput(TIKTOK_POST)
         composeRule.onNodeWithTag("home_preview_button").performClick()
 
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("preview_section").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.waitUntil(timeoutMillis = 5_000) { external.calls == 1 }
         assertEquals(1, external.calls)
-        composeRule.onNodeWithText("Demo yt-dlp").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("home_preview_ready").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("home_preview_ready").assertIsDisplayed()
         assertEquals(0, composeRule.onAllNodesWithTag("fallback_dialog").fetchSemanticsNodes().size)
     }
 

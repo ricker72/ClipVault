@@ -7,7 +7,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
+import android.text.InputType
+import android.widget.EditText
+import android.widget.Toast
+import android.app.AlertDialog
 import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -45,6 +50,8 @@ import io.github.ricker72.clipvault.data.SettingsRepository
 import io.github.ricker72.clipvault.data.SettingsStore
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.data.YouTubeResolver
+import io.github.ricker72.clipvault.data.security.VaultLockController
+import io.github.ricker72.clipvault.data.backup.PortableBackupService
 import io.github.ricker72.clipvault.data.downloadRecord
 import io.github.ricker72.clipvault.data.localizedFor
 import io.github.ricker72.clipvault.ui.ClipVaultIntroOverlay
@@ -54,6 +61,7 @@ import io.github.ricker72.clipvault.ui.components.AppBottomBar
 import io.github.ricker72.clipvault.ui.downloads.DownloadsScreen
 import io.github.ricker72.clipvault.ui.library.MediaLibraryScreen
 import io.github.ricker72.clipvault.ui.library.MediaLibraryViewModel
+import io.github.ricker72.clipvault.ui.library.VaultLockedScreen
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
@@ -84,13 +92,37 @@ internal sealed interface Screen : Parcelable {
     ) : Screen
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+
+    private val vaultLockController = VaultLockController()
 
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val requestStorage =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private var backupPassword: CharArray? = null
+    private val createBackup = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val password = backupPassword
+        backupPassword = null
+        if (uri != null && password != null) {
+            val ok = PortableBackupService(this).exportVault(uri, password)
+            Toast.makeText(this, if (ok) "Backup exported" else "Backup export failed", Toast.LENGTH_SHORT).show()
+            password.fill('\u0000')
+        }
+    }
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val password = backupPassword
+        backupPassword = null
+        if (uri != null && password != null) {
+            val count = PortableBackupService(this).importVault(uri, password)
+            Toast.makeText(this, "Imported $count vault items", Toast.LENGTH_SHORT).show()
+            password.fill('\u0000')
+        }
+    }
 
     /** Enlace recibido del "Compartir" del sistema o de un enlace directo http(s). */
     private val sharedUrl = mutableStateOf<String?>(null)
@@ -132,6 +164,10 @@ class MainActivity : ComponentActivity() {
                         onLanguageChange = ::changeLanguage,
                         requestNotifications = ::requestNotificationsIfNeeded,
                         requestStorage = ::requestStorageIfNeeded,
+                        onExportBackup = ::requestBackupExport,
+                        onImportBackup = ::requestBackupImport,
+                        vaultHost = this@MainActivity,
+                        vaultLockController = vaultLockController,
                         initialScreen = if (sharedUrl.value.isNullOrBlank()) {
                             Screen.Intro
                         } else {
@@ -173,6 +209,33 @@ class MainActivity : ComponentActivity() {
             requestStorage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
     }
+
+    private fun requestBackupExport() = promptBackupPassword { password ->
+        backupPassword = password
+        createBackup.launch("clipvault-backup.cvbk")
+    }
+
+    private fun requestBackupImport() = promptBackupPassword { password ->
+        backupPassword = password
+        openBackup.launch(arrayOf("application/octet-stream", "application/zip"))
+    }
+
+    private fun promptBackupPassword(onConfirmed: (CharArray) -> Unit) {
+        val input = EditText(this).apply {
+            hint = "Backup password"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Backup password")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Continue") { _, _ ->
+                if (input.text.isNullOrBlank()) {
+                    Toast.makeText(this, "Password cannot be empty", Toast.LENGTH_SHORT).show()
+                } else onConfirmed(input.text.toString().toCharArray())
+            }
+            .show()
+    }
 }
 
 @Composable
@@ -187,7 +250,11 @@ internal fun AppNavigation(
     onAmoledChange: ((Boolean) -> Unit)? = null,
     onExternalFallbackChange: ((ExternalFallbackPolicy) -> Unit)? = null,
     requestNotifications: () -> Unit = {},
-    requestStorage: () -> Unit = {}
+    requestStorage: () -> Unit = {},
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
+    vaultHost: FragmentActivity? = null,
+    vaultLockController: VaultLockController? = null
 ) {
     var screen by rememberSaveable(initialScreen) { mutableStateOf<Screen>(initialScreen) }
     val defaultResolver = remember { YouTubeResolver() }
@@ -235,7 +302,11 @@ internal fun AppNavigation(
                 )
             },
             requestNotifications = requestNotifications,
-            requestStorage = requestStorage
+            requestStorage = requestStorage,
+            onExportBackup = onExportBackup,
+            onImportBackup = onImportBackup,
+            vaultHost = vaultHost,
+            vaultLockController = vaultLockController
         )
         is Screen.Download -> DownloadScreen(
             platform = current.platform,
@@ -263,12 +334,18 @@ private fun AppShell(
     onTabChange: (AppTab) -> Unit,
     onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
     requestNotifications: () -> Unit,
-    requestStorage: () -> Unit
+    requestStorage: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    vaultHost: FragmentActivity? = null,
+    vaultLockController: VaultLockController? = null
 ) {
     val colors = LocalAppColors.current
     val context = LocalContext.current
     // Conserva el estado de cada pestana (URL, preview) al cambiarse de pestana.
     val stateHolder = rememberSaveableStateHolder()
+    val lockController = vaultLockController ?: remember { VaultLockController() }
+    val vaultLocked by lockController.locked.collectAsStateWithLifecycle()
 
     BackHandler(enabled = tab != AppTab.HOME) { onTabChange(AppTab.HOME) }
 
@@ -311,12 +388,20 @@ private fun AppShell(
                         onExternalFallbackChange = onExternalFallbackChange,
                         onAutoCompressChange = { enabled ->
                             SettingsRepository.setShareSheetAutoCompressDefault(context, enabled)
-                        }
+                        },
+                        onExportBackup = onExportBackup,
+                        onImportBackup = onImportBackup
                     )
 
-                    AppTab.LIBRARY -> MediaLibraryScreen(
-                        viewModel = remember { MediaLibraryViewModel(context) }
-                    )
+                    AppTab.LIBRARY -> if (vaultLocked) {
+                        VaultLockedScreen(onUnlock = {
+                            vaultHost?.let(lockController::authenticate)
+                        })
+                    } else {
+                        MediaLibraryScreen(
+                            viewModel = remember { MediaLibraryViewModel(context) }
+                        )
+                    }
                 }
             }
         }

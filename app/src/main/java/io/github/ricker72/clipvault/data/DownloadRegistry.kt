@@ -4,6 +4,10 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import io.github.ricker72.clipvault.data.local.LibraryRepository
 
 /**
  * Registro de descargas de la app.
@@ -21,16 +25,23 @@ internal object DownloadRegistry {
     val records: StateFlow<List<DownloadRecord>> = _records.asStateFlow()
 
     private var store: DownloadHistoryStore? = null
+    private var library: LibraryRepository? = null
 
     fun ensureLoaded(context: Context) {
         synchronized(lock) {
             if (store != null) return
             val history = DownloadHistoryStore(context)
             store = history
-            _records.value = history.read()
+            val records = history.read()
                 .distinctBy { it.id }
                 .sortedByDescending { it.createdAt }
                 .take(MAX_RECORDS)
+            _records.value = records
+            val repository = LibraryRepository(context)
+            library = repository
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching { repository.migrateLegacy(records) }
+            }
         }
     }
 
@@ -85,6 +96,12 @@ internal object DownloadRegistry {
             if (next == _records.value) return
             _records.value = next
             store?.write(next)
+            val repository = library
+            if (repository != null) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    runCatching { repository.migrateLegacy(next) }
+                }
+            }
         }
     }
 }

@@ -48,4 +48,5 @@ internal fun downloadRecord(
 internal fun DownloadSource.recordId(): String = when (this) {
     is DownloadSource.System -> "system:" + ids.joinToString(",")
     is DownloadSource.Hd -> "hd:$jobId"
+    is DownloadSource.Private -> "private:$itemId"
 }

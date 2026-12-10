@@ -17,6 +17,7 @@ import io.github.ricker72.clipvault.data.buildDownloadPreview
 import io.github.ricker72.clipvault.data.mediaFileName
 import io.github.ricker72.clipvault.service.HdDownloadRequest
 import io.github.ricker72.clipvault.service.HdDownloadService
+import io.github.ricker72.clipvault.data.storage.PrivateDownloadCoordinator
 import io.github.ricker72.clipvault.ui.technicalLabel
 import java.util.UUID
 
@@ -26,6 +27,111 @@ import java.util.UUID
  * HdDownloadService y DownloadRegistry.
  */
 internal class QuickEnqueueUseCase(private val context: Context) {
+
+    /** Explicit private path: streams the resolved media into the encrypted vault. */
+    fun enqueueVideoPrivate(
+        platformName: String,
+        quality: VideoQuality,
+        media: DownloadMedia,
+        onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
+        onError: (String) -> Unit = {}
+    ): Boolean {
+        if (quality.videoUrl.isBlank()) {
+            onError(context.getString(R.string.toast_no_media))
+            return false
+        }
+        val platform = Platform.from(platformName)
+        val spec = DownloadLabelSpec.VideoQuality(quality.label)
+        val technical = spec.technicalLabel()
+        val itemId = UUID.randomUUID().toString()
+        val preview = buildDownloadPreview(media, DownloadFormat.VIDEO)
+        return runCatching {
+            val path = PrivateDownloadCoordinator(context).downloadHttps(quality.videoUrl, itemId)
+            onDownloadStarted(platform, DownloadSource.Private(itemId, path), spec, preview, technical)
+            true
+        }.getOrElse {
+            onError(it.message ?: context.getString(R.string.toast_download_start_failed))
+            false
+        }
+    }
+
+    fun enqueueAudioPrivate(
+        platformName: String,
+        media: DownloadMedia,
+        onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
+        onError: (String) -> Unit = {}
+    ): Boolean = enqueuePrivateSingle(
+        platformName = platformName,
+        url = media.mp3Url,
+        format = DownloadFormat.AUDIO,
+        extension = media.audioExtension,
+        preview = buildDownloadPreview(media, DownloadFormat.AUDIO),
+        labelSpec = DownloadLabelSpec.Audio,
+        onDownloadStarted = onDownloadStarted,
+        onError = onError
+    )
+
+    fun enqueueImagesPrivate(
+        platformName: String,
+        media: DownloadMedia,
+        onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
+        onError: (String) -> Unit = {}
+    ): Boolean {
+        val urls = media.imageUrls.ifEmpty { listOfNotNull(media.posterUrl) }
+        if (urls.isEmpty()) {
+            onError(context.getString(R.string.toast_no_media))
+            return false
+        }
+        // The first version keeps the operation atomic: all selected images must
+        // be saved successfully or the caller receives an error before registering.
+        val platform = Platform.from(platformName)
+        val itemId = UUID.randomUUID().toString()
+        return runCatching {
+            urls.forEachIndexed { index, url ->
+                PrivateDownloadCoordinator(context).downloadHttps(
+                    url,
+                    "$itemId-$index"
+                )
+            }
+            onDownloadStarted(
+                platform,
+                DownloadSource.Private(itemId, "vault:$itemId"),
+                DownloadLabelSpec.Images(urls.size),
+                buildDownloadPreview(media, DownloadFormat.IMAGE, urls.first()),
+                DownloadLabelSpec.Images(urls.size).technicalLabel()
+            )
+            true
+        }.getOrElse {
+            onError(it.message ?: context.getString(R.string.toast_download_start_failed))
+            false
+        }
+    }
+
+    private fun enqueuePrivateSingle(
+        platformName: String,
+        url: String?,
+        format: DownloadFormat,
+        extension: String,
+        preview: DownloadPreview,
+        labelSpec: DownloadLabelSpec,
+        onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
+        onError: (String) -> Unit
+    ): Boolean {
+        if (url.isNullOrBlank()) {
+            onError(context.getString(R.string.toast_no_media))
+            return false
+        }
+        val platform = Platform.from(platformName)
+        val itemId = UUID.randomUUID().toString()
+        return runCatching {
+            val path = PrivateDownloadCoordinator(context).downloadHttps(url, itemId)
+            onDownloadStarted(platform, DownloadSource.Private(itemId, path), labelSpec, preview, labelSpec.technicalLabel())
+            true
+        }.getOrElse {
+            onError(it.message ?: context.getString(R.string.toast_download_start_failed))
+            false
+        }
+    }
 
     /**
      * Encola un vídeo. Si [quality.requiresMux] usa el servicio HD (HdDownloadService);

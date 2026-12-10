@@ -19,4 +19,7 @@ internal sealed interface DownloadSource : Parcelable {
 
     @Parcelize
     data class Hd(val jobId: String) : DownloadSource
+
+    @Parcelize
+    data class Private(val itemId: String, val filePath: String) : DownloadSource
 }

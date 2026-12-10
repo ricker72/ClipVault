@@ -72,7 +72,7 @@ fun ClipVaultDownloadSection(
             is DownloadUiState.Downloading -> {
                 val progress = state.progress
                 LinearProgressIndicator(
-                    progress = progress / 100f,
+                    progress = { progress / 100f },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 )
                 Row(

@@ -1,0 +1,526 @@
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\data\VideoCompressor.kt:156: Error: Call requires API level 26 (current min is 24): java.lang.Process#waitFor [NewApi]
+                if (!process.waitFor(500, TimeUnit.MILLISECONDS)) {
+                             ~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\data\VideoCompressor.kt:157: Error: Call requires API level 26 (current min is 24): java.lang.Process#destroyForcibly [NewApi]
+                    process.destroyForcibly()
+                            ~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\data\VideoCompressor.kt:160: Error: Call requires API level 26 (current min is 24): java.lang.Process#destroyForcibly [NewApi]
+                process.destroyForcibly()
+                        ~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "NewApi":
+   This check scans through all the Android API calls in the application and
+   warns about any calls that are not available on all versions targeted by
+   this application (according to its minimum SDK attribute in the manifest).
+
+   If you really want to use this API and don't need to support older devices
+   just set the minSdkVersion in your build.gradle or AndroidManifest.xml
+   files.
+
+   If your code is deliberately accessing newer APIs, and you have ensured
+   (e.g. with conditional execution) that this code will only ever be called
+   on a supported platform, then you can annotate your class or method with
+   the @TargetApi annotation specifying the local minimum SDK to apply, such
+   as @TargetApi(11), such that this check considers 11 rather than your
+   manifest file's minimum SDK as the required API level.
+
+   If you are deliberately setting android: attributes in style definitions,
+   make sure you place this in a values-vNN folder in order to avoid running
+   into runtime conflicts on certain devices where manufacturers have added
+   custom attributes whose ids conflict with the new ones on later platforms.
+
+   Similarly, you can use tools:targetApi="11" in an XML file to indicate that
+   the element will only be inflated in an adequate context.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\data\LocaleContext.kt:17: Warning: Found dynamic locale changes, but did not find corresponding Play Core library calls for downloading languages and splitting by language is not disabled in the bundle configuration [AppBundleLocaleChanges]
+    configuration.setLocales(LocaleList(locale))
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AppBundleLocaleChanges":
+   When changing locales at runtime (e.g. to provide an in-app language
+   switcher), the Android App Bundle must be configured to not split by locale
+   or the Play Core library must be used to download additional locales at
+   runtime.
+
+   https://developer.android.com/guide/app-bundle/configure-base#handling_language_changes
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\AndroidManifest.xml:12: Error: Remove androidx.work.WorkManagerInitializer from your AndroidManifest.xml when using on-demand initialization. [RemoveWorkManagerInitializer from androidx.work]
+    <application
+    ^
+
+   Explanation for issues of type "RemoveWorkManagerInitializer":
+   If an android.app.Application implements
+   androidx.work.Configuration.Provider,
+   the default androidx.startup.InitializationProvider needs to be removed
+   from the
+   AndroidManifest.xml file.
+
+   Vendor: Android Open Source Project
+   Identifier: androidx.work
+   Feedback: https://issuetracker.google.com/issues/new?component=409906
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\build.gradle.kts:115: Warning: A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.19.1 [GradleDependency]
+    implementation("androidx.core:core-ktx:1.15.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\build.gradle.kts:116: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.11.1 [GradleDependency]
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\build.gradle.kts:117: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1 [GradleDependency]
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\build.gradle.kts:118: Warning: A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.0 [GradleDependency]
+    implementation("androidx.activity:activity-compose:1.9.3")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\build.gradle.kts:138: Warning: A newer version of androidx.test:runner than 1.6.2 is available: 1.7.0 [GradleDependency]
+    androidTestImplementation("androidx.test:runner:1.6.2")
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\build.gradle.kts:139: Warning: A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0 [GradleDependency]
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\build.gradle.kts:150: Warning: A newer version of androidx.work:work-runtime-ktx than 2.9.0 is available: 2.12.0 [GradleDependency]
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\ui\downloads\ClipVaultDownloadSection.kt:37: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\ui\downloads\DownloadItemCard.kt:71: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\ui\downloads\DownloadsScreen.kt:253: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\ui\components\preview\LoopingVideo.kt:28: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier,
+    ~~~~~~~~
+
+   Explanation for issues of type "ModifierParameter":
+   The first (or only) Modifier parameter in a Composable function should
+   follow the following rules:
+   - Be named modifier
+   - Have a type of Modifier
+   - Either have no default value, or have a default value of Modifier
+   - If optional, be the first optional parameter in the parameter list
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.ui
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values-es-rUS\strings.xml:258: Warning: For locale "es" (Spanish) the following quantity should also be defined: many [MissingQuantity]
+    <plurals name="image_count">
+    ^
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values-es-rUS\strings.xml:262: Warning: For locale "es" (Spanish) the following quantity should also be defined: many [MissingQuantity]
+    <plurals name="download_label_images">
+    ^
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values-es\strings.xml:264: Warning: For locale "es" (Spanish) the following quantity should also be defined: many [MissingQuantity]
+    <plurals name="image_count">
+    ^
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values-es-rUS\strings.xml:266: Warning: For locale "es" (Spanish) the following quantity should also be defined: many [MissingQuantity]
+    <plurals name="downloads_active">
+    ^
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values-es\strings.xml:268: Warning: For locale "es" (Spanish) the following quantity should also be defined: many [MissingQuantity]
+    <plurals name="download_label_images">
+    ^
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values-es\strings.xml:272: Warning: For locale "es" (Spanish) the following quantity should also be defined: many [MissingQuantity]
+    <plurals name="downloads_active">
+    ^
+
+   Explanation for issues of type "MissingQuantity":
+   Different languages have different rules for grammatical agreement with
+   quantity. In English, for example, the quantity 1 is a special case. We
+   write "1 book", but for any other quantity we'd write "n books". This
+   distinction between singular and plural is very common, but other languages
+   make finer distinctions.
+
+   This lint check looks at each translation of a <plural> and makes sure that
+   all the quantity strings considered by the given language are provided by
+   this translation.
+
+   For example, an English translation must provide a string for
+   quantity="one". Similarly, a Czech translation must provide a string for
+   quantity="few".
+
+   https://developer.android.com/guide/topics/resources/string-resource.html#Plurals
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:295: Error: "action_compress" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="action_compress">Comprimir video</string>
+            ~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:298: Error: "direct_download_label" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="direct_download_label">Enlace de YouTube/TikTok/Facebook</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:299: Error: "direct_download_button" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="direct_download_button">Descargar en ClipVault</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:300: Error: "direct_download_cancel" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="direct_download_cancel">Cancelar</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:301: Error: "direct_download_saved" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="direct_download_saved">Guardado en: %1$s</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:302: Error: "direct_download_new" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="direct_download_new">Nueva descarga</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:303: Error: "direct_download_retry" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="direct_download_retry">Reintentar</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:304: Error: "direct_download_discard" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="direct_download_discard">Descartar</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:305: Error: "compress_title" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_title">Comprimir video</string>
+            ~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:306: Error: "compress_subtitle" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_subtitle">Reduce el tamaño sin perder calidad visual ni audio</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:307: Error: "compress_compressing" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_compressing">Comprimiendo %1$s…</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:308: Error: "compress_success_title" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_success_title">Compresión completada</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:309: Error: "compress_success_subtitle" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_success_subtitle">%1$s MB → %2$s MB (ahorro %3$d%%)</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:310: Error: "compress_error_title" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_error_title">Error de compresión</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:311: Error: "compress_quality_label" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_quality_label">Calidad de salida</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:312: Error: "compress_preset_high_fidelity" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_preset_high_fidelity">Calidad visual idéntica (CRF 20)</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:313: Error: "compress_preset_high_fidelity_desc" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_preset_high_fidelity_desc">Máxima calidad, archivo más grande</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:314: Error: "compress_preset_balanced" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_preset_balanced">Recomendado (CRF 23)</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:315: Error: "compress_preset_balanced_desc" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_preset_balanced_desc">Buena calidad y tamaño reducido</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:316: Error: "compress_preset_max_saving" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_preset_max_saving">Ahorro máximo (CRF 26)</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:317: Error: "compress_preset_max_saving_desc" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_preset_max_saving_desc">Archivo más pequeño, calidad aceptable</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:318: Error: "compress_replace_original" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_replace_original">Reemplazar archivo original</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:319: Error: "compress_replace_original_desc" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_replace_original_desc">Sobreescribe el video original con el comprimido</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:320: Error: "compress_button_compress" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_button_compress">Comprimir</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:321: Error: "compress_action_share" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="compress_action_share">Compartir</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:322: Error: "pref_share_auto_compress_title" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="pref_share_auto_compress_title">Comprimir videos al compartir</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:323: Error: "pref_share_auto_compress_summary" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="pref_share_auto_compress_summary">Reduce el peso con calidad visual transparente (CRF 23) sin afectar el audio</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:324: Error: "pref_share_auto_compress_unavailable" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="pref_share_auto_compress_unavailable">Disponible en una próxima versión</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:327: Error: "tab_library" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="tab_library">Library</string>
+            ~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:328: Error: "library_title" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_title">Media library</string>
+            ~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:329: Error: "library_subtitle" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_subtitle">Your downloaded videos, images and audio</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:330: Error: "library_search_hint" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_search_hint">Search your library</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:331: Error: "library_empty" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_empty">Nothing here yet. Download something from Home.</string>
+            ~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:332: Error: "library_empty_search" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_empty_search">No results for this search.</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:333: Error: "library_category_videos" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_category_videos">Videos</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:334: Error: "library_category_images" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_category_images">Images</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:335: Error: "library_category_audio" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_category_audio">Audio</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:336: Error: "library_action_open" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_action_open">Open</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:337: Error: "library_action_share" is not translated in "ru" (Russian), "pt" (Portuguese), "es" (Spanish) [MissingTranslation]
+    <string name="library_action_share">Share</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:338: Error: "library_action_delete" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_action_delete">Remove from list</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:339: Error: "library_unknown_title" is not translated in "ru" (Russian) or "pt" (Portuguese) [MissingTranslation]
+    <string name="library_unknown_title">Untitled</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "MissingTranslation":
+   If an application has more than one locale, then all the strings declared
+   in one language should also be translated in all other languages.
+
+   If the string should not be translated, you can add the attribute
+   translatable="false" on the <string> element, or you can define all your
+   non-translatable strings in a resource file called donottranslate.xml. Or,
+   you can ignore the issue with a tools:ignore="MissingTranslation"
+   attribute.
+
+   You can tell lint (and other tools) which language is the default language
+   in your res/values/ folder by specifying tools:locale="languageCode" for
+   the root <resources> element in your resource file. (The tools prefix
+   refers to the namespace declaration http://schemas.android.com/tools.)
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:252: Warning: Formatting %d followed by words ("during"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="error_service_status">The service responded %1$d during %2$s</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "PluralsCandidate":
+   This lint check looks for potential errors in internationalization where
+   you have translated a message which involves a quantity and it looks like
+   other parts of the string may need grammatical changes.
+
+   For example, rather than something like this:
+     <string name="try_again">Try again in %d seconds.</string>
+   you should be using a plural:
+      <plurals name="try_again">
+           <item quantity="one">Try again in %d second</item>
+           <item quantity="other">Try again in %d seconds</item>
+       </plurals>
+   This will ensure that in other languages the right set of translations are
+   provided for the different quantity classes.
+
+   (This check depends on some heuristics, so it may not accurately determine
+   whether a string really should be a quantity. You can use tools:ignore to
+   filter out false positives.
+
+   https://developer.android.com/guide/topics/resources/string-resource.html#Plurals
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\AndroidManifest.xml:15: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+        android:allowBackup="false"
+                             ~~~~~
+
+   Explanation for issues of type "DataExtractionRules":
+   Before Android 12, the attributes android:allowBackup and
+   android:fullBackupContent were used to configure all forms of backup,
+   including cloud backups, device-to-device transfers and adb backup.
+
+   In Android 12 and higher, these attributes have been deprecated and will
+   only apply to cloud backups. You should instead use the attribute
+   android:dataExtractionRules, specifying an @xml resource that configures
+   which files to back up, for cloud backups and for device-to-device
+   transfers, separately. If your minSdkVersion supports older versions,
+   you'll still want to specify an android:fullBackupContent resource if the
+   default behavior is not right for your app.
+
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   https://goo.gle/DataExtractionRules
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\data\LocaleContext.kt:24: Warning: Unnecessary; SDK_INT is always >= 24 [ObsoleteSdkInt]
+    val locales = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ObsoleteSdkInt":
+   This check flags version checks that are not necessary, because the
+   minSdkVersion (or surrounding known API level) is already at least as high
+   as the version checked for.
+
+   Similarly, it also looks for resources in -vNN folders, such as values-v14
+   where the version qualifier is less than or equal to the minSdkVersion,
+   where the contents should be merged into the best folder.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\ui\library\MediaLibraryViewModel.kt:26: Warning: This field leaks a context object [StaticFieldLeak]
+internal class MediaLibraryViewModel(private val context: Context) : ViewModel() {
+                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\ui\share\ShareDownloadViewModel.kt:50: Warning: This field leaks a context object [StaticFieldLeak]
+    private val context: Context,
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\java\io\github\ricker72\clipvault\ui\compress\VideoCompressionViewModel.kt:31: Warning: This field leaks a context object [StaticFieldLeak]
+class VideoCompressionViewModel(private val context: Context) : ViewModel() {
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "StaticFieldLeak":
+   A static field will leak contexts.
+
+   Non-static inner classes have an implicit reference to their outer class.
+   If that outer class is for example a Fragment or Activity, then this
+   reference means that the long-running handler/loader/task will hold a
+   reference to the activity which prevents it from getting garbage
+   collected.
+
+   Similarly, direct field references to activities and fragments from these
+   longer running instances can cause leaks.
+
+   ViewModel classes should never point to Views or non-application Contexts.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:42: Warning: The resource R.string.toast_native_error appears to be unused [UnusedResources]
+    <string name="toast_native_error">yt-dlp could not resolve the link either</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:135: Warning: The resource R.string.settings_language_system_description appears to be unused [UnusedResources]
+    <string name="settings_language_system_description">Follows the device language</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:170: Warning: The resource R.string.fallback_remember_decision appears to be unused [UnusedResources]
+    <string name="fallback_remember_decision">Recordar mi decisión</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:179: Warning: The resource R.string.intro_video_badge appears to be unused [UnusedResources]
+    <string name="intro_video_badge" translatable="false">4K</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:182: Warning: The resource R.string.intro_images_badge appears to be unused [UnusedResources]
+    <string name="intro_images_badge" translatable="false">RAW</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:238: Warning: The resource R.string.error_service_no_results appears to be unused [UnusedResources]
+    <string name="error_service_no_results">The Facebook service returned no results</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:239: Warning: The resource R.string.error_service_expired appears to be unused [UnusedResources]
+    <string name="error_service_expired">The service configuration expired</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:240: Warning: The resource R.string.error_service_token appears to be unused [UnusedResources]
+    <string name="error_service_token">Could not obtain the service token</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:241: Warning: The resource R.string.error_service_no_video appears to be unused [UnusedResources]
+    <string name="error_service_no_video">The service returned neither a video nor images. Try another public link.</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:242: Warning: The resource R.string.error_service_no_video_link appears to be unused [UnusedResources]
+    <string name="error_service_no_video_link">The service did not return a video link. Try another public link.</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:243: Warning: The resource R.string.error_facebook_no_formats appears to be unused [UnusedResources]
+    <string name="error_facebook_no_formats">No downloadable formats were found. Additional conversion is not available in the app.</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:254: Warning: The resource R.string.error_service_busy appears to be unused [UnusedResources]
+    <string name="error_service_busy">The service is temporarily rate-limited. Wait a few seconds and try again.</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:255: Warning: The resource R.string.error_verification appears to be unused [UnusedResources]
+    <string name="error_verification">The service requires verification that the app does not perform automatically</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:258: Warning: The resource R.string.error_response_too_large appears to be unused [UnusedResources]
+    <string name="error_response_too_large">Response is too large</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:272: Warning: The resource R.string.error_hd_download_failed appears to be unused [UnusedResources]
+    <string name="error_hd_download_failed">Could not complete the HD download</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:288: Warning: The resource R.string.share_sheet_title appears to be unused [UnusedResources]
+    <string name="share_sheet_title">Descarga rápida</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:323: Warning: The resource R.string.pref_share_auto_compress_summary appears to be unused [UnusedResources]
+    <string name="pref_share_auto_compress_summary">Reduce el peso con calidad visual transparente (CRF 23) sin afectar el audio</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\values\strings.xml:339: Warning: The resource R.string.library_unknown_title appears to be unused [UnusedResources]
+    <string name="library_unknown_title">Untitled</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests =true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests =true.
+   ,
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-hdpi\ic_launcher_round.png: Warning: Launcher icon used as round icon did not have a circular shape [IconLauncherShape]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-mdpi\ic_launcher_round.png: Warning: Launcher icon used as round icon did not have a circular shape [IconLauncherShape]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xhdpi\ic_launcher_round.png: Warning: Launcher icon used as round icon did not have a circular shape [IconLauncherShape]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xxhdpi\ic_launcher_round.png: Warning: Launcher icon used as round icon did not have a circular shape [IconLauncherShape]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xxxhdpi\ic_launcher_round.png: Warning: Launcher icon used as round icon did not have a circular shape [IconLauncherShape]
+
+   Explanation for issues of type "IconLauncherShape":
+   According to the Android Design Guide
+   (https://d.android.com/r/studio-ui/designer/material/iconography) your
+   launcher icons should "use a distinct silhouette", a "three-dimensional,
+   front view, with a slight perspective as if viewed from above, so that
+   users perceive some depth."
+
+   The unique silhouette implies that your launcher icon should not be a
+   filled square.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-anydpi-v26\ic_launcher.xml:2: Warning: The application adaptive icon is missing a monochrome tag [MonochromeLauncherIcon]
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+^
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-anydpi-v26\ic_launcher_round.xml:2: Warning: The application adaptive roundIcon is missing a monochrome tag [MonochromeLauncherIcon]
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+^
+
+   Explanation for issues of type "MonochromeLauncherIcon":
+   If android:roundIcon and android:icon are both in your manifest, you must
+   either remove the reference to android:roundIcon if it is not needed; or,
+   supply the monochrome icon in the drawable defined by the android:roundIcon
+   and android:icon attribute.
+
+   For example, if android:roundIcon and android:icon are both in the
+   manifest, a launcher might choose to use android:roundIcon over
+   android:icon to display the adaptive app icon. Therefore, your themed
+   application iconwill not show if your monochrome attribute is not also
+   specified in android:roundIcon.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\app_logo.png: Warning: The image app_logo.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/app_logo.png: 85x85 dp (128x128 px), drawable-mdpi/app_logo.png: 64x64 dp (64x64 px), drawable-xhdpi/app_logo.png: 64x64 dp (128x128 px), drawable-xxhdpi/app_logo.png: 85x85 dp (256x256 px), drawable-xxxhdpi/app_logo.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\download.png: Warning: The image download.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/download.png: 85x85 dp (128x128 px), drawable-mdpi/download.png: 64x64 dp (64x64 px), drawable-xhdpi/download.png: 64x64 dp (128x128 px), drawable-xxhdpi/download.png: 85x85 dp (256x256 px), drawable-xxxhdpi/download.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\favorites.png: Warning: The image favorites.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/favorites.png: 85x85 dp (128x128 px), drawable-mdpi/favorites.png: 64x64 dp (64x64 px), drawable-xhdpi/favorites.png: 64x64 dp (128x128 px), drawable-xxhdpi/favorites.png: 85x85 dp (256x256 px), drawable-xxxhdpi/favorites.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\history.png: Warning: The image history.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/history.png: 85x85 dp (128x128 px), drawable-mdpi/history.png: 64x64 dp (64x64 px), drawable-xhdpi/history.png: 64x64 dp (128x128 px), drawable-xxhdpi/history.png: 85x85 dp (256x256 px), drawable-xxxhdpi/history.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\home.png: Warning: The image home.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/home.png: 85x85 dp (128x128 px), drawable-mdpi/home.png: 64x64 dp (64x64 px), drawable-xhdpi/home.png: 64x64 dp (128x128 px), drawable-xxhdpi/home.png: 85x85 dp (256x256 px), drawable-xxxhdpi/home.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xhdpi\ic_launcher.png: Warning: The image ic_launcher.png varies significantly in its density-independent (dip) size across the various density versions: mipmap-hdpi/ic_launcher.png: 85x85 dp (128x128 px), mipmap-mdpi/ic_launcher.png: 64x64 dp (64x64 px), mipmap-xhdpi/ic_launcher.png: 64x64 dp (128x128 px), mipmap-xxhdpi/ic_launcher.png: 85x85 dp (256x256 px), mipmap-xxxhdpi/ic_launcher.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xhdpi\ic_launcher_round.png: Warning: The image ic_launcher_round.png varies significantly in its density-independent (dip) size across the various density versions: mipmap-hdpi/ic_launcher_round.png: 85x85 dp (128x128 px), mipmap-mdpi/ic_launcher_round.png: 64x64 dp (64x64 px), mipmap-xhdpi/ic_launcher_round.png: 64x64 dp (128x128 px), mipmap-xxhdpi/ic_launcher_round.png: 85x85 dp (256x256 px), mipmap-xxxhdpi/ic_launcher_round.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\notifications.png: Warning: The image notifications.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/notifications.png: 85x85 dp (128x128 px), drawable-mdpi/notifications.png: 64x64 dp (64x64 px), drawable-xhdpi/notifications.png: 64x64 dp (128x128 px), drawable-xxhdpi/notifications.png: 85x85 dp (256x256 px), drawable-xxxhdpi/notifications.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\profile.png: Warning: The image profile.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/profile.png: 85x85 dp (128x128 px), drawable-mdpi/profile.png: 64x64 dp (64x64 px), drawable-xhdpi/profile.png: 64x64 dp (128x128 px), drawable-xxhdpi/profile.png: 85x85 dp (256x256 px), drawable-xxxhdpi/profile.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\settings.png: Warning: The image settings.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/settings.png: 85x85 dp (128x128 px), drawable-mdpi/settings.png: 64x64 dp (64x64 px), drawable-xhdpi/settings.png: 64x64 dp (128x128 px), drawable-xxhdpi/settings.png: 85x85 dp (256x256 px), drawable-xxxhdpi/settings.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\share.png: Warning: The image share.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/share.png: 85x85 dp (128x128 px), drawable-mdpi/share.png: 64x64 dp (64x64 px), drawable-xhdpi/share.png: 64x64 dp (128x128 px), drawable-xxhdpi/share.png: 85x85 dp (256x256 px), drawable-xxxhdpi/share.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\trending.png: Warning: The image trending.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/trending.png: 85x85 dp (128x128 px), drawable-mdpi/trending.png: 64x64 dp (64x64 px), drawable-xhdpi/trending.png: 64x64 dp (128x128 px), drawable-xxhdpi/trending.png: 85x85 dp (256x256 px), drawable-xxxhdpi/trending.png: 128x128 dp (512x512 px) [IconDipSize]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\video_hd.png: Warning: The image video_hd.png varies significantly in its density-independent (dip) size across the various density versions: drawable-hdpi/video_hd.png: 85x85 dp (128x128 px), drawable-mdpi/video_hd.png: 64x64 dp (64x64 px), drawable-xhdpi/video_hd.png: 64x64 dp (128x128 px), drawable-xxhdpi/video_hd.png: 85x85 dp (256x256 px), drawable-xxxhdpi/video_hd.png: 128x128 dp (512x512 px) [IconDipSize]
+
+   Explanation for issues of type "IconDipSize":
+   Checks the all icons which are provided in multiple densities, all compute
+   to roughly the same density-independent pixel (dip) size. This catches
+   errors where images are either placed in the wrong folder, or icons are
+   changed to new sizes but some folders are forgotten.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\download.png: Warning: The download.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\favorites.png: Warning: The favorites.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\history.png: Warning: The history.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\home.png: Warning: The home.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\notifications.png: Warning: The notifications.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\profile.png: Warning: The profile.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\settings.png: Warning: The settings.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\share.png: Warning: The share.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\trending.png: Warning: The trending.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\drawable-xhdpi\video_hd.png: Warning: The video_hd.png icon has identical contents in the following configuration folders: drawable-hdpi, drawable-xhdpi [IconDuplicatesConfig]
+
+   Explanation for issues of type "IconDuplicatesConfig":
+   If an icon is provided under different configuration parameters such as
+   drawable-hdpi or -v11, they should typically be different. This detector
+   catches cases where the same icon is provided in different configuration
+   folder which is usually not intentional.
+
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xhdpi\ic_launcher_round.png: Warning: The following unrelated icon files have identical contents: app_logo.png, app_logo.png, ic_launcher.png, ic_launcher_round.png, ic_launcher.png, ic_launcher_round.png [IconDuplicates]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-mdpi\ic_launcher_round.png: Warning: The following unrelated icon files have identical contents: app_logo.png, ic_launcher.png, ic_launcher_round.png [IconDuplicates]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xxhdpi\ic_launcher_round.png: Warning: The following unrelated icon files have identical contents: app_logo.png, ic_launcher.png, ic_launcher_round.png [IconDuplicates]
+C:\Users\samatha\OneDrive\Desktop\SSSTikApp\app\src\main\res\mipmap-xxxhdpi\ic_launcher_round.png: Warning: The following unrelated icon files have identical contents: app_logo.png, ic_launcher.png, ic_launcher_round.png [IconDuplicates]
+
+   Explanation for issues of type "IconDuplicates":
+   If an icon is repeated under different names, you can consolidate and just
+   use one of the icons and delete the others to make your application
+   smaller. However, duplicated icons usually are not intentional and can
+   sometimes point to icons that were accidentally overwritten or accidentally
+   not updated.
+
+45 errors, 76 warnings
