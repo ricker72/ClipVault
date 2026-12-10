@@ -1,4 +1,4 @@
-﻿package io.github.ricker72.clipvault.data
+package io.github.ricker72.clipvault.data
 
 import android.content.Context
 import androidx.core.content.ContextCompat

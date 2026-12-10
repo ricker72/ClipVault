@@ -1,4 +1,4 @@
-﻿package io.github.ricker72.clipvault.data.storage
+package io.github.ricker72.clipvault.data.storage
 
 import android.content.Context
 import io.github.ricker72.clipvault.data.MAX_DOWNLOAD_BYTES

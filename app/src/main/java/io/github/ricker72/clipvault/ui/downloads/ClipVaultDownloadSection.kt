@@ -1,4 +1,4 @@
-﻿package io.github.ricker72.clipvault.ui.downloads
+package io.github.ricker72.clipvault.ui.downloads
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

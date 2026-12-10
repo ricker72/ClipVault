@@ -1,4 +1,4 @@
-﻿package io.github.ricker72.clipvault.ui.share
+package io.github.ricker72.clipvault.ui.share
 
 import android.content.Intent
 import android.os.Bundle

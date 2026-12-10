@@ -1,4 +1,4 @@
-﻿package io.github.ricker72.clipvault.ui.downloads
+package io.github.ricker72.clipvault.ui.downloads
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

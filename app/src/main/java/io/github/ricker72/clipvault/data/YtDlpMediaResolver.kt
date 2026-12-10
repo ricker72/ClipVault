@@ -1,4 +1,4 @@
-﻿package io.github.ricker72.clipvault.data
+package io.github.ricker72.clipvault.data
 
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest

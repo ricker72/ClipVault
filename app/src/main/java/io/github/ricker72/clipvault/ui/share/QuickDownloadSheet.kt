@@ -1,4 +1,4 @@
-﻿package io.github.ricker72.clipvault.ui.share
+package io.github.ricker72.clipvault.ui.share
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
