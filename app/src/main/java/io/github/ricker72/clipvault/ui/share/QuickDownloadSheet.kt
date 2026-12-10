@@ -1,16 +1,15 @@
-package io.github.ricker72.clipvault.ui.share
+﻿package io.github.ricker72.clipvault.ui.share
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,8 +21,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ricker72.clipvault.R
-import io.github.ricker72.clipvault.ui.components.preview.DownloadOptionRow
 import io.github.ricker72.clipvault.ui.FallbackConsentDialog
+import io.github.ricker72.clipvault.ui.components.preview.DownloadOptionRow
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /**
@@ -39,7 +38,7 @@ internal fun QuickDownloadSheet(
 ) {
     val colors = LocalAppColors.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
+    var requestInFlight by remember { mutableStateOf(false) }
     var showFallbackDialog by remember { mutableStateOf(false) }
 
     when (uiState) {
@@ -49,11 +48,11 @@ internal fun QuickDownloadSheet(
 
     if (showFallbackDialog) {
         FallbackConsentDialog(
-            onAllow = { rememberDecision ->
+            onAllow = { _ ->
                 showFallbackDialog = false
                 viewModel.onExternalConsent(true)
             },
-            onDeny = { rememberDecision ->
+            onDeny = { _ ->
                 showFallbackDialog = false
                 viewModel.onExternalConsent(false)
             },
@@ -65,8 +64,12 @@ internal fun QuickDownloadSheet(
         return
     }
 
+    val dismissSheet = {
+        if (!requestInFlight) onDismiss()
+    }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismissSheet,
         containerColor = colors.surface,
         contentColor = colors.textPrimary,
         modifier = modifier.fillMaxWidth()
@@ -111,6 +114,12 @@ internal fun QuickDownloadSheet(
                             modifier = Modifier.padding(bottom = 16.dp)
                         )
 
+                        if (requestInFlight) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                            )
+                        }
+
                         state.media.videoQualities.forEach { quality ->
                             DownloadOptionRow(
                                 icon = null,
@@ -123,8 +132,9 @@ internal fun QuickDownloadSheet(
                                 badge = null,
                                 accent = colors.primary,
                                 onClick = {
+                                    if (requestInFlight) return@DownloadOptionRow
+                                    requestInFlight = true
                                     viewModel.onQuickDownload("best_video")
-                                    onDismiss()
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                             )
@@ -133,16 +143,18 @@ internal fun QuickDownloadSheet(
                         if (state.media.hasAudio) {
                             Button(
                                 onClick = {
+                                    if (requestInFlight) return@Button
+                                    requestInFlight = true
                                     viewModel.onQuickDownload("best_audio")
-                                    onDismiss()
                                 },
+                                enabled = !requestInFlight,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(text = stringResource(R.string.options_audio_row, "MP3"))
                             }
                         }
 
-                        TextButton(onClick = onDismiss) {
+                        TextButton(onClick = dismissSheet, enabled = !requestInFlight) {
                             Text(text = stringResource(R.string.action_cancel))
                         }
                     }

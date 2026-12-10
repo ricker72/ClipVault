@@ -1,19 +1,18 @@
-package io.github.ricker72.clipvault.data
+﻿package io.github.ricker72.clipvault.data
 
-import androidx.annotation.StringRes
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import io.github.ricker72.clipvault.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /**
  * Resolvedor basado en yt-dlp con resiliencia anti-bloqueo.
  *
- * Configura extractor-args de YouTube (clientes alternativos, PO Tokens,
- * cookies opcionales), --no-check-certificates y user-agent actualizado.
- * Ante errores de extractor (403, firmas, etc.) dispara
- * [YtDlpUpdater.forceUpdateIfNeeded] y reintenta una vez antes de reportar fallo.
+ * Configura opciones seguras comunes; para YouTube aplica extractor-args/User-Agent
+ * específicos. Ante errores de extractor dispara [YtDlpUpdater.forceUpdateIfNeeded]
+ * y reintenta una vez antes de reportar fallo.
  */
 internal class YtDlpMediaResolver(
     private val updater: YtDlpUpdater?
@@ -41,18 +40,31 @@ internal class YtDlpMediaResolver(
             addOption("--no-warnings")
             addOption("--no-call-home")
             addOption("--no-check-formats")
-            // Clientes alternativos de YouTube para evitar throttling y firmas.
-            addOption("--extractor-args", "youtube:player_client=android_vr,web_safari")
-            // User-Agent moderno para evitar bloqueos por agente obsoleto.
-            addOption("--user-agent", "com.google.android.youtube/19.31.37 (Linux; U; Android 14) gzip")
+            if (detectPlatform(url) == Platform.YOUTUBE) {
+                // Clientes alternativos de YouTube para evitar throttling y firmas.
+                addOption("--extractor-args", "youtube:player_client=android_vr,web_safari")
+                // User-Agent moderno para evitar bloqueos por agente obsoleto.
+                addOption("--user-agent", "com.google.android.youtube/19.31.37 (Linux; U; Android 14) gzip")
+            }
         }
 
-        var jsonOutput = ""
-        YoutubeDL.getInstance().execute(request, "resolve-info") { progress, _, line ->
-            if (line.isNotBlank()) jsonOutput = line
+        val processId = "resolve-info-${UUID.randomUUID()}"
+        val output = StringBuilder()
+        YoutubeDL.getInstance().execute(request, processId) { _, _, line ->
+            if (!line.isNullOrBlank()) {
+                if (output.isNotEmpty()) output.append('\n')
+                output.append(line.trim())
+            }
         }
 
-        return parseYtDlpJson(jsonOutput)
+        return parseYtDlpJson(selectJsonPayload(output.toString()))
+    }
+
+    private fun selectJsonPayload(output: String): String {
+        if (output.isBlank()) return ""
+        val lines = output.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        val candidate = lines.asReversed().firstOrNull { it.startsWith("{") && it.endsWith("}") }
+        return candidate ?: output.trim()
     }
 
     private fun parseYtDlpJson(json: String): DownloadMedia {

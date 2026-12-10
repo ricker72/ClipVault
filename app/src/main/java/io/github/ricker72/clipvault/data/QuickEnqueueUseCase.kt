@@ -1,24 +1,14 @@
-package io.github.ricker72.clipvault.data
+﻿package io.github.ricker72.clipvault.data
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.Manifest
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import io.github.ricker72.clipvault.R
-import io.github.ricker72.clipvault.data.AllowedHosts
-import io.github.ricker72.clipvault.data.DownloadFormat
-import io.github.ricker72.clipvault.data.DownloadLabelSpec
-import io.github.ricker72.clipvault.data.DownloadLauncher
-import io.github.ricker72.clipvault.data.DownloadMedia
-import io.github.ricker72.clipvault.data.DownloadPreview
-import io.github.ricker72.clipvault.data.DownloadSource
-import io.github.ricker72.clipvault.data.buildDownloadPreview
-import io.github.ricker72.clipvault.data.mediaFileName
+import io.github.ricker72.clipvault.data.storage.PrivateDownloadCoordinator
 import io.github.ricker72.clipvault.service.HdDownloadRequest
 import io.github.ricker72.clipvault.service.HdDownloadService
-import io.github.ricker72.clipvault.data.storage.PrivateDownloadCoordinator
 import io.github.ricker72.clipvault.ui.technicalLabel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
@@ -29,7 +19,7 @@ import java.util.UUID
 internal class QuickEnqueueUseCase(private val context: Context) {
 
     /** Explicit private path: streams the resolved media into the encrypted vault. */
-    fun enqueueVideoPrivate(
+    suspend fun enqueueVideoPrivate(
         platformName: String,
         quality: VideoQuality,
         media: DownloadMedia,
@@ -45,8 +35,23 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         val technical = spec.technicalLabel()
         val itemId = UUID.randomUUID().toString()
         val preview = buildDownloadPreview(media, DownloadFormat.VIDEO)
+        val allowedHosts = AllowedHosts.forPlatform(platform)
         return runCatching {
-            val path = PrivateDownloadCoordinator(context).downloadHttps(quality.videoUrl, itemId)
+            val coordinator = PrivateDownloadCoordinator(context)
+            val path = withContext(Dispatchers.IO) {
+                if (quality.requiresMux) {
+                    val audioUrl = quality.audioUrl
+                    if (audioUrl.isNullOrBlank()) error(context.getString(R.string.toast_no_media))
+                    coordinator.downloadMuxedToVault(
+                        videoUrl = quality.videoUrl,
+                        audioUrl = audioUrl,
+                        itemId = itemId,
+                        allowedHosts = allowedHosts
+                    )
+                } else {
+                    coordinator.downloadHttps(quality.videoUrl, itemId, allowedHosts)
+                }
+            }
             onDownloadStarted(platform, DownloadSource.Private(itemId, path), spec, preview, technical)
             true
         }.getOrElse {
@@ -86,11 +91,13 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         // be saved successfully or the caller receives an error before registering.
         val platform = Platform.from(platformName)
         val itemId = UUID.randomUUID().toString()
+        val allowedHosts = AllowedHosts.forPlatform(platform)
         return runCatching {
             urls.forEachIndexed { index, url ->
                 PrivateDownloadCoordinator(context).downloadHttps(
                     url,
-                    "$itemId-$index"
+                    "$itemId-$index",
+                    allowedHosts
                 )
             }
             onDownloadStarted(
@@ -123,8 +130,9 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         }
         val platform = Platform.from(platformName)
         val itemId = UUID.randomUUID().toString()
+        val allowedHosts = AllowedHosts.forPlatform(platform)
         return runCatching {
-            val path = PrivateDownloadCoordinator(context).downloadHttps(url, itemId)
+            val path = PrivateDownloadCoordinator(context).downloadHttps(url, itemId, allowedHosts)
             onDownloadStarted(platform, DownloadSource.Private(itemId, path), labelSpec, preview, labelSpec.technicalLabel())
             true
         }.getOrElse {

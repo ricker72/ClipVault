@@ -1,4 +1,4 @@
-package io.github.ricker72.clipvault.ui.share
+﻿package io.github.ricker72.clipvault.ui.share
 
 import android.content.Intent
 import android.os.Bundle
@@ -10,7 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +74,7 @@ internal class ShareReceiverActivity : ComponentActivity() {
         val viewModel = remember {
             ShareDownloadViewModel(context = context, registry = registry, settings = settings)
         }
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
         // Resolver el texto compartido tras la composición (no durante `remember`,
         // que se repetiría en cada recomposición).
@@ -89,9 +90,8 @@ internal class ShareReceiverActivity : ComponentActivity() {
             }
         )
 
-        LaunchedEffect(viewModel.uiState) {
-            val state = viewModel.uiState.value
-            when (state) {
+        LaunchedEffect(uiState) {
+            when (val state = uiState) {
                 is ShareSheetUiState.Enqueued -> {
                     Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
                     onFinish()

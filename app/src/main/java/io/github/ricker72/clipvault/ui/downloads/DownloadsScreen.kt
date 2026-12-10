@@ -3,6 +3,10 @@ package io.github.ricker72.clipvault.ui.downloads
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
+import android.os.Environment
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,49 +33,45 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import io.github.ricker72.clipvault.R
-import android.os.Environment
-import androidx.core.content.FileProvider
-import io.github.ricker72.clipvault.ui.IconPack
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
+import io.github.ricker72.clipvault.data.DownloadFormat
+import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadOutcome
+import io.github.ricker72.clipvault.data.DownloadPhase
+import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadRecord
 import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.DownloadSnapshot
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.HdDownloadRepository
-import io.github.ricker72.clipvault.data.DownloadFormat
-import io.github.ricker72.clipvault.data.DownloadLabelSpec
-import io.github.ricker72.clipvault.data.DownloadPhase
-import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.Platform
-import io.github.ricker72.clipvault.data.downloadRecord
-import io.github.ricker72.clipvault.data.detectPlatform
 import io.github.ricker72.clipvault.data.aggregateOutcome
+import io.github.ricker72.clipvault.data.detectPlatform
+import io.github.ricker72.clipvault.data.downloadRecord
 import io.github.ricker72.clipvault.data.mergeSnapshots
 import io.github.ricker72.clipvault.data.toSnapshot
+import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.components.SectionHeader
 import io.github.ricker72.clipvault.ui.compress.CompressVideoSheet
 import io.github.ricker72.clipvault.ui.compress.VideoCompressionViewModel
@@ -101,6 +101,7 @@ internal fun DownloadsScreen(
     var directUrl by remember { mutableStateOf("") }
     var directExpanded by rememberSaveable { mutableStateOf(false) }
     val directViewModel = remember { ClipVaultDownloadViewModel() }
+    val registeredDirectFiles = remember { mutableStateOf(setOf<String>()) }
     val outputDir = remember {
         File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir, "direct")
             .apply { mkdirs() }
@@ -119,6 +120,8 @@ internal fun DownloadsScreen(
                 onUrlChange = { directUrl = it },
                 onCompleted = { files ->
                     for (file in files) {
+                        val pathKey = file.absolutePath
+                        if (pathKey in registeredDirectFiles.value) continue
                         val id = "direct:${file.absolutePath}"
                         val uri = FileProvider.getUriForFile(
                             context,
@@ -153,6 +156,7 @@ internal fun DownloadsScreen(
                                 )
                             )
                         )
+                        registeredDirectFiles.value = registeredDirectFiles.value + pathKey
                     }
                 },
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
@@ -218,7 +222,7 @@ internal fun DownloadsScreen(
 }
 
 /**
- * Copia el archivo local de una descarga a caché si es un `content://` y
+ * Copia el archivo local de una descarga a cachǸ si es un `content://` y
  * devuelve una ruta que FFmpeg pueda abrir directamente.
  */
 private fun localVideoFile(context: Context, record: DownloadRecord): File? {

@@ -1,8 +1,6 @@
 package io.github.ricker72.clipvault.data
 
-import androidx.annotation.StringRes
 import io.github.ricker72.clipvault.R
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
 /** Contrato común: recibe una URL ya validada y devuelve medios descargables. */
@@ -186,11 +184,7 @@ internal class PlatformResolverRegistry(
         // NewPipe solo aplica a YouTube (C3); para TikTok/Facebook es null.
         newPipe = newPipeFor(platform, newPipe),
         own = primary(platform),
-        // yt-Dlp se construye con el updater actual, así setUpdater surtirá efecto.
-        // No crear un resolvedor de red implícito cuando el registro se usa
-        // en pruebas (updater nulo); así los fallos del resolvedor primario
-        // llegan determinísticamente al fallback configurado por la prueba.
-        ytDlp = ytDlp ?: updater?.let(::YtDlpMediaResolver),
+        ytDlp = ytDlp ?: YtDlpMediaResolver(updater),
         external = external(platform),
         updater = updater
     )

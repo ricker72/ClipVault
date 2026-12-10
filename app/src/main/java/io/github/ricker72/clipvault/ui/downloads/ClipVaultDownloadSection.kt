@@ -1,4 +1,4 @@
-package io.github.ricker72.clipvault.ui.downloads
+﻿package io.github.ricker72.clipvault.ui.downloads
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,16 +14,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.res.stringResource
 import io.github.ricker72.clipvault.R
 import java.io.File
 
@@ -38,6 +39,15 @@ fun ClipVaultDownloadSection(
 ) {
     val uiState by viewModel.downloadState.collectAsStateWithLifecycle()
     var urlInput by remember { mutableStateOf(url) }
+
+    val completed = uiState as? DownloadUiState.Completed
+    LaunchedEffect(completed?.outputDirPath, completed?.files?.size) {
+        val state = completed ?: return@LaunchedEffect
+        if (state.files.isNotEmpty()) {
+            onCompleted(state.files)
+        }
+        viewModel.resetState()
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -104,13 +114,6 @@ fun ClipVaultDownloadSection(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                onCompleted(state.files)
-                Button(
-                    onClick = { viewModel.resetState() },
-                    modifier = Modifier.width(200.dp)
-                ) {
-                    Text(text = stringResource(R.string.direct_download_new))
-                }
             }
 
             is DownloadUiState.Error -> {

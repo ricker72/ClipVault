@@ -1,19 +1,21 @@
-package io.github.ricker72.clipvault.ui.downloads
+﻿package io.github.ricker72.clipvault.ui.downloads
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import io.github.ricker72.clipvault.data.extractSingleUrl
+import io.github.ricker72.clipvault.data.detectPlatform
+import io.github.ricker72.clipvault.data.Platform
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLRequest
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 class ClipVaultDownloadViewModel : ViewModel() {
 
@@ -25,15 +27,29 @@ class ClipVaultDownloadViewModel : ViewModel() {
 
     fun startDownload(url: String, outputDir: File) {
         cancelDownload()
-        processId = "clipvault_${System.currentTimeMillis()}"
+        val normalized = extractSingleUrl(url.trim())
+        if (normalized == null) {
+            _downloadState.value = DownloadUiState.Error("Enlace inválido")
+            return
+        }
+        val platform = detectPlatform(normalized)
+        processId = "clipvault_direct_${System.currentTimeMillis()}_${UUID.randomUUID()}"
         val startedAt = System.currentTimeMillis()
         downloadJob = viewModelScope.launch {
             try {
-                val request = YoutubeDLRequest(url).apply {
+                val request = YoutubeDLRequest(normalized).apply {
                     addOption("-o", "${outputDir.absolutePath}/%(title)s.%(ext)s")
                     addOption("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
                     addOption("--newline")
                     addOption("--no-mtime")
+                    addOption("--no-check-certificates")
+                    addOption("--no-warnings")
+                    addOption("--no-call-home")
+                    addOption("--no-check-formats")
+                    if (platform == Platform.YOUTUBE) {
+                        addOption("--extractor-args", "youtube:player_client=android_vr,web_safari")
+                        addOption("--user-agent", "com.google.android.youtube/19.31.37 (Linux; U; Android 14) gzip")
+                    }
                 }
                 YoutubeDL.getInstance().execute(request, processId) { progress, _, line ->
                     val cleanLine = line?.trim()?.takeIf { it.isNotEmpty() } ?: "Descargando…"
@@ -56,10 +72,15 @@ class ClipVaultDownloadViewModel : ViewModel() {
     }
 
     private fun producedFiles(dir: File, since: Long): List<File> =
-        dir.listFiles()?.filter { it.isFile && it.lastModified() >= since }.orEmpty()
+        dir.listFiles()
+            ?.filter { it.isFile && it.lastModified() >= since && !it.name.endsWith(".part", true) }
+            .orEmpty()
 
     fun cancelDownload() {
-        YoutubeDL.getInstance().destroyProcessById(processId)
+        val id = processId
+        if (id.isNotBlank()) {
+            runCatching { YoutubeDL.getInstance().destroyProcessById(id) }
+        }
         downloadJob?.cancel()
         downloadJob = null
         _downloadState.value = DownloadUiState.Idle

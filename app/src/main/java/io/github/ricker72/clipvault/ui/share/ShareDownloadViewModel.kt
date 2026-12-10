@@ -132,9 +132,7 @@ internal class ShareDownloadViewModel(
         viewModelScope.launch(Dispatchers.IO) {
           when (format) {
             "best_video" -> {
-                val bestQuality = media.videoQualities
-                    .filterNot { it.requiresMux }
-                    .maxByOrNull { it.height }
+                val bestQuality = media.videoQualities.maxByOrNull { it.height }
                 if (bestQuality == null) {
                     _uiState.value = ShareSheetUiState.Error("No hay calidades de video disponibles")
                     return@launch

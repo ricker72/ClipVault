@@ -63,7 +63,10 @@ internal fun cancelDownload(context: Context, source: DownloadSource) {
             source.ids.forEach(manager::remove)
         }
 
-        is DownloadSource.Hd -> HdDownloadRepository.cancel(source.jobId)
+        is DownloadSource.Hd -> {
+            if (source.jobId.startsWith("direct:")) return
+            HdDownloadRepository.cancel(source.jobId)
+        }
         is DownloadSource.Private -> Unit
     }
 }

@@ -352,17 +352,15 @@ internal fun HomeScreen(
         ensureNotifications()
         val current = media ?: return
         if (destination == SaveDestination.PRIVATE_VAULT) {
-            if (quality.requiresMux) {
-                notifyEnqueueError(IllegalArgumentException("Private vault does not yet support muxed downloads"))
-                return
+            scope.launch {
+                QuickEnqueueUseCase(context).enqueueVideoPrivate(
+                    platformName = platform.name,
+                    quality = quality,
+                    media = current,
+                    onDownloadStarted = onDownloadStarted,
+                    onError = { error -> Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() } }
+                )
             }
-            QuickEnqueueUseCase(context).enqueueVideoPrivate(
-                platformName = platform.name,
-                quality = quality,
-                media = current,
-                onDownloadStarted = onDownloadStarted,
-                onError = { error -> Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() } }
-            )
             return
         }
         val spec = DownloadLabelSpec.VideoQuality(quality.label)
