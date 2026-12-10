@@ -53,7 +53,7 @@ Download the latest release APK from the [Releases](https://github.com/ricker72/
 
 | File | SHA-256 |
 |---|---|
-| `clipvault.apk` (release) | `5511D5A371AB083C05FC852F6BB4539C375A8156845E847F1CEB27923D60DCAF` |
+| `clipvault.apk` (release) | `7de6f08974a737a32141ac3c72ee743fb742245cab8cc58b8794a1dc9f43588e` |
 
 > Google Play does not allow YouTube downloaders. The official distribution channels are **GitHub Releases** and, optionally, Obtainium or F-Droid.
 
@@ -197,3 +197,4 @@ Distributed under the [MIT](LICENSE) license. Use responsibly and respect the co
 ---
 
 <p align="center"><font color="#7B2FF7">Project created by @Ricker for the community and without profit motive.</font></p>
+
