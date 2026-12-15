@@ -6,6 +6,9 @@
     <external-files-path
         name="compressed"
         path="Movies/compressed/" />
+    <external-files-path
+        name="direct"
+        path="Movies/direct/" />
     <cache-path
         name="cache"
         path="." />

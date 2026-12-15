@@ -1,6 +1,8 @@
 package io.github.ricker72.clipvault.data
 
+import android.util.Log
 import io.github.ricker72.clipvault.R
+import io.github.ricker72.clipvault.data.facebook.FacebookResolver
 import kotlinx.coroutines.CancellationException
 
 /** Contrato común: recibe una URL ya validada y devuelve medios descargables. */
@@ -119,16 +121,20 @@ internal class ResolverChain(
         if (resolver == null) {
             return Attempt.Error(localizedException(R.string.error_no_external_method))
         }
+        val resolverName = resolver::class.simpleName
+        val urlHost = runCatching { java.net.URI(url).host }.getOrNull() ?: "unknown"
         return try {
             val media = resolver.resolve(url)
             if (media.isUsable) {
                 Attempt.Ok(media)
             } else {
+                Log.w("ResolverChain", "Resolver $resolverName returned no usable media for $urlHost")
                 Attempt.Error(localizedException(R.string.error_no_downloadable_media))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            Log.w("ResolverChain", "Resolver $resolverName failed for $urlHost: ${error::class.simpleName}: ${error.message}")
             Attempt.Error(error)
         }
     }
@@ -159,7 +165,7 @@ internal class ResolverChain(
 internal class PlatformResolverRegistry(
     private val youtube: YouTubeResolver = YouTubeResolver(),
     private val tiktokOwn: PlatformResolver = TikTokNativeResolver(),
-    private val facebookOwn: PlatformResolver = FacebookNativeResolver(),
+    private val facebookOwn: PlatformResolver = FacebookResolver(),
     private val newPipe: PlatformResolver? = null,
     private val ytDlp: PlatformResolver? = null,
     private val tiktokExternal: PlatformResolver? = null,

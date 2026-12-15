@@ -1,6 +1,7 @@
 package io.github.ricker72.clipvault.data
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,7 @@ import io.github.ricker72.clipvault.data.local.LibraryRepository
  */
 internal object DownloadRegistry {
 
+    private const val TAG = "DownloadRegistry"
     private const val MAX_RECORDS = DownloadRecordCodec.MAX_RECORDS
 
     private val lock = Any()
@@ -46,9 +48,12 @@ internal object DownloadRegistry {
     }
 
     fun add(context: Context, record: DownloadRecord) {
+        Log.d(TAG, "add() called: id=${record.id}, platform=${record.platform}, label=${record.label}")
         ensureLoaded(context)
         mutate { current ->
-            (listOf(record) + current.filterNot { it.id == record.id }).take(MAX_RECORDS)
+            val next = (listOf(record) + current.filterNot { it.id == record.id }).take(MAX_RECORDS)
+            Log.d(TAG, "add() mutated: count=${next.size}, first=${next.firstOrNull()?.id}")
+            next
         }
     }
 

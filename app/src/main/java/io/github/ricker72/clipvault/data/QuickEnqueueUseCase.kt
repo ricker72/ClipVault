@@ -1,6 +1,7 @@
 package io.github.ricker72.clipvault.data
 
 import android.content.Context
+import android.util.Log
 import androidx.core.content.ContextCompat
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.storage.PrivateDownloadCoordinator
@@ -18,6 +19,10 @@ import java.util.UUID
  */
 internal class QuickEnqueueUseCase(private val context: Context) {
 
+    companion object {
+        private const val TAG = "QuickEnqueueUseCase"
+    }
+
     /** Explicit private path: streams the resolved media into the encrypted vault. */
     suspend fun enqueueVideoPrivate(
         platformName: String,
@@ -26,7 +31,9 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
         onError: (String) -> Unit = {}
     ): Boolean {
+        Log.d(TAG, "enqueueVideoPrivate: platform=$platformName, quality=${quality.label}, requiresMux=${quality.requiresMux}, videoUrl=${quality.videoUrl.take(80)}, audioUrl=${quality.audioUrl?.take(80) ?: "null"}")
         if (quality.videoUrl.isBlank()) {
+            Log.w(TAG, "enqueueVideoPrivate: videoUrl is blank")
             onError(context.getString(R.string.toast_no_media))
             return false
         }
@@ -37,11 +44,16 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         val preview = buildDownloadPreview(media, DownloadFormat.VIDEO)
         val allowedHosts = AllowedHosts.forPlatform(platform)
         return runCatching {
+            Log.d(TAG, "Creating PrivateDownloadCoordinator")
             val coordinator = PrivateDownloadCoordinator(context)
             val path = withContext(Dispatchers.IO) {
                 if (quality.requiresMux) {
+                    Log.d(TAG, "Downloading muxed video+audio")
                     val audioUrl = quality.audioUrl
-                    if (audioUrl.isNullOrBlank()) error(context.getString(R.string.toast_no_media))
+                    if (audioUrl.isNullOrBlank()) {
+                        Log.w(TAG, "audioUrl is blank but requiresMux=true")
+                        error(context.getString(R.string.toast_no_media))
+                    }
                     coordinator.downloadMuxedToVault(
                         videoUrl = quality.videoUrl,
                         audioUrl = audioUrl,
@@ -49,12 +61,15 @@ internal class QuickEnqueueUseCase(private val context: Context) {
                         allowedHosts = allowedHosts
                     )
                 } else {
+                    Log.d(TAG, "Downloading single video stream")
                     coordinator.downloadHttps(quality.videoUrl, itemId, allowedHosts)
                 }
             }
+            Log.d(TAG, "Download completed, path=$path, calling onDownloadStarted")
             onDownloadStarted(platform, DownloadSource.Private(itemId, path), spec, preview, technical)
             true
         }.getOrElse {
+            Log.e(TAG, "Download failed: ${it.message}", it)
             onError(it.message ?: context.getString(R.string.toast_download_start_failed))
             false
         }
@@ -124,7 +139,9 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
         onError: (String) -> Unit
     ): Boolean {
+        Log.d(TAG, "enqueuePrivateSingle: platform=$platformName, format=$format, url=${url?.take(80) ?: "null"}")
         if (url.isNullOrBlank()) {
+            Log.w(TAG, "enqueuePrivateSingle: url is null or blank")
             onError(context.getString(R.string.toast_no_media))
             return false
         }
@@ -132,10 +149,13 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         val itemId = UUID.randomUUID().toString()
         val allowedHosts = AllowedHosts.forPlatform(platform)
         return runCatching {
+            Log.d(TAG, "Downloading $format via PrivateDownloadCoordinator")
             val path = PrivateDownloadCoordinator(context).downloadHttps(url, itemId, allowedHosts)
+            Log.d(TAG, "Download completed, path=$path, calling onDownloadStarted")
             onDownloadStarted(platform, DownloadSource.Private(itemId, path), labelSpec, preview, labelSpec.technicalLabel())
             true
         }.getOrElse {
+            Log.e(TAG, "Download failed: ${it.message}", it)
             onError(it.message ?: context.getString(R.string.toast_download_start_failed))
             false
         }

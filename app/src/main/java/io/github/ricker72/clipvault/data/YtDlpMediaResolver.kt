@@ -1,5 +1,6 @@
 package io.github.ricker72.clipvault.data
 
+import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import io.github.ricker72.clipvault.R
@@ -18,6 +19,10 @@ internal class YtDlpMediaResolver(
     private val updater: YtDlpUpdater?
 ) : PlatformResolver {
 
+    companion object {
+        private const val TAG = "YtDlpMediaResolver"
+    }
+
     override suspend fun resolve(url: String): DownloadMedia = withContext(Dispatchers.IO) {
         val parsed = tryParse(url)
         if (parsed.isUsable) return@withContext parsed
@@ -33,6 +38,7 @@ internal class YtDlpMediaResolver(
     }
 
     private fun tryParse(url: String): DownloadMedia {
+        val platform = detectPlatform(url)
         val request = YoutubeDLRequest(url).apply {
             addOption("--dump-json")
             addOption("--skip-download")
@@ -40,13 +46,37 @@ internal class YtDlpMediaResolver(
             addOption("--no-warnings")
             addOption("--no-call-home")
             addOption("--no-check-formats")
-            if (detectPlatform(url) == Platform.YOUTUBE) {
-                // Clientes alternativos de YouTube para evitar throttling y firmas.
-                addOption("--extractor-args", "youtube:player_client=android_vr,web_safari")
-                // User-Agent moderno para evitar bloqueos por agente obsoleto.
-                addOption("--user-agent", "com.google.android.youtube/19.31.37 (Linux; U; Android 14) gzip")
+            when (platform) {
+                Platform.YOUTUBE -> {
+                    // Clientes alternativos de YouTube para evitar throttling y firmas.
+                    addOption("--extractor-args", "youtube:player_client=android_vr,web_safari")
+                    // User-Agent moderno para evitar bloqueos por agente obsoleto.
+                    addOption("--user-agent", "com.google.android.youtube/19.31.37 (Linux; U; Android 14) gzip")
+                }
+                Platform.FACEBOOK -> {
+                    // User-Agent de escritorio para evitar la página intersticial móvil
+                    // y obtener las URLs HD completas (browser_native_hd_url, etc.).
+                    addOption("--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36")
+                    // Extractor args para Facebook (yt-dlp 0.18+)
+                    addOption("--extractor-args", "facebook:skip_download=true")
+                    // TODO: Add cookies support via --cookies or --cookies-from-browser when user provides them
+                }
+                Platform.TIKTOK -> {
+                    // User-Agent de escritorio + Referer requerido por TikTok para evitar 403/bloqueos.
+                    addOption("--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36")
+                    addOption("--referer", "https://www.tiktok.com/")
+                    // Extractor args para TikTok (yt-dlp 0.18+)
+                    addOption("--extractor-args", "tiktok:webpage_download=true")
+                    // TODO: Add cookies support via --cookies or --cookies-from-browser when user provides them
+                }
+                else -> {
+                    // No platform-specific options for other platforms
+                }
             }
         }
+
+        Log.d(TAG, "Resolving URL with yt-dlp: $url (platform: $platform)")
+        Log.d(TAG, "yt-dlp request options configured for $platform")
 
         val processId = "resolve-info-${UUID.randomUUID()}"
         val output = StringBuilder()
@@ -57,7 +87,24 @@ internal class YtDlpMediaResolver(
             }
         }
 
-        return parseYtDlpJson(selectJsonPayload(output.toString()))
+        val rawOutput = output.toString()
+        Log.d(TAG, "yt-dlp raw output length: ${rawOutput.length} chars")
+        if (rawOutput.isNotBlank()) {
+            // Log first 500 chars of output for debugging
+            Log.d(TAG, "yt-dlp output preview: ${rawOutput.take(500)}")
+        } else {
+            Log.w(TAG, "yt-dlp produced empty output for: $url")
+        }
+
+        val jsonPayload = selectJsonPayload(rawOutput)
+        Log.d(TAG, "Selected JSON payload length: ${jsonPayload.length} chars")
+        if (jsonPayload.isNotBlank()) {
+            Log.d(TAG, "JSON payload preview: ${jsonPayload.take(500)}")
+        } else {
+            Log.w(TAG, "No valid JSON payload found in yt-dlp output for: $url")
+        }
+
+        return parseYtDlpJson(jsonPayload)
     }
 
     private fun selectJsonPayload(output: String): String {
@@ -69,6 +116,7 @@ internal class YtDlpMediaResolver(
 
     private fun parseYtDlpJson(json: String): DownloadMedia {
         if (json.isBlank()) {
+            Log.w(TAG, "parseYtDlpJson: Empty JSON, returning empty DownloadMedia")
             return DownloadMedia()
         }
 
@@ -77,15 +125,23 @@ internal class YtDlpMediaResolver(
         val durationSeconds = jsonLong(json, "duration") ?: 0L
         val thumbnail = jsonString(json, "thumbnail")
 
-        val formatsArray = findJsonArray(json, "formats") ?: return DownloadMedia(
-            previewUrl = thumbnail,
-            posterUrl = thumbnail,
-            title = title,
-            author = uploader,
-            duration = formatDuration(durationSeconds)
-        )
+        Log.d(TAG, "Parsing yt-dlp JSON: title='$title', uploader='$uploader', duration=$durationSeconds")
+
+        val formatsArray = findJsonArray(json, "formats")
+        if (formatsArray == null) {
+            Log.w(TAG, "No 'formats' array in JSON, returning media with thumbnail only")
+            return DownloadMedia(
+                previewUrl = thumbnail,
+                posterUrl = thumbnail,
+                title = title,
+                author = uploader,
+                duration = formatDuration(durationSeconds)
+            )
+        }
 
         val formatObjects = splitJsonObjects(formatsArray)
+        Log.d(TAG, "Found ${formatObjects.size} format objects in JSON")
+
         val videoFormats = mutableListOf<YtDlpFormat>()
         var bestAudio: YtDlpFormat? = null
 
@@ -98,9 +154,10 @@ internal class YtDlpMediaResolver(
             val width = jsonInt(raw, "width")
             val filesize = jsonLong(raw, "filesize") ?: 0L
             val tbr = jsonLong(raw, "tbr") ?: 0L
+            val formatId = jsonString(raw, "format_id") ?: ""
 
             val format = YtDlpFormat(
-                formatId = jsonString(raw, "format_id") ?: "",
+                formatId = formatId,
                 ext = ext,
                 url = urlStr,
                 vcodec = vcodec,
@@ -112,6 +169,8 @@ internal class YtDlpMediaResolver(
                 fps = jsonInt(raw, "fps")
             )
 
+            Log.d(TAG, "Format: id=$formatId, ext=$ext, vcodec=$vcodec, acodec=$acodec, height=$height, width=$width, tbr=$tbr, hasUrl=${urlStr.isNotBlank()}")
+
             when {
                 vcodec != "none" && height > 0 -> videoFormats += format
                 vcodec == "none" && acodec != "none" -> {
@@ -122,7 +181,10 @@ internal class YtDlpMediaResolver(
             }
         }
 
+        Log.d(TAG, "Video formats found: ${videoFormats.size}, Best audio: ${bestAudio?.formatId ?: "none"}")
+
         if (videoFormats.isEmpty() && bestAudio == null) {
+            Log.w(TAG, "No usable video formats or audio found")
             return DownloadMedia()
         }
 
@@ -150,7 +212,10 @@ internal class YtDlpMediaResolver(
             }
         }
 
+        Log.d(TAG, "Built ${qualities.size} quality entries")
+
         if (qualities.isEmpty() && bestAudio != null) {
+            Log.d(TAG, "Only audio available, returning audio-only media")
             return DownloadMedia(
                 previewUrl = thumbnail,
                 posterUrl = thumbnail,
@@ -164,7 +229,7 @@ internal class YtDlpMediaResolver(
         }
 
         val bestVideo = uniqueVideo.firstOrNull()
-        return DownloadMedia(
+        val result = DownloadMedia(
             videoUrl = qualities.firstOrNull()?.videoUrl,
             previewUrl = bestVideo?.url ?: thumbnail,
             posterUrl = thumbnail,
@@ -177,6 +242,9 @@ internal class YtDlpMediaResolver(
             videoHeight = bestVideo?.height ?: 0,
             videoQualities = qualities
         )
+
+        Log.d(TAG, "parseYtDlpJson result: hasVideo=${result.hasVideo}, hasAudio=${result.hasAudio}, qualities=${result.videoQualities.size}")
+        return result
     }
 
     private fun formatDuration(seconds: Long): String? {

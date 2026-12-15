@@ -19,3 +19,18 @@ internal fun decodeNumericEntities(value: String): String {
         }
     }
 }
+
+/**
+ * Decodifica todas las entidades HTML comunes (nombradas y numéricas).
+ * Usada por Facebook para limpiar URLs y títulos extraídos del HTML.
+ */
+internal fun decodeHtmlEntities(value: String): String {
+    return decodeNumericEntities(value)
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
+}

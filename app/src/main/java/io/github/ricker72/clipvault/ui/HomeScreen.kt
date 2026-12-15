@@ -66,7 +66,7 @@ import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
-import io.github.ricker72.clipvault.data.FacebookNativeResolver
+import io.github.ricker72.clipvault.data.facebook.FacebookResolver
 import io.github.ricker72.clipvault.data.MOBILE_AGENT
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.QuickEnqueueUseCase
@@ -76,6 +76,8 @@ import io.github.ricker72.clipvault.data.ResolveEngine
 import io.github.ricker72.clipvault.data.ResolveOutcome
 import io.github.ricker72.clipvault.data.TikTokNativeResolver
 import io.github.ricker72.clipvault.data.VideoQuality
+import io.github.ricker72.clipvault.data.FacebookUrlNormalizer
+import io.github.ricker72.clipvault.data.TikTokUrlNormalizer
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.buildDownloadPreview
 import io.github.ricker72.clipvault.data.detectPlatform
@@ -150,7 +152,7 @@ internal fun HomeScreen(
         PlatformResolverRegistry(
             youtube = youtubeResolver,
             tiktokOwn = TikTokNativeResolver(),
-            facebookOwn = FacebookNativeResolver(deviceUserAgent),
+            facebookOwn = FacebookResolver(),
             updater = updater
         )
     }
@@ -204,6 +206,13 @@ internal fun HomeScreen(
         }
         if (target != platform) switchPlatform(target)
         keyboardController?.hide()
+
+        // Normalize Facebook and TikTok share URLs before resolution
+        val normalizedLink = when (target) {
+            Platform.FACEBOOK, Platform.TIKTOK -> link // Will normalize inside coroutine
+            else -> link
+        }
+
         // Una sola resolucion viva: si el usuario pulsa varias veces, gana la ultima.
         val requestId = resolveRequestId + 1
         resolveRequestId = requestId
@@ -213,8 +222,19 @@ internal fun HomeScreen(
         pendingFallback = null
         val chain = registry.chain(target)
         resolveJob = scope.launch {
+            // Normalize Facebook and TikTok share URLs inside the coroutine
+            val finalLink = when (target) {
+                Platform.FACEBOOK -> FacebookUrlNormalizer.normalize(normalizedLink)
+                Platform.TIKTOK -> TikTokUrlNormalizer.normalize(normalizedLink)
+                else -> normalizedLink
+            }
+
+            if (finalLink != normalizedLink) {
+                android.util.Log.d("TikTokNormalizer", "Original: $normalizedLink -> Normalized: $finalLink")
+            }
+
             try {
-                when (val outcome = chain.resolve(link, externalFallback)) {
+                when (val outcome = chain.resolve(finalLink, externalFallback)) {
                     is ResolveOutcome.Success -> {
                         // Si otra resolucion tomo el relevo, esta ya no debe pintar nada.
                         if (!isActive) return@launch

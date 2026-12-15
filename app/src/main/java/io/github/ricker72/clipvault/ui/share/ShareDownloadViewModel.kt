@@ -1,6 +1,7 @@
 package io.github.ricker72.clipvault.ui.share
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,8 @@ import io.github.ricker72.clipvault.data.ResolverChain
 import io.github.ricker72.clipvault.data.SettingsRepository
 import io.github.ricker72.clipvault.data.downloadRecord
 import io.github.ricker72.clipvault.data.detectPlatform
+import io.github.ricker72.clipvault.data.FacebookUrlNormalizer
+import io.github.ricker72.clipvault.data.TikTokUrlNormalizer
 import io.github.ricker72.clipvault.ui.share.extractShareLink
 
 /**
@@ -53,6 +56,10 @@ internal class ShareDownloadViewModel(
     private val settings: AppSettings
 ) : ViewModel() {
 
+    companion object {
+        private const val TAG = "ShareDownloadViewModel"
+    }
+
     private val _uiState = MutableStateFlow<ShareSheetUiState>(ShareSheetUiState.Validating)
     val uiState: StateFlow<ShareSheetUiState> = _uiState.asStateFlow()
 
@@ -63,17 +70,39 @@ internal class ShareDownloadViewModel(
     private var lastPlatform: Platform? = null
 
     fun onRawText(rawText: String) {
-        val link = extractShareLink(rawText) ?: run {
-            _uiState.value = ShareSheetUiState.Error(context.getString(R.string.share_invalid_url))
-            return
+        Log.d(TAG, "onRawText called with: ${rawText.take(100)}")
+        viewModelScope.launch {
+            Log.d(TAG, "Starting resolution coroutine")
+            val link = extractShareLink(rawText) ?: run {
+                Log.w(TAG, "extractShareLink returned null for: $rawText")
+                _uiState.value = ShareSheetUiState.Error(context.getString(R.string.share_invalid_url))
+                return@launch
+            }
+            Log.d(TAG, "Extracted link: $link")
+            val platform = detectPlatform(link) ?: run {
+                Log.w(TAG, "detectPlatform returned null for: $link")
+                _uiState.value = ShareSheetUiState.Error(context.getString(R.string.toast_link_error))
+                return@launch
+            }
+            Log.d(TAG, "Detected platform: $platform")
+
+            // Normalize Facebook and TikTok share URLs before resolution
+            val normalizedLink = when (platform) {
+                Platform.FACEBOOK -> FacebookUrlNormalizer.normalize(link)
+                Platform.TIKTOK -> TikTokUrlNormalizer.normalize(link)
+                else -> link
+            }
+
+            if (normalizedLink != link) {
+                Log.d(TAG, "Normalized: $link -> $normalizedLink")
+            } else {
+                Log.d(TAG, "No normalization needed for: $link")
+            }
+
+            lastLink = normalizedLink
+            lastPlatform = platform
+            resolveLink(normalizedLink, platform, allowExternal = false)
         }
-        val platform = detectPlatform(link) ?: run {
-            _uiState.value = ShareSheetUiState.Error(context.getString(R.string.toast_link_error))
-            return
-        }
-        lastLink = link
-        lastPlatform = platform
-        resolveLink(link, platform, allowExternal = false)
     }
 
     fun onExternalConsent(allow: Boolean) {
@@ -95,26 +124,38 @@ internal class ShareDownloadViewModel(
         platform: Platform,
         allowExternal: Boolean
     ) {
+        Log.d(TAG, "resolveLink: link=$link, platform=$platform, allowExternal=$allowExternal")
         viewModelScope.launch {
             try {
+                Log.d(TAG, "Setting state to Resolving")
                 _uiState.value = ShareSheetUiState.Resolving
                 val chain = registry.chain(platform)
+                Log.d(TAG, "Resolver chain created, starting resolution")
                 val outcome = if (allowExternal) {
                     chain.resolveExternal(link)
                 } else {
                     chain.resolve(link, settings.externalFallback)
                 }
+                Log.d(TAG, "Resolution outcome: $outcome")
                 when (outcome) {
-                    is ResolveOutcome.Success ->
+                    is ResolveOutcome.Success -> {
+                        Log.d(TAG, "Success: media=${outcome.media}, engine=${outcome.engine}")
                         _uiState.value = ShareSheetUiState.Ready(outcome.media, platform)
-                    ResolveOutcome.FallbackAvailable ->
+                    }
+                    ResolveOutcome.FallbackAvailable -> {
+                        Log.d(TAG, "FallbackAvailable")
                         _uiState.value = ShareSheetUiState.NeedsExternalConsent
-                    is ResolveOutcome.Failed ->
+                    }
+                    is ResolveOutcome.Failed -> {
+                        Log.w(TAG, "Failed: ${outcome.error.message}")
                         _uiState.value = ShareSheetUiState.Error(outcome.error.message ?: "Error al resolver")
+                    }
                 }
             } catch (e: CancellationException) {
+                Log.d(TAG, "Resolution cancelled")
                 throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Resolution exception", e)
                 _uiState.value = ShareSheetUiState.Error(e.message ?: "Error inesperado")
             }
         }

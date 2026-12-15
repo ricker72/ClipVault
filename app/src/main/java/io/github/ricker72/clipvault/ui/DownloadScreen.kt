@@ -77,6 +77,7 @@ import io.github.ricker72.clipvault.data.toSnapshot
 import io.github.ricker72.clipvault.ui.components.brandColor
 import io.github.ricker72.clipvault.ui.components.preview.LoopingVideo
 import io.github.ricker72.clipvault.ui.components.preview.previewAspectRatio
+import android.util.Log
 import io.github.ricker72.clipvault.ui.downloads.cancelDownload
 import io.github.ricker72.clipvault.ui.downloads.openDownloadedFile
 import io.github.ricker72.clipvault.ui.downloads.systemSnapshots
@@ -143,6 +144,7 @@ internal fun DownloadScreen(
                 }
 
                 is DownloadSource.Private -> {
+                    Log.d("DownloadScreen", "Private download: itemId=${source.itemId}, filePath=${source.filePath}")
                     val snapshot = DownloadSnapshot(
                         status = DownloadManager.STATUS_SUCCESSFUL,
                         progress = 100,
@@ -151,6 +153,7 @@ internal fun DownloadScreen(
                     )
                     snapshots = listOf(snapshot)
                     outcome = DownloadOutcome.DONE
+                    Log.d("DownloadScreen", "Private download snapshot: progress=100, outcome=DONE")
                 }
             }
         }

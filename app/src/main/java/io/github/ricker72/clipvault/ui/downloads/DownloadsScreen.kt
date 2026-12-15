@@ -122,35 +122,49 @@ internal fun DownloadsScreen(
                     for (file in files) {
                         val pathKey = file.absolutePath
                         if (pathKey in registeredDirectFiles.value) continue
-                        val id = "direct:${file.absolutePath}"
+
+                        // Sanitize filename: replace problematic chars that break FileProvider/FS
+                        val sanitizedName = file.name
+                            .replace(Regex("[\\p{Cc}&/\\\\:*?\"<>|]"), "_")  // control chars, path separators, shell metachars
+                            .replace(Regex("\\s+"), " ")                    // collapse whitespace
+                            .trim()
+                            .take(200)                                      // safety cap
+
+                        // If name changed, rename the file before registering
+                        val finalFile = if (sanitizedName != file.name) {
+                            val renamed = File(file.parentFile, sanitizedName)
+                            if (file.renameTo(renamed)) renamed else file
+                        } else file
+
+                        val id = "direct:${finalFile.absolutePath}"
                         val uri = FileProvider.getUriForFile(
                             context,
                             "${context.packageName}.fileprovider",
-                            file
+                            finalFile
                         )
                         val platform = detectPlatform(directUrl) ?: Platform.TIKTOK
                         val preview = DownloadPreview(
                             format = if (
-                                file.extension.lowercase() in
+                                finalFile.extension.lowercase() in
                                 setOf("mp3", "m4a", "opus", "ogg", "wav")
                             ) DownloadFormat.AUDIO else DownloadFormat.VIDEO,
-                            title = file.nameWithoutExtension
+                            title = finalFile.nameWithoutExtension
                         )
                         DownloadRegistry.add(
                             context,
                             downloadRecord(
                                 platform = platform,
                                 source = DownloadSource.Hd(id),
-                                label = file.name,
+                                label = finalFile.name,
                                 preview = preview,
-                                labelSpec = DownloadLabelSpec.Legacy(file.name)
+                                labelSpec = DownloadLabelSpec.Legacy(finalFile.name)
                             ).copy(
                                 lastSnapshot = DownloadSnapshot(
                                     status = DownloadManager.STATUS_SUCCESSFUL,
                                     progress = 100,
-                                    bytes = file.length(),
-                                    total = file.length(),
-                                    fileName = file.name,
+                                    bytes = finalFile.length(),
+                                    total = finalFile.length(),
+                                    fileName = finalFile.name,
                                     localUri = uri.toString(),
                                     phase = DownloadPhase.DONE
                                 )
@@ -481,8 +495,10 @@ private suspend fun readDownloadStates(
         putAll(systemStates)
         records.forEach { record ->
             val source = record.source
-            if (source is DownloadSource.Hd) {
-                put(record.id, readHdState(record, source))
+            when (source) {
+                is DownloadSource.System -> Unit // Already handled in systemStates
+                is DownloadSource.Hd -> put(record.id, readHdState(record, source))
+                is DownloadSource.Private -> put(record.id, readPrivateState(record, source))
             }
         }
     }
@@ -508,6 +524,22 @@ private suspend fun readHdState(
             outcome = DownloadOutcome.NOT_FOUND
         )
     }
+}
+
+private suspend fun readPrivateState(
+    record: DownloadRecord,
+    source: DownloadSource.Private
+): DownloadItemState {
+    // Private downloads complete synchronously in PrivateDownloadCoordinator
+    // Check if we have a lastSnapshot from the registry
+    val snapshot = record.lastSnapshot ?: DownloadSnapshot(
+        status = DownloadManager.STATUS_SUCCESSFUL,
+        progress = 100,
+        fileName = source.filePath,
+        localUri = source.filePath,
+        phase = DownloadPhase.DONE
+    )
+    return DownloadItemState(snapshot, aggregateOutcome(listOf(snapshot)))
 }
 
 private fun persistFinished(

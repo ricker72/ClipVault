@@ -2,6 +2,7 @@ package io.github.ricker72.clipvault.ui.share
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,10 @@ import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
 
 internal class ShareReceiverActivity : ComponentActivity() {
 
+    companion object {
+        private const val TAG = "ShareReceiverActivity"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -31,7 +36,12 @@ internal class ShareReceiverActivity : ComponentActivity() {
             ?: intent.dataString
             ?: ""
 
+        Log.d(TAG, "onCreate: EXTRA_TEXT=${intent.getStringExtra(Intent.EXTRA_TEXT)?.take(100) ?: "null"}")
+        Log.d(TAG, "onCreate: dataString=${intent.dataString?.take(100) ?: "null"}")
+        Log.d(TAG, "onCreate: rawText=${rawText.take(100)}")
+
         if (rawText.isBlank()) {
+            Log.w(TAG, "rawText is blank, showing error and finishing")
             Toast.makeText(this, R.string.share_invalid_url, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -72,6 +82,7 @@ internal class ShareReceiverActivity : ComponentActivity() {
     ) {
         val context = LocalContext.current
         val viewModel = remember {
+            Log.d(TAG, "ShareReceiverContent: Creating ShareDownloadViewModel")
             ShareDownloadViewModel(context = context, registry = registry, settings = settings)
         }
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -79,6 +90,7 @@ internal class ShareReceiverActivity : ComponentActivity() {
         // Resolver el texto compartido tras la composición (no durante `remember`,
         // que se repetiría en cada recomposición).
         LaunchedEffect(rawText, viewModel) {
+            Log.d(TAG, "LaunchedEffect fired: rawText=${rawText.take(100)}, calling onRawText")
             viewModel.onRawText(rawText)
         }
 

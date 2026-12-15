@@ -33,7 +33,7 @@ private val YOUTUBE_HOSTS: Set<String> by lazy {
     )
 }
 
-private val FACEBOOK_HOSTS: Set<String> by lazy {
+internal val FACEBOOK_HOSTS: Set<String> by lazy {
     setOf(
         decodeObfuscated("ZmFjZWJvb2suY29t"),
         decodeObfuscated("d3d3LmZhY2Vib29rLmNvbQ=="),

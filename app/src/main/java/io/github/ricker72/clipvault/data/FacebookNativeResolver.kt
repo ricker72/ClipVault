@@ -15,7 +15,7 @@ private val FACEBOOK_META_PATTERN = Regex("<meta\\b[^>]*>", RegexOption.IGNORE_C
  * Facebook devuelve `400 Error Facebook` a peticiones sin las cabeceras de
  * navegación del navegador. Estas las replican sin cargar scripts ni cookies.
  */
-private val FACEBOOK_BROWSER_HEADERS = mapOf(
+internal val FACEBOOK_BROWSER_HEADERS = mapOf(
     "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "Sec-Fetch-Dest" to "document",
     "Sec-Fetch-Mode" to "navigate",
@@ -117,13 +117,6 @@ private fun fbAttribute(tag: String, name: String): String? =
     Regex("""\b${Regex.escape(name)}\s*=\s*"([^"]*)"""", RegexOption.IGNORE_CASE)
         .find(tag)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotBlank() }
 
-private fun fbDecodeEntities(value: String): String = decodeNumericEntities(
-    value
-        .replace("&amp;", "&")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&nbsp;", " ")
-)
+/** @deprecated Usa [decodeHtmlEntities] en su lugar. */
+@Deprecated("Use decodeHtmlEntities instead", ReplaceWith("decodeHtmlEntities(value)"))
+internal fun fbDecodeEntities(value: String): String = decodeHtmlEntities(value)

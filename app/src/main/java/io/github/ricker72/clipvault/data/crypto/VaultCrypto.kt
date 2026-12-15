@@ -11,6 +11,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 internal class VaultCrypto(private val random: SecureRandom = SecureRandom()) {
@@ -68,16 +69,34 @@ internal class VaultCrypto(private val random: SecureRandom = SecureRandom()) {
 
     private fun randomKey(): SecretKey = KeyGenerator.getInstance("AES").apply { init(256, random) }.generateKey()
 
+    /**
+     * Wraps a data encryption key (DEK) using the master key.
+     * Uses AES/CBC/PKCS7Padding which supports caller-provided IV with Android Keystore.
+     * The IV is derived from the salt (first 16 bytes) and stored with the wrapped key.
+     */
     private fun wrap(dek: SecretKey, master: SecretKey, salt: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, master, GCMParameterSpec(128, salt.copyOf(12)))
-        return cipher.doFinal(dek.encoded)
+        val cipher = Cipher.getInstance("AES/CBC/PKCS7Padding")
+        // Use first 16 bytes of salt as IV
+        val iv = salt.copyOf(16)
+        cipher.init(Cipher.ENCRYPT_MODE, master, IvParameterSpec(iv))
+        val encrypted = cipher.doFinal(dek.encoded)
+        // Prepend IV to the wrapped key for storage
+        return iv + encrypted
     }
 
+    /**
+     * Unwraps a data encryption key (DEK) using the master key.
+     * Expects the wrapped key to have IV prepended (16 bytes + encrypted key).
+     */
     private fun unwrap(wrapped: ByteArray, master: SecretKey, salt: ByteArray): SecretKey {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, master, GCMParameterSpec(128, salt.copyOf(12)))
-        return SecretKeySpec(cipher.doFinal(wrapped), "AES")
+        // Extract IV from first 16 bytes of wrapped data
+        require(wrapped.size >= 16) { "Invalid wrapped key: too short" }
+        val iv = wrapped.copyOf(16)
+        val encrypted = wrapped.copyOfRange(16, wrapped.size)
+        val cipher = Cipher.getInstance("AES/CBC/PKCS7Padding")
+        cipher.init(Cipher.DECRYPT_MODE, master, IvParameterSpec(iv))
+        val dekBytes = cipher.doFinal(encrypted)
+        return SecretKeySpec(dekBytes, "AES")
     }
 
     private fun readHeader(input: InputStream): VaultHeader {

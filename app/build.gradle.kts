@@ -151,7 +151,7 @@ dependencies {
 
     // yt-dlp para Android + FFmpeg + aria2c (junkfood02 fork, mantenido activamente).
     // Aumenta ~40-60 MB por ABI; los splits de ABI ya están configurados arriba.
-    val ytdlVersion = "0.17.2"
+    val ytdlVersion = "0.18.1"
     implementation("io.github.junkfood02.youtubedl-android:library:$ytdlVersion")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$ytdlVersion")
     implementation("io.github.junkfood02.youtubedl-android:aria2c:$ytdlVersion")

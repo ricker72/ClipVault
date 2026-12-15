@@ -1,6 +1,7 @@
 package io.github.ricker72.clipvault.data
 
 import android.app.DownloadManager
+import android.util.Log
 import androidx.compose.runtime.Immutable
 
 /** Valor propio para representar que DownloadManager ya no tiene la fila. */
@@ -41,7 +42,7 @@ internal fun mergeSnapshots(snapshots: List<DownloadSnapshot>): DownloadSnapshot
     if (snapshots.isEmpty()) return DownloadSnapshot(status = DOWNLOAD_NOT_FOUND)
     val totalBytes = snapshots.sumOf { it.total }
     val downloaded = snapshots.sumOf { it.bytes }
-    return DownloadSnapshot(
+    val result = DownloadSnapshot(
         status = snapshots.first().status,
         progress = if (snapshots.size == 1) {
             snapshots.first().progress
@@ -54,6 +55,8 @@ internal fun mergeSnapshots(snapshots: List<DownloadSnapshot>): DownloadSnapshot
         localUri = snapshots.firstNotNullOfOrNull { it.localUri },
         phase = snapshots.first().phase
     )
+    Log.d("DownloadStatus", "mergeSnapshots: count=${snapshots.size}, progress=${result.progress}, status=${result.status}, bytes=$downloaded, total=$totalBytes")
+    return result
 }
 
 /** Traduce el trabajo HD al mismo modelo que consume la pantalla de progreso. */

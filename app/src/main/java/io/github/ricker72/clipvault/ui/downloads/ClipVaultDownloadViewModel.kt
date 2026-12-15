@@ -8,12 +8,14 @@ import io.github.ricker72.clipvault.data.extractSingleUrl
 import io.github.ricker72.clipvault.data.detectPlatform
 import io.github.ricker72.clipvault.data.Platform
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
@@ -51,13 +53,16 @@ class ClipVaultDownloadViewModel : ViewModel() {
                         addOption("--user-agent", "com.google.android.youtube/19.31.37 (Linux; U; Android 14) gzip")
                     }
                 }
-                YoutubeDL.getInstance().execute(request, processId) { progress, _, line ->
-                    val cleanLine = line?.trim()?.takeIf { it.isNotEmpty() } ?: "Descargando…"
-                    _downloadState.update {
-                        DownloadUiState.Downloading(
-                            progress = progress.coerceIn(0f, 100f),
-                            statusLine = cleanLine
-                        )
+                // Run blocking yt-dlp on IO dispatcher to avoid ANR on main thread
+                withContext(Dispatchers.IO) {
+                    YoutubeDL.getInstance().execute(request, processId) { progress, _, line ->
+                        val cleanLine = line?.trim()?.takeIf { it.isNotEmpty() } ?: "Descargando…"
+                        _downloadState.update {
+                            DownloadUiState.Downloading(
+                                progress = progress.coerceIn(0f, 100f),
+                                statusLine = cleanLine
+                            )
+                        }
                     }
                 }
                 val produced = producedFiles(outputDir, startedAt)

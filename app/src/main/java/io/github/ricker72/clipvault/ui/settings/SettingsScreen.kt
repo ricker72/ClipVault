@@ -151,7 +151,7 @@ internal fun SettingsScreen(
             Column(modifier = Modifier.selectableGroup()) {
                 AutoCompressRow(
                     checked = settings.shareSheetAutoCompressDefault,
-                    enabled = true,
+                    enabled = false,
                     onCheckedChange = onAutoCompressChange
                 )
             }
@@ -457,7 +457,7 @@ private fun AutoCompressRow(
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = stringResource(R.string.pref_share_auto_compress_summary),
+                text = stringResource(if (enabled) R.string.pref_share_auto_compress_summary else R.string.pref_share_auto_compress_unavailable),
                 color = colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
