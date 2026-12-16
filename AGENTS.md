@@ -14,9 +14,49 @@ Before adding any new dependency, answer and document:
 2. Does the dependency pull in transitive deps that increase build time / APK size?
 3. Is the version pinned and compatible with the current build configuration (Kotlin, AGP, Compose BOM)?
 
-## Refactoring Campaign Lessons (R1-R5b)
+## Stack (do not change)
+- Kotlin, Jetpack Compose, Material 3, Coroutines + StateFlow.
+- Download: youtubedl-android (yt-dlp). Do not add a second yt-dlp wrapper.
+- HTTP: OkHttp. Persistence: DataStore. Playback: Media3 ExoPlayer.
+- No Hilt, Koin, or Dagger. Manual constructor injection only.
 
-These rules reflect lessons learned during the recovery campaign:
-- **VaultStorage.root privacy bug**: Was claimed "not introduced by changes" but was actually introduced by making the field private without updating callers.
-- **8 test failures**: Claimed "pre-existing" without running baseline verification at a known-good commit.
-- **lifecycle-viewmodel-compose dependency**: Added without justification; the stub could have used `remember { }` directly, making the dependency unnecessary.
+## Architecture (flat MVVM)
+- ui/, data/, core/ only. No domain/, no UseCase classes.
+- No Base* classes, no single-impl interfaces, no speculative abstractions.
+- Rule of Three: no abstraction until 3 real usages.
+
+## Code style
+- No narrative comments. Only comment workarounds and platform quirks.
+- No decorative banners. No TODO stubs. No unused imports.
+- Errors via Result<T> or sealed classes at repo boundary, not generic
+  try/catch in UI.
+
+## Platform rules (do not break — fixes from real bugs)
+- FacebookUrlNormalizer: single implementation in data/FacebookUrlNormalizer.kt.
+  Must retry GET on HTTP 400 (Facebook returns 400 on HEAD for share URLs).
+  Canonical paths include /videos/, /reel/, /watch/?v=, /stories/.
+- TikTokUrlNormalizer: data/TikTokUrlNormalizer.kt.
+  Handles vm.tiktok.com/, vt.tiktok.com/, tiktok.com/t/.
+- yt-dlp per-platform branches in YtDlpMediaResolver.kt: YouTube, Facebook,
+  TikTok. Do not remove or reorder.
+- AndroidManifest.xml:
+  * ACTION_SEND intent-filter: MUST NOT contain <data android:host>.
+    Hosts in ACTION_SEND hide the app from the Share sheet.
+  * ACTION_VIEW intent-filter: MUST contain hosts for facebook.com,
+    tiktok.com, youtube.com (and variants). This restricts "Open with"
+    to supported platforms only.
+- Encryption: never pass a manual IV to Keystore. Use Cipher.getIV().
+- Media library: files live in app-private vault (VaultStorage.getRoot()),
+  not MediaStore. Never write to shared storage or Gallery.
+
+## Output format
+- Diffs only. Full file rewrites require one-line justification and stop.
+- No reasoning traces, no "I analyzed..." preambles.
+- Plan turn first (files + signatures, no edits). Build turn after approval.
+- If a rule here conflicts with the task, stop and report before editing.
+
+## Verification (mandatory)
+- Compile: ./gradlew :app:compileDebugKotlin
+- Tests: ./gradlew :app:testDebugUnitTest
+- If runtime behavior affected: device test on the affected flow.
+- Never declare "done" without verification.
