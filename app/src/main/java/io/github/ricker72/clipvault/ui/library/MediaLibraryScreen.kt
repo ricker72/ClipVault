@@ -28,13 +28,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ricker72.clipvault.AppTab
 import io.github.ricker72.clipvault.R
+import io.github.ricker72.clipvault.Screen
 import io.github.ricker72.clipvault.data.DownloadRecord
 import io.github.ricker72.clipvault.data.DownloadRegistry
+import io.github.ricker72.clipvault.data.DownloadSource
+import io.github.ricker72.clipvault.data.MediaFile
 import io.github.ricker72.clipvault.data.MediaLibraryCategory
+import io.github.ricker72.clipvault.data.MediaScanner
+import io.github.ricker72.clipvault.data.storage.VaultStorage
 import io.github.ricker72.clipvault.ui.downloads.openDownloadedFile
 import io.github.ricker72.clipvault.ui.library.shareLibraryRecord
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
+import android.content.Context
 
 /**
  * Biblioteca multimedia: filtra las descargas registradas por categoría y
@@ -46,6 +53,7 @@ import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 @Composable
 internal fun MediaLibraryScreen(
     viewModel: MediaLibraryViewModel,
+    onOpenVideoPlayer: (io.github.ricker72.clipvault.data.MediaFile, io.github.ricker72.clipvault.Screen) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -126,12 +134,17 @@ internal fun MediaLibraryScreen(
                     MediaLibraryRow(
                         record = record,
                         onOpen = {
-                            openDownloadedFile(
-                                context = context,
-                                source = record.source,
-                                localUri = record.lastSnapshot?.localUri,
-                                fileName = record.lastSnapshot?.fileName ?: record.label
-                            )
+                            val mediaFile = findMediaFileForRecord(context, record)
+                            if (mediaFile != null) {
+                                onOpenVideoPlayer(mediaFile, Screen.Root(tab = AppTab.LIBRARY))
+                            } else {
+                                openDownloadedFile(
+                                    context = context,
+                                    source = record.source,
+                                    localUri = record.lastSnapshot?.localUri,
+                                    fileName = record.lastSnapshot?.fileName ?: record.label
+                                )
+                            }
                         },
                         onShare = {
                             shareLibraryRecord(
@@ -204,4 +217,11 @@ private fun MediaLibraryCategory.labelRes(): Int = when (this) {
     MediaLibraryCategory.VIDEOS -> R.string.library_category_videos
     MediaLibraryCategory.IMAGES -> R.string.library_category_images
     MediaLibraryCategory.AUDIO -> R.string.library_category_audio
+}
+
+private fun findMediaFileForRecord(context: Context, record: DownloadRecord): MediaFile? {
+    if (record.source !is DownloadSource.Private) return null
+    val vaultStorage = VaultStorage(context)
+    val mediaFiles = MediaScanner.scanVault(vaultStorage.getRoot())
+    return mediaFiles.firstOrNull { it.itemId == record.source.itemId }
 }

@@ -54,6 +54,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.ricker72.clipvault.R
+import io.github.ricker72.clipvault.AppTab
+import io.github.ricker72.clipvault.Screen
 import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
 import io.github.ricker72.clipvault.data.DownloadFormat
 import io.github.ricker72.clipvault.data.DownloadLabelSpec
@@ -75,7 +77,11 @@ import io.github.ricker72.clipvault.ui.IconPack
 import io.github.ricker72.clipvault.ui.components.SectionHeader
 import io.github.ricker72.clipvault.ui.compress.CompressVideoSheet
 import io.github.ricker72.clipvault.ui.compress.VideoCompressionViewModel
+import io.github.ricker72.clipvault.ui.downloads.localVideoFile
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
+import io.github.ricker72.clipvault.data.MediaFile
+import io.github.ricker72.clipvault.data.MediaScanner
+import io.github.ricker72.clipvault.data.storage.VaultStorage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -88,6 +94,7 @@ private const val ORPHAN_GRACE_MILLIS = 15_000L
 @Composable
 internal fun DownloadsScreen(
     onGoHome: () -> Unit,
+    onOpenVideoPlayer: (io.github.ricker72.clipvault.data.MediaFile, io.github.ricker72.clipvault.Screen) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -100,7 +107,7 @@ internal fun DownloadsScreen(
 
     var directUrl by remember { mutableStateOf("") }
     var directExpanded by rememberSaveable { mutableStateOf(false) }
-    val directViewModel = remember { ClipVaultDownloadViewModel() }
+    val directViewModel = remember { ClipVaultDownloadViewModel(context) }
     val registeredDirectFiles = remember { mutableStateOf(setOf<String>()) }
     val outputDir = remember {
         File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir, "direct")
@@ -199,12 +206,17 @@ internal fun DownloadsScreen(
             records = records,
             states = states,
             onOpen = { record, snapshot ->
-                openDownloadedFile(
-                    context = context,
-                    source = record.source,
-                    localUri = snapshot.localUri,
-                    fileName = snapshot.fileName ?: record.label
-                )
+                val mediaFile = findMediaFileForRecord(context, record)
+                if (mediaFile != null) {
+                    onOpenVideoPlayer(mediaFile, Screen.Root(tab = AppTab.DOWNLOADS))
+                } else {
+                    openDownloadedFile(
+                        context = context,
+                        source = record.source,
+                        localUri = snapshot.localUri,
+                        fileName = snapshot.fileName ?: record.label
+                    )
+                }
             },
             onCancel = { record ->
                 cancelDownload(context, record.source)
@@ -233,28 +245,6 @@ internal fun DownloadsScreen(
             )
         }
     }
-}
-
-/**
- * Copia el archivo local de una descarga a cachǸ si es un `content://` y
- * devuelve una ruta que FFmpeg pueda abrir directamente.
- */
-private fun localVideoFile(context: Context, record: DownloadRecord): File? {
-    val raw = record.lastSnapshot?.localUri ?: return null
-    val name = record.lastSnapshot?.fileName ?: record.label
-    val extension = name.substringAfterLast('.', "mp4").take(5).ifBlank { "mp4" }
-    if (raw.startsWith("content://")) {
-        val dir = File(context.cacheDir, "compress_input").apply { mkdirs() }
-        val out = File(dir, record.id.replace(':', '_') + "." + extension)
-        return runCatching {
-            context.contentResolver.openInputStream(Uri.parse(raw))?.use { input ->
-                out.outputStream().use { output -> input.copyTo(output) }
-            } ?: return null
-            out.takeIf { it.length() > 0L }
-        }.getOrNull()
-    }
-    val path = Uri.parse(raw).path ?: raw
-    return File(path).takeIf { it.isFile }
 }
 
 /** Composicion pura, sin registro ni sondeo, para poder probarla con datos fijos. */
@@ -549,4 +539,11 @@ private fun persistFinished(
 ) {
     val finished = finishedSnapshots(records, states)
     if (finished.isNotEmpty()) DownloadRegistry.saveSnapshots(context, finished)
+}
+
+private fun findMediaFileForRecord(context: Context, record: DownloadRecord): MediaFile? {
+    if (record.source !is DownloadSource.Private) return null
+    val vaultStorage = VaultStorage(context)
+    val mediaFiles = MediaScanner.scanVault(vaultStorage.getRoot())
+    return mediaFiles.firstOrNull { it.itemId == record.source.itemId }
 }

@@ -186,6 +186,8 @@
     <!-- Уведомления -->
     <string name="notification_channel_hd">HD-загрузки</string>
     <string name="notification_channel_hd_description">Прогресс загрузок, объединяющих аудио и видео</string>
+    <string name="notification_channel_private">Приватные загрузки</string>
+    <string name="notification_channel_private_description">Прогресс загрузок, сохраняемых в приватном хранилище</string>
     <string name="notification_title">%1$s · %2$s</string>
     <string name="notification_hd_success_title">Загрузка завершена</string>
     <string name="notification_hd_failed_title">Ошибка HD-загрузки</string>
@@ -196,6 +198,14 @@
     <string name="phase_done">Завершено</string>
     <string name="phase_failed">Ошибка</string>
     <string name="phase_cancelled">Отменено</string>
+
+    <!-- Уведомления приватных загрузок -->
+    <string name="notification_downloading_title">Загрузка в приватное хранилище</string>
+    <string name="notification_downloading_mux_title">Загрузка и объединение в приватное хранилище</string>
+    <string name="notification_downloading">Загрузка… %d%%</string>
+    <string name="notification_downloading_progress" formatted="false">Загрузка… %1$d%% (%2$d МБ)</string>
+    <string name="notification_download_complete">Сохранено в приватное хранилище</string>
+    <string name="notification_download_failed">Ошибка при сохранении в приватное хранилище</string>
 
     <!-- HTTP-операции -->
     <string name="operation_generic">запрос</string>

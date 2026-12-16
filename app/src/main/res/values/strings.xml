@@ -196,6 +196,8 @@
     <!-- Notifications -->
     <string name="notification_channel_hd">HD downloads</string>
     <string name="notification_channel_hd_description">Progress for downloads that merge audio and video</string>
+    <string name="notification_channel_private">Private downloads</string>
+    <string name="notification_channel_private_description">Progress for downloads saved to the private vault</string>
     <string name="notification_title">%1$s · %2$s</string>
     <string name="notification_hd_success_title">Download completed</string>
     <string name="notification_hd_failed_title">HD download failed</string>
@@ -206,6 +208,14 @@
     <string name="phase_done">Completed</string>
     <string name="phase_failed">Error</string>
     <string name="phase_cancelled">Cancelled</string>
+
+    <!-- Private download notifications -->
+    <string name="notification_downloading_title">Downloading to private vault</string>
+    <string name="notification_downloading_mux_title">Downloading and merging to private vault</string>
+    <string name="notification_downloading">Downloading… %d%%</string>
+    <string name="notification_downloading_progress" formatted="false">Downloading… %1$d%% (%2$d MB)</string>
+    <string name="notification_download_complete">Saved to private vault</string>
+    <string name="notification_download_failed">Failed to save to private vault</string>
 
     <!-- HTTP operations -->
     <string name="operation_generic">request</string>
@@ -302,6 +312,9 @@
     <string name="direct_download_new">Nueva descarga</string>
     <string name="direct_download_retry">Reintentar</string>
     <string name="direct_download_discard">Descartar</string>
+    <string name="direct_download_invalid_url">Invalid link</string>
+    <string name="direct_download_status_downloading">Downloading…</string>
+    <string name="direct_download_unknown_error">Unknown error</string>
     <string name="compress_title">Comprimir video</string>
     <string name="compress_subtitle">Reduce el tamaño sin perder calidad visual ni audio</string>
     <string name="compress_compressing">Comprimiendo %1$s…</string>

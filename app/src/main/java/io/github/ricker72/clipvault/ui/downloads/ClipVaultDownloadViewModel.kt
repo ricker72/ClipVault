@@ -1,9 +1,11 @@
 package io.github.ricker72.clipvault.ui.downloads
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.extractSingleUrl
 import io.github.ricker72.clipvault.data.detectPlatform
 import io.github.ricker72.clipvault.data.Platform
@@ -19,7 +21,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-class ClipVaultDownloadViewModel : ViewModel() {
+class ClipVaultDownloadViewModel(private val context: Context) : ViewModel() {
 
     private var downloadJob: Job? = null
     private var processId: String = ""
@@ -31,7 +33,7 @@ class ClipVaultDownloadViewModel : ViewModel() {
         cancelDownload()
         val normalized = extractSingleUrl(url.trim())
         if (normalized == null) {
-            _downloadState.value = DownloadUiState.Error("Enlace inválido")
+            _downloadState.value = DownloadUiState.Error(context.getString(R.string.direct_download_invalid_url))
             return
         }
         val platform = detectPlatform(normalized)
@@ -56,7 +58,8 @@ class ClipVaultDownloadViewModel : ViewModel() {
                 // Run blocking yt-dlp on IO dispatcher to avoid ANR on main thread
                 withContext(Dispatchers.IO) {
                     YoutubeDL.getInstance().execute(request, processId) { progress, _, line ->
-                        val cleanLine = line?.trim()?.takeIf { it.isNotEmpty() } ?: "Descargando…"
+                        val cleanLine = line?.trim()?.takeIf { it.isNotEmpty() }
+                            ?: context.getString(R.string.direct_download_status_downloading)
                         _downloadState.update {
                             DownloadUiState.Downloading(
                                 progress = progress.coerceIn(0f, 100f),
@@ -71,15 +74,11 @@ class ClipVaultDownloadViewModel : ViewModel() {
                 _downloadState.value = DownloadUiState.Idle
                 throw e
             } catch (e: Exception) {
-                _downloadState.value = DownloadUiState.Error(e.message ?: "Error desconocido")
+                _downloadState.value = DownloadUiState.Error(e.message
+                    ?: context.getString(R.string.direct_download_unknown_error))
             }
         }
     }
-
-    private fun producedFiles(dir: File, since: Long): List<File> =
-        dir.listFiles()
-            ?.filter { it.isFile && it.lastModified() >= since && !it.name.endsWith(".part", true) }
-            .orEmpty()
 
     fun cancelDownload() {
         val id = processId

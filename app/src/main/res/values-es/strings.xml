@@ -186,6 +186,8 @@
     <!-- Notificaciones -->
     <string name="notification_channel_hd">Descargas HD</string>
     <string name="notification_channel_hd_description">Progreso de las descargas que unen audio y vídeo</string>
+    <string name="notification_channel_private">Descargas privadas</string>
+    <string name="notification_channel_private_description">Progreso de las descargas guardadas en la bóveda privada</string>
     <string name="notification_title">%1$s · %2$s</string>
     <string name="notification_hd_success_title">Descarga completada</string>
     <string name="notification_hd_failed_title">Descarga HD fallida</string>
@@ -196,6 +198,14 @@
     <string name="phase_done">Completado</string>
     <string name="phase_failed">Error</string>
     <string name="phase_cancelled">Cancelado</string>
+
+    <!-- Notificaciones de descargas privadas -->
+    <string name="notification_downloading_title">Descargando a la bóveda privada</string>
+    <string name="notification_downloading_mux_title">Descargando y uniendo a la bóveda privada</string>
+    <string name="notification_downloading">Descargando… %d%%</string>
+    <string name="notification_downloading_progress" formatted="false">Descargando… %1$d%% (%2$d MB)</string>
+    <string name="notification_download_complete">Guardado en la bóveda privada</string>
+    <string name="notification_download_failed">Falló al guardar en la bóveda privada</string>
 
     <!-- Operaciones HTTP -->
     <string name="operation_generic">solicitud</string>
@@ -284,6 +294,18 @@
     <string name="action_close">Cerrar</string>
     <string name="pref_share_auto_compress_title">Comprimir videos al compartir</string>
     <string name="pref_share_auto_compress_summary">Reduce el peso con calidad visual transparente (CRF 23) sin afectar el audio</string>
+
+    <!-- Direct download (ClipVault section) -->
+    <string name="direct_download_label">Enlace de YouTube/TikTok/Facebook</string>
+    <string name="direct_download_button">Descargar en ClipVault</string>
+    <string name="direct_download_cancel">Cancelar</string>
+    <string name="direct_download_saved">Guardado en: %1$s</string>
+    <string name="direct_download_new">Nueva descarga</string>
+    <string name="direct_download_retry">Reintentar</string>
+    <string name="direct_download_discard">Descartar</string>
+    <string name="direct_download_invalid_url">Enlace no válido</string>
+    <string name="direct_download_status_downloading">Descargando…</string>
+    <string name="direct_download_unknown_error">Error desconocido</string>
 
     <!-- Biblioteca multimedia -->
     <string name="tab_library">Biblioteca</string>

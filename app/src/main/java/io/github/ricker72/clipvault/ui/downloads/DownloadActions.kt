@@ -11,11 +11,13 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.DOWNLOAD_NOT_FOUND
+import io.github.ricker72.clipvault.data.DownloadRecord
 import io.github.ricker72.clipvault.data.DownloadSnapshot
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.HdDownloadRepository
 import io.github.ricker72.clipvault.data.mimeTypeFor
 import io.github.ricker72.clipvault.data.storage.LocalMediaStorageRepository
+import java.io.File
 
 /**
  * Abre el archivo con una URI `content://`.
@@ -160,4 +162,35 @@ private fun Cursor.toSnapshot(): DownloadSnapshot {
         fileName = textValue(DownloadManager.COLUMN_TITLE),
         localUri = textValue(DownloadManager.COLUMN_LOCAL_URI)
     )
+}
+
+/**
+ * Returns files in [dir] modified since [since] that are not partial downloads.
+ * Used to detect files produced by a yt-dlp run.
+ */
+internal fun producedFiles(dir: File, since: Long): List<File> =
+    dir.listFiles()
+        ?.filter { it.isFile && it.lastModified() >= since && !it.name.endsWith(".part", true) }
+        .orEmpty()
+
+/**
+ * Copies a download's local file to cache if it's a `content://` URI
+ * and returns a path that FFmpeg can open directly.
+ */
+internal fun localVideoFile(context: Context, record: DownloadRecord): File? {
+    val raw = record.lastSnapshot?.localUri ?: return null
+    val name = record.lastSnapshot?.fileName ?: record.label
+    val extension = name.substringAfterLast('.', "mp4").take(5).ifBlank { "mp4" }
+    if (raw.startsWith("content://")) {
+        val dir = File(context.cacheDir, "compress_input").apply { mkdirs() }
+        val out = File(dir, record.id.replace(':', '_') + "." + extension)
+        return runCatching {
+            context.contentResolver.openInputStream(Uri.parse(raw))?.use { input ->
+                out.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+            out.takeIf { it.length() > 0L }
+        }.getOrNull()
+    }
+    val path = Uri.parse(raw).path ?: raw
+    return File(path).takeIf { it.isFile }
 }

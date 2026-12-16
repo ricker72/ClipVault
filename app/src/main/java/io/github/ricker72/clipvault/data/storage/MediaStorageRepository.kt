@@ -112,6 +112,8 @@ internal class LocalMediaStorageRepository(
 
     override fun cleanup(itemId: String) = storage.cleanup(itemId)
 
+    fun finalFile(itemId: String): File = storage.finalFile(itemId)
+
     fun materializeForShare(itemId: String, requestedName: String): File? {
         val safeName = requestedName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(120)
         val target = File(context.cacheDir, "vault-share-$itemId-$safeName")

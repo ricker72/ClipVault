@@ -163,6 +163,12 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
+    // Media3 ExoPlayer for video playback with subtitle overlay
+    val exoPlayerVersion = "1.5.1"
+    implementation("androidx.media3:media3-exoplayer:$exoPlayerVersion")
+    implementation("androidx.media3:media3-ui:$exoPlayerVersion")
+    implementation("androidx.media3:media3-common:$exoPlayerVersion")
+
     // TODO: NewPipeExtractor se añadirá aquí cuando la versión esté disponible en JitPack.
     // implementation("com.github.NewPipeExtractor.NewPipeExtractor:NewPipeExtractor:VERSION")
 }

@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.text.InputType
+import kotlinx.parcelize.RawValue
 import android.widget.EditText
 import android.widget.Toast
 import android.app.AlertDialog
@@ -45,12 +46,15 @@ import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
+import io.github.ricker72.clipvault.data.MediaFile
+import io.github.ricker72.clipvault.data.MediaScanner
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.SettingsRepository
 import io.github.ricker72.clipvault.data.SettingsStore
 import io.github.ricker72.clipvault.data.ThemeMode
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.security.VaultLockController
+import io.github.ricker72.clipvault.data.storage.VaultStorage
 import io.github.ricker72.clipvault.data.backup.PortableBackupService
 import io.github.ricker72.clipvault.data.downloadRecord
 import io.github.ricker72.clipvault.data.localizedFor
@@ -62,7 +66,9 @@ import io.github.ricker72.clipvault.ui.downloads.DownloadsScreen
 import io.github.ricker72.clipvault.ui.library.MediaLibraryScreen
 import io.github.ricker72.clipvault.ui.library.MediaLibraryViewModel
 import io.github.ricker72.clipvault.ui.library.VaultLockedScreen
+import io.github.ricker72.clipvault.ui.player.VideoPlayerScreen
 import io.github.ricker72.clipvault.ui.settings.SettingsScreen
+import io.github.ricker72.clipvault.ui.share.extractSharedUrl
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 import io.github.ricker72.clipvault.ui.theme.ClipVaultTheme
 import kotlinx.parcelize.Parcelize
@@ -89,6 +95,12 @@ internal sealed interface Screen : Parcelable {
         val labelSpec: DownloadLabelSpec = DownloadLabelSpec.Legacy(label),
         val preview: DownloadPreview,
         val returnTab: AppTab = AppTab.HOME
+    ) : Screen
+
+    @Parcelize
+    data class VideoPlayer(
+        val mediaFile: @RawValue io.github.ricker72.clipvault.data.MediaFile,
+        val returnScreen: Screen
     ) : Screen
 }
 
@@ -183,12 +195,6 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         sharedUrl.value = extractSharedUrl(intent)
-    }
-
-    /** Extrae el enlace compartido desde ACTION_SEND (EXTRA_TEXT) o ACTION_VIEW (data). */
-    private fun extractSharedUrl(intent: Intent): String? {
-        return intent.data?.toString()
-            ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }
     }
 
     private fun requestNotificationsIfNeeded() {
@@ -301,6 +307,9 @@ internal fun AppNavigation(
                     returnTab = current.tab
                 )
             },
+            onOpenVideoPlayer = { mediaFile, returnScreen ->
+                screen = Screen.VideoPlayer(mediaFile = mediaFile, returnScreen = returnScreen)
+            },
             requestNotifications = requestNotifications,
             requestStorage = requestStorage,
             onExportBackup = onExportBackup,
@@ -315,6 +324,10 @@ internal fun AppNavigation(
             labelSpec = current.labelSpec,
             preview = current.preview,
             onBack = { screen = Screen.Root(tab = current.returnTab) }
+        )
+        is Screen.VideoPlayer -> VideoPlayerScreen(
+            mediaFile = current.mediaFile,
+            returnScreen = current.returnScreen
         )
     }
 }
@@ -333,6 +346,7 @@ private fun AppShell(
     onExternalFallbackChange: (ExternalFallbackPolicy) -> Unit,
     onTabChange: (AppTab) -> Unit,
     onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
+    onOpenVideoPlayer: (io.github.ricker72.clipvault.data.MediaFile, Screen) -> Unit,
     requestNotifications: () -> Unit,
     requestStorage: () -> Unit,
     onExportBackup: () -> Unit,
@@ -344,8 +358,7 @@ private fun AppShell(
     val context = LocalContext.current
     // Conserva el estado de cada pestana (URL, preview) al cambiarse de pestana.
     val stateHolder = rememberSaveableStateHolder()
-    val lockController = vaultLockController ?: remember { VaultLockController() }
-    val vaultLocked by lockController.locked.collectAsStateWithLifecycle()
+    val vaultLocked = vaultLockController!!.locked.collectAsStateWithLifecycle()
 
     BackHandler(enabled = tab != AppTab.HOME) { onTabChange(AppTab.HOME) }
 
@@ -368,6 +381,7 @@ private fun AppShell(
                         initialUrl = initialUrl,
                         youtubeResolver = youtubeResolver,
                         onDownloadStarted = onDownloadStarted,
+                        onOpenVideoPlayer = onOpenVideoPlayer,
                         onRequestNotifications = requestNotifications,
                         onRequestStorage = requestStorage,
                         externalFallback = settings.externalFallback,
@@ -375,7 +389,8 @@ private fun AppShell(
                     )
 
                     AppTab.DOWNLOADS -> DownloadsScreen(
-                        onGoHome = { onTabChange(AppTab.HOME) }
+                        onGoHome = { onTabChange(AppTab.HOME) },
+                        onOpenVideoPlayer = onOpenVideoPlayer
                     )
 
                     AppTab.SETTINGS -> SettingsScreen(
@@ -393,13 +408,14 @@ private fun AppShell(
                         onImportBackup = onImportBackup
                     )
 
-                    AppTab.LIBRARY -> if (vaultLocked) {
+                    AppTab.LIBRARY -> if (vaultLocked.value) {
                         VaultLockedScreen(onUnlock = {
-                            vaultHost?.let(lockController::authenticate)
+                            vaultHost?.let(vaultLockController!!::authenticate)
                         })
                     } else {
                         MediaLibraryScreen(
-                            viewModel = remember { MediaLibraryViewModel(context) }
+                            viewModel = remember { MediaLibraryViewModel(context) },
+                            onOpenVideoPlayer = onOpenVideoPlayer
                         )
                     }
                 }
@@ -408,6 +424,9 @@ private fun AppShell(
     }
 }
 
-@Suppress("DEPRECATION")
-private fun PackageManager.versionName(packageName: String): String =
-    runCatching { getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+private fun PackageManager.versionName(packageName: String): String {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        return runCatching { getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0)).versionName }.getOrNull().orEmpty()
+    }
+    return runCatching { getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+}

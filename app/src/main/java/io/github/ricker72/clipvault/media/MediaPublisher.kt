@@ -69,6 +69,7 @@ internal object MediaPublisher {
     }
 
     /** En API 24–28 se publica con FileProvider para no exponer un `file://`. */
+    // getExternalStoragePublicDirectory deprecated in API 29 but required for API 24-28 support
     @Suppress("DEPRECATION")
     private fun publishLegacy(context: Context, source: File, fileName: String): Uri {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)

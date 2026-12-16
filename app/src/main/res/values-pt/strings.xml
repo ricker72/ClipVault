@@ -186,6 +186,8 @@
     <!-- Notificações -->
     <string name="notification_channel_hd">Downloads HD</string>
     <string name="notification_channel_hd_description">Progresso dos downloads que juntam áudio e vídeo</string>
+    <string name="notification_channel_private">Downloads privados</string>
+    <string name="notification_channel_private_description">Progresso dos downloads guardados no cofre privado</string>
     <string name="notification_title">%1$s · %2$s</string>
     <string name="notification_hd_success_title">Download concluído</string>
     <string name="notification_hd_failed_title">Falha no download HD</string>
@@ -196,6 +198,14 @@
     <string name="phase_done">Concluído</string>
     <string name="phase_failed">Erro</string>
     <string name="phase_cancelled">Cancelado</string>
+
+    <!-- Notificações de downloads privados -->
+    <string name="notification_downloading_title">A descarregar para o cofre privado</string>
+    <string name="notification_downloading_mux_title">A descarregar e unir para o cofre privado</string>
+    <string name="notification_downloading">A descarregar… %d%%</string>
+    <string name="notification_downloading_progress" formatted="false">A descarregar… %1$d%% (%2$d MB)</string>
+    <string name="notification_download_complete">Guardado no cofre privado</string>
+    <string name="notification_download_failed">Falhou ao guardar no cofre privado</string>
 
     <!-- Operações HTTP -->
     <string name="operation_generic">pedido</string>

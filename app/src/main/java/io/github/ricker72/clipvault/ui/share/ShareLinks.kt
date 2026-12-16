@@ -1,5 +1,6 @@
 package io.github.ricker72.clipvault.ui.share
 
+import android.content.Intent
 import io.github.ricker72.clipvault.data.extractSingleUrl
 import io.github.ricker72.clipvault.data.extractTikTokUrl
 import java.util.regex.Pattern
@@ -44,3 +45,8 @@ private fun extractFacebookUrl(text: String): String? {
 /** Quita puntuación final común que no forma parte de la URL. */
 private fun stripTrailingPunctuation(url: String): String =
     url.trimEnd(',', '.', ';', '!', '?', ')', ']', '}', '"', '\'')
+
+/** Extrae el enlace compartido desde ACTION_SEND (EXTRA_TEXT) o ACTION_VIEW (data). */
+internal fun extractSharedUrl(intent: Intent): String? =
+    intent.data?.toString()
+        ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }

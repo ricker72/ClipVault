@@ -65,6 +65,7 @@ import io.github.ricker72.clipvault.data.DownloadLauncher
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.DownloadPreview
 import io.github.ricker72.clipvault.data.DownloadSource
+import io.github.ricker72.clipvault.data.MediaFile
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
 import io.github.ricker72.clipvault.data.facebook.FacebookResolver
 import io.github.ricker72.clipvault.data.MOBILE_AGENT
@@ -113,6 +114,7 @@ internal fun HomeScreen(
         DownloadPreview,
         String
     ) -> Unit,
+    onOpenVideoPlayer: (io.github.ricker72.clipvault.data.MediaFile, io.github.ricker72.clipvault.Screen) -> Unit = { _, _ -> },
     onRequestNotifications: () -> Unit = {},
     onRequestStorage: () -> Unit = {},
     autoDetectClipboard: Boolean = true,

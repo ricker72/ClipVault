@@ -7,6 +7,8 @@ import java.util.UUID
 internal class VaultStorage(context: Context) {
     private val root = File(context.applicationContext.noBackupFilesDir, "vault").apply { mkdirs() }
 
+    fun getRoot(): File = root
+
     fun finalFile(itemId: String): File {
         require(itemId.matches(Regex("[A-Za-z0-9._-]+"))) { "Invalid vault item id" }
         return File(root, "$itemId.cvlt")

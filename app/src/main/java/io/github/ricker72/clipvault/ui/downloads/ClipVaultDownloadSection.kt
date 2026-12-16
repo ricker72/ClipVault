@@ -29,7 +29,7 @@ import io.github.ricker72.clipvault.R
 import java.io.File
 
 @Composable
-fun ClipVaultDownloadSection(
+internal fun ClipVaultDownloadSection(
     viewModel: ClipVaultDownloadViewModel,
     outputDir: File,
     url: String = "",
