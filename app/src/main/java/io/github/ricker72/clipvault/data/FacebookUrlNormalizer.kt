@@ -198,7 +198,7 @@ internal object FacebookUrlNormalizer {
 
     /**
      * Detecta si una URL es canónica (apunta directo al video, no a share/redirect).
-     * Canónicos: /videos/..., /reel/..., /watch/?v=...
+     * Canónicos: /videos/..., /reel/..., /watch/?v=..., /stories/...
      */
     private fun isCanonicalVideoUrl(url: String): Boolean {
         return try {
@@ -217,6 +217,9 @@ internal object FacebookUrlNormalizer {
 
             // /watch/?v=<id>
             if (path.startsWith("/watch/") && query.contains("v=")) return true
+
+            // /stories/<id>/
+            if (path.startsWith("/stories/")) return true
 
             false
         } catch (_: Exception) {

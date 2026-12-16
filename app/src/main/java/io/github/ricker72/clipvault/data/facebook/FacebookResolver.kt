@@ -2,6 +2,7 @@ package io.github.ricker72.clipvault.data.facebook
 
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.FACEBOOK_HOSTS
+import io.github.ricker72.clipvault.data.FacebookUrlNormalizer
 import io.github.ricker72.clipvault.data.Platform
 import io.github.ricker72.clipvault.data.PlatformResolver
 import io.github.ricker72.clipvault.data.YtDlpMediaResolver
