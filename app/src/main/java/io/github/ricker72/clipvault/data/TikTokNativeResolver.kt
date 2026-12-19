@@ -88,11 +88,10 @@ internal fun parseTikTokNativePage(html: String): DownloadMedia {
             VideoQuality(label = qualityLabel(height), height = height, videoUrl = it)
         }
 
-    val qualities = if (bitrateQualities.isNotEmpty()) {
-        bitrateQualities
-    } else {
-        listOfNotNull(fallbackQuality)
-    }
+    val qualities = (bitrateQualities + listOfNotNull(fallbackQuality))
+        .distinctBy { it.videoUrl }
+        .sortedByDescending { it.height }
+        .distinctBy { it.height }
 
     val imageUrls = parseHdImageUrls(html)
     val cover = trusted(video?.let { jsonString(it, "cover") })
@@ -151,6 +150,7 @@ private fun buildBitrateQualities(video: String): List<VideoQuality> {
                 ?: urlKey?.height
                 ?: (jsonLong(play, "Height")?.toInt() ?: 0)
             val codec = jsonString(entry, "CodecType")
+                ?.takeIf { it.isNotBlank() }
                 ?.lowercase()
                 ?: urlKey?.codec.orEmpty()
             if (codec.isUnsupportedTikTokCodec()) return@mapNotNull null

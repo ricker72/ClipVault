@@ -361,6 +361,50 @@ class NativeParsingTest {
     }
 
     @Test
+    fun tiktokIncluyePlayAddrSiOfreceMayorResolucionQueBitrateInfo() {
+        val direct = TestUrls.jsonEscaped(TestUrls.cdn("video/1440-direct.mp4"))
+        val lower = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-bitrate.mp4"))
+        val page = """
+            <script type="application/json">
+            {"itemStruct":{"video":{
+              "width":1440,"height":2560,"playAddr":"$direct",
+              "bitrateInfo":[
+                {"CodecType":"h264","Geom":{"Width":1080,"Height":1920},
+                 "PlayAddr":{"UrlList":["$lower"]}}
+              ]
+            }}}
+            </script>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(TestUrls.cdn("video/1440-direct.mp4"), media.videoUrl)
+        assertEquals(listOf(1440, 1080), media.videoQualities.map { it.height })
+    }
+
+    @Test
+    fun tiktokLeeResolucionYBitrateDesdeUrlKeySiFaltaGeometria() {
+        val url = TestUrls.jsonEscaped(TestUrls.cdn("video/url-key-1080.mp4"))
+        val page = """
+            <script type="application/json">
+            {"itemStruct":{"video":{"bitrateInfo":[
+              {"PlayAddr":{
+                "UrlKey":"v09044f400f00_h264_1080p_4200000",
+                "UrlList":["$url"],
+                "DataSize":5600000
+              }}
+            ]}}}
+            </script>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(TestUrls.cdn("video/url-key-1080.mp4"), media.videoUrl)
+        assertEquals(listOf("1080p"), media.videoQualities.map { it.label })
+        assertEquals(5_600_000L, media.videoQualities.single().sizeBytes)
+    }
+
+    @Test
     fun tiktokOmiteElCodecBytevc2NoReproducible() {
         val unplayable = TestUrls.jsonEscaped(TestUrls.cdn("video/2160-bytevc2.mp4"))
         val playable = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-h264.mp4"))
