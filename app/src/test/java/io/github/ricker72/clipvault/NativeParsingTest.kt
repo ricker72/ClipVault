@@ -100,6 +100,31 @@ class NativeParsingTest {
     }
 
     @Test
+    fun tiktokSeleccionaLaVarianteDeImagenConMayorResolucion() {
+        val low = TestUrls.jsonEscaped(TestUrls.cdn("img/photo~tplv-photomode-image:300:533.jpeg"))
+        val high = TestUrls.jsonEscaped(TestUrls.cdn("img/photo~tplv-photomode-image:1080:1920.jpeg"))
+        val second = TestUrls.jsonEscaped(TestUrls.cdn("img/second.jpeg"))
+        val page = """
+            <script type="application/json">
+            {"itemStruct":{"desc":"Slideshow","imagePost":{"images":[
+              {"imageURL":{"urlList":["$low","$high"]}},
+              {"imageURL":{"urlList":["$second"]}}
+            ]}}}
+            </script>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(
+            listOf(
+                TestUrls.cdn("img/photo~tplv-photomode-image:1080:1920.jpeg"),
+                TestUrls.cdn("img/second.jpeg")
+            ),
+            media.imageUrls
+        )
+    }
+
+    @Test
     fun tiktokConservaImagenesDeLosCdnNuevos() {
         val usHost = decodeObfuscated("cDE2LnRpa3Rva2Nkbi11cy5jb20=")
         val vHost = decodeObfuscated("djE2LnRpa3Rva3YuY29t")

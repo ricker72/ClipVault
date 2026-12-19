@@ -101,19 +101,54 @@ internal fun parseHdImageUrls(pageHtml: String): List<String> {
         val body = matcher.group(1).orEmpty()
         val imagesArray = extractImagesArray(body) ?: continue
 
-        val result = mutableListOf<String>()
-        val lists = URL_LIST_PATTERN.matcher(imagesArray)
-        while (lists.find()) {
-            val urls = JSON_URL_PATTERN.matcher(lists.group(1).orEmpty())
-            while (urls.find()) {
-                val url = decodeJsonEscapes(urls.group(1).orEmpty())
-                if (url.startsWith(HTTPS_PREFIX, ignoreCase = true) && isCdnUrl(url)) {
-                    if (url !in result) result += url
-                    break
-                }
-            }
-        }
+        val result = splitJsonObjects(imagesArray).mapNotNull { image ->
+            val source = findJsonObject(image, "imageURL")
+                ?: findJsonObject(image, "displayImage")
+                ?: findJsonObject(image, "display_image")
+                ?: return@mapNotNull null
+            val candidates = jsonStringArray(source, "urlList")
+                .ifEmpty { jsonStringArray(source, "url_list") }
+                .map(::decodeJsonEscapes)
+                .filter { it.startsWith(HTTPS_PREFIX, ignoreCase = true) && isCdnUrl(it) }
+            selectBestTikTokImageUrl(candidates)
+        }.distinct()
+
         if (result.isNotEmpty()) return result
     }
     return emptyList()
+}
+
+/**
+ * Elige la variante con mayor dimensión explícita. Si las URLs no declaran
+ * tamaño, conserva la primera variante oficial que entrega TikTok.
+ */
+internal fun selectBestTikTokImageUrl(urls: List<String>): String? =
+    urls.withIndex()
+        .filter { isCdnUrl(it.value) }
+        .maxWithOrNull(
+            compareBy<IndexedValue<String>> { imageUrlPixelArea(it.value) }
+                .thenBy { -it.index }
+        )
+        ?.value
+
+private fun imageUrlPixelArea(url: String): Long {
+    val tplv = Regex("""(?i)~tplv[^/?#]*:(\d{2,5}):(\d{2,5})""").find(url)
+    if (tplv != null) {
+        val width = tplv.groupValues[1].toLongOrNull() ?: 0L
+        val height = tplv.groupValues[2].toLongOrNull() ?: 0L
+        return width * height
+    }
+
+    val width = Regex("""(?i)(?:[?&]|\b)(?:width|w)=(\d{2,5})""")
+        .find(url)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+    val height = Regex("""(?i)(?:[?&]|\b)(?:height|h)=(\d{2,5})""")
+        .find(url)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+    if (width > 0L && height > 0L) return width * height
+    if (width > 0L || height > 0L) return maxOf(width, height) * maxOf(width, height)
+
+    val dimensions = Regex("""(?i)(?:^|[/_=-])(\d{2,5})x(\d{2,5})(?:[/_.?&=-]|$)""")
+        .find(url) ?: return 0L
+    val w = dimensions.groupValues[1].toLongOrNull() ?: 0L
+    val h = dimensions.groupValues[2].toLongOrNull() ?: 0L
+    return w * h
 }
