@@ -114,7 +114,7 @@ internal class YtDlpMediaResolver(
         return candidate ?: output.trim()
     }
 
-    internal fun parseYtDlpJson(json: String, platform: Platform): DownloadMedia {
+    internal fun parseYtDlpJson(json: String, platform: Platform?): DownloadMedia {
         if (json.isBlank()) {
             Log.w(TAG, "parseYtDlpJson: Empty JSON, returning empty DownloadMedia")
             return DownloadMedia()
