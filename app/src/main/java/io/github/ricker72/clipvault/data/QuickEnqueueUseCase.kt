@@ -144,7 +144,7 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         firstFailure?.let {
             onError(it.message ?: context.getString(R.string.toast_download_start_failed))
         }
-        return true
+        return firstFailure == null
     }
 
     private fun enqueuePrivateSingle(
