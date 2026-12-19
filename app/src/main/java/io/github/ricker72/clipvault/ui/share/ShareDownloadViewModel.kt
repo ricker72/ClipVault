@@ -234,6 +234,51 @@ internal class ShareDownloadViewModel(
         }
     }
 
+    fun onQuickDownloadImages(imageUrls: List<String>) {
+        val currentState = _uiState.value as? ShareSheetUiState.Ready ?: return
+        val selected = imageUrls.distinct().filter { it.isNotBlank() }
+        if (selected.isEmpty()) return
+
+        val useCase = QuickEnqueueUseCase(context)
+        viewModelScope.launch(Dispatchers.IO) {
+            val started = useCase.enqueueImagesPrivate(
+                platformName = currentState.platform.name,
+                media = currentState.media,
+                imageUrls = selected,
+                onDownloadStarted = { platform, source, spec, preview, label ->
+                    DownloadRegistry.add(
+                        context,
+                        downloadRecord(
+                            platform = platform,
+                            source = source,
+                            label = label,
+                            preview = preview,
+                            labelSpec = spec
+                        )
+                    )
+                },
+                onAdditionalDownloadStarted = { platform, source, spec, preview, label ->
+                    DownloadRegistry.add(
+                        context,
+                        downloadRecord(
+                            platform = platform,
+                            source = source,
+                            label = label,
+                            preview = preview,
+                            labelSpec = spec
+                        )
+                    )
+                },
+                onError = { _uiState.value = ShareSheetUiState.Error(it) }
+            )
+            if (started) {
+                _uiState.value = ShareSheetUiState.Enqueued(
+                    context.getString(R.string.share_enqueued_toast)
+                )
+            }
+        }
+    }
+
     fun toggleAutoCompress(enabled: Boolean) {
         autoCompressEnabled = enabled
         SettingsRepository.setShareSheetAutoCompressDefault(context, enabled)
