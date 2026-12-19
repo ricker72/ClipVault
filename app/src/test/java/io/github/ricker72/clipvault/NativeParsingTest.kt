@@ -314,7 +314,7 @@ class NativeParsingTest {
         assertEquals("Gato bailando", media.title)
         assertEquals("gato", media.author)
         assertEquals("0:15", media.duration)
-        assertEquals(TestUrls.cdn("video/download.mp4"), media.videoUrl)
+        assertEquals(TestUrls.cdn("video/play.mp4"), media.videoUrl)
         assertEquals(TestUrls.cdn("music/song.mp3"), media.mp3Url)
         assertEquals(TestUrls.cdn("img/cover.jpg"), media.posterUrl)
         assertEquals(listOf("540p"), media.videoQualities.map { it.label })
@@ -322,6 +322,63 @@ class NativeParsingTest {
         assertTrue(media.hasVideo)
         assertTrue(media.hasAudio)
         assertFalse(media.hasImages)
+    }
+
+    @Test
+    fun tiktokNoUsaDownloadAddrCuandoNoHayUnaFuenteDeReproduccionLimpia() {
+        val page = tiktokApiDataPage().replace(
+            Regex(""""playAddr":"[^"]+",?"""),
+            ""
+        )
+
+        val media = parseTikTokNativePage(page)
+
+        assertFalse(media.hasVideo)
+        assertFalse(media.hasAudio)
+        assertNull(media.videoUrl)
+    }
+
+    @Test
+    fun tiktokEligeElMayorBitrateEntreVariantesDeLaMismaResolucion() {
+        val lower = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-low.mp4"))
+        val higher = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-high.mp4"))
+        val page = """
+            <script type="application/json">
+            {"itemStruct":{"desc":"HD","video":{"width":1080,"height":1920,"bitrateInfo":[
+              {"CodecType":"h264","Bitrate":1400000,"Geom":{"Width":1080,"Height":1920},
+               "PlayAddr":{"UrlList":["$lower"],"DataSize":1800000}},
+              {"CodecType":"h264","Bitrate":4200000,"Geom":{"Width":1080,"Height":1920},
+               "PlayAddr":{"UrlList":["$higher"],"DataSize":5400000}}
+            ]}}}
+            </script>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(TestUrls.cdn("video/1080-high.mp4"), media.videoUrl)
+        assertEquals(listOf("1080p"), media.videoQualities.map { it.label })
+        assertEquals(5_400_000L, media.videoQualities.single().sizeBytes)
+    }
+
+    @Test
+    fun tiktokOmiteElCodecBytevc2NoReproducible() {
+        val unplayable = TestUrls.jsonEscaped(TestUrls.cdn("video/2160-bytevc2.mp4"))
+        val playable = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-h264.mp4"))
+        val page = """
+            <script type="application/json">
+            {"itemStruct":{"video":{"width":1080,"height":1920,"bitrateInfo":[
+              {"CodecType":"bytevc2","Geom":{"Width":2160,"Height":3840},
+               "PlayAddr":{"UrlList":["$unplayable"]}},
+              {"CodecType":"h264","Geom":{"Width":1080,"Height":1920},
+               "PlayAddr":{"UrlList":["$playable"]}}
+            ]}}}
+            </script>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(TestUrls.cdn("video/1080-h264.mp4"), media.videoUrl)
+        assertEquals(listOf(1080), media.videoQualities.map { it.height })
     }
 
     @Test
@@ -341,8 +398,8 @@ class NativeParsingTest {
 
         val media = parseTikTokNativePage(html)
 
-        // api-data se lee primero: usa downloadAddr de api-data (540p), no hd.mp4 de rehydration.
-        assertEquals(TestUrls.cdn("video/download.mp4"), media.videoUrl)
+        // api-data se lee primero y usa su playAddr limpio, no downloadAddr ni la rehidratación.
+        assertEquals(TestUrls.cdn("video/play.mp4"), media.videoUrl)
         assertEquals(listOf("540p"), media.videoQualities.map { it.label })
     }
 }
