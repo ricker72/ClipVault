@@ -82,6 +82,12 @@
     <string name="options_video_row">Видео %1$s</string>
     <string name="options_images_section">Изображения</string>
     <string name="options_images_section_description">%1$s · JPG</string>
+    <string name="slideshow_title">Режим слайд-шоу</string>
+    <string name="slideshow_description">Выберите исходные изображения для сохранения.</string>
+    <string name="slideshow_select_all">Выбрать все</string>
+    <string name="slideshow_select_none">Снять выбор</string>
+    <string name="slideshow_selected_count">Выбрано: %1$d из %2$d</string>
+    <string name="slideshow_download_selected">Скачать выбранные (%1$d)</string>
     <string name="options_download_images">Скачать изображения</string>
     <string name="options_audio_section">Аудио</string>
     <string name="options_audio_section_description">Извлечь аудиодорожку</string>

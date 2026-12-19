@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -58,6 +59,7 @@ import io.github.ricker72.clipvault.data.VideoQuality
 import io.github.ricker72.clipvault.data.storage.SaveDestination
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.ricker72.clipvault.ui.IconPack
@@ -78,13 +80,17 @@ internal fun DownloadOptionsSheet(
     onDismiss: () -> Unit,
     onDownloadVideo: (VideoQuality, SaveDestination) -> Unit,
     onDownloadAudio: (SaveDestination) -> Unit,
-    onDownloadImages: (SaveDestination) -> Unit
+    onDownloadImages: (List<String>, SaveDestination) -> Unit
 ) {
     val colors = LocalAppColors.current
     val accent = platform.brandColor
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var destination by rememberSaveable { mutableStateOf(SaveDestination.PRIVATE_VAULT) }
+    val imageUrls = media.imageUrls
+    var selectedImageIndexes by remember(imageUrls) {
+        mutableStateOf(imageUrls.indices.toSet())
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -156,29 +162,61 @@ internal fun DownloadOptionsSheet(
                 }
             }
 
-            if (media.hasImages) {
-                Spacer(modifier = Modifier.height(6.dp))
+            if (imageUrls.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
                 SectionHeader(
                     title = stringResource(R.string.options_images_section),
                     subtitle = pluralStringResource(
                         R.plurals.download_label_images,
-                        media.imageUrls.size,
-                        media.imageUrls.size
+                        imageUrls.size,
+                        imageUrls.size
                     )
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                DownloadOptionRow(
-                    icon = null,
-                    title = stringResource(R.string.options_download_images),
-                    subtitle = stringResource(R.string.options_images_section_description, media.imageUrls.size),
-                    badge = null,
-                    accent = colors.accent,
-                    onClick = {
-                        onDismiss()
-                        onDownloadImages(destination)
-                    },
-                    modifier = Modifier.testTag("option_images")
-                )
+                if (platform == Platform.TIKTOK) {
+                    SlideshowImageSelector(
+                        imageUrls = imageUrls,
+                        selectedIndexes = selectedImageIndexes,
+                        onSelectionChanged = { selectedImageIndexes = it },
+                        modifier = Modifier.testTag("slideshow_selector")
+                    )
+                    Button(
+                        onClick = {
+                            val selectedUrls = imageUrls.filterIndexed { index, _ ->
+                                index in selectedImageIndexes
+                            }
+                            onDismiss()
+                            onDownloadImages(selectedUrls, destination)
+                        },
+                        enabled = selectedImageIndexes.isNotEmpty(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("option_download_selected_images")
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.slideshow_download_selected,
+                                selectedImageIndexes.size
+                            )
+                        )
+                    }
+                } else {
+                    DownloadOptionRow(
+                        icon = null,
+                        title = stringResource(R.string.options_download_images),
+                        subtitle = stringResource(
+                            R.string.options_images_section_description,
+                            imageUrls.size
+                        ),
+                        badge = null,
+                        accent = colors.accent,
+                        onClick = {
+                            onDismiss()
+                            onDownloadImages(imageUrls, destination)
+                        },
+                        modifier = Modifier.testTag("option_images")
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
             }
 

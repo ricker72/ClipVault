@@ -64,6 +64,7 @@ import io.github.ricker72.clipvault.data.DownloadLabelSpec
 import io.github.ricker72.clipvault.data.DownloadLauncher
 import io.github.ricker72.clipvault.data.DownloadMedia
 import io.github.ricker72.clipvault.data.DownloadPreview
+import io.github.ricker72.clipvault.data.DownloadRegistry
 import io.github.ricker72.clipvault.data.DownloadSource
 import io.github.ricker72.clipvault.data.MediaFile
 import io.github.ricker72.clipvault.data.ExternalFallbackPolicy
@@ -81,6 +82,8 @@ import io.github.ricker72.clipvault.data.FacebookUrlNormalizer
 import io.github.ricker72.clipvault.data.TikTokUrlNormalizer
 import io.github.ricker72.clipvault.data.YouTubeResolver
 import io.github.ricker72.clipvault.data.buildDownloadPreview
+import io.github.ricker72.clipvault.data.downloadRecord
+import io.github.ricker72.clipvault.data.imageExtensionFromUrl
 import io.github.ricker72.clipvault.data.detectPlatform
 import io.github.ricker72.clipvault.data.extractSingleUrl
 import io.github.ricker72.clipvault.data.extractUrl
@@ -445,19 +448,42 @@ internal fun HomeScreen(
         }
     }
 
-    fun enqueueImages(destination: SaveDestination = SaveDestination.PRIVATE_VAULT) {
+    fun enqueueImages(
+        selectedUrls: List<String>,
+        destination: SaveDestination = SaveDestination.PRIVATE_VAULT
+    ) {
         val current = media ?: return
+        val urls = selectedUrls.distinct().filter { it.isNotBlank() }
+        if (urls.isEmpty()) return
         if (destination == SaveDestination.PRIVATE_VAULT) {
-            QuickEnqueueUseCase(context).enqueueImagesPrivate(
-                platformName = platform.name,
-                media = current,
-                onDownloadStarted = onDownloadStarted,
-                onError = { error -> Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() } }
-            )
+            scope.launch {
+                QuickEnqueueUseCase(context).enqueueImagesPrivate(
+                    platformName = platform.name,
+                    media = current,
+                    imageUrls = urls,
+                    onDownloadStarted = onDownloadStarted,
+                    onAdditionalDownloadStarted = { imagePlatform, source, spec, preview, label ->
+                        DownloadRegistry.add(
+                            context,
+                            downloadRecord(
+                                platform = imagePlatform,
+                                source = source,
+                                label = label,
+                                preview = preview,
+                                labelSpec = spec
+                            )
+                        )
+                    },
+                    onError = { error ->
+                        Handler(Looper.getMainLooper()).post {
+                            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                )
+            }
             return
         }
-        val urls = current.imageUrls.ifEmpty { listOfNotNull(current.posterUrl) }
-        if (urls.isEmpty()) return
+
         ensureNotifications()
         val allowedHosts = AllowedHosts.forPlatform(platform)
         val timestamp = System.currentTimeMillis()
@@ -468,7 +494,13 @@ internal fun HomeScreen(
             DownloadLauncher.enqueue(
                 context,
                 imageUrl,
-                mediaFileName(platform, DownloadFormat.IMAGE, "jpg", timestamp, index + 1),
+                mediaFileName(
+                    platform,
+                    DownloadFormat.IMAGE,
+                    imageExtensionFromUrl(imageUrl),
+                    timestamp,
+                    index + 1
+                ),
                 context.getString(R.string.download_description_image, index + 1, urls.size),
                 allowedHosts
             ).onSuccess { ids += it }.onFailure(::notifyEnqueueError)

@@ -5,9 +5,11 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.storage.PrivateDownloadCoordinator
+import io.github.ricker72.clipvault.data.imageExtensionFromUrl
 import io.github.ricker72.clipvault.service.HdDownloadRequest
 import io.github.ricker72.clipvault.service.HdDownloadService
 import io.github.ricker72.clipvault.ui.technicalLabel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -91,42 +93,60 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         onError = onError
     )
 
-    fun enqueueImagesPrivate(
+    suspend fun enqueueImagesPrivate(
         platformName: String,
         media: DownloadMedia,
+        imageUrls: List<String> = media.imageUrls.ifEmpty { listOfNotNull(media.posterUrl) },
         onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
+        onAdditionalDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit = { _, _, _, _, _ -> },
         onError: (String) -> Unit = {}
     ): Boolean {
-        val urls = media.imageUrls.ifEmpty { listOfNotNull(media.posterUrl) }
+        val urls = imageUrls.distinct().filter { it.isNotBlank() }
         if (urls.isEmpty()) {
             onError(context.getString(R.string.toast_no_media))
             return false
         }
-        // The first version keeps the operation atomic: all selected images must
-        // be saved successfully or the caller receives an error before registering.
+
         val platform = Platform.from(platformName)
-        val itemId = UUID.randomUUID().toString()
         val allowedHosts = AllowedHosts.forPlatform(platform)
-        return runCatching {
-            urls.forEachIndexed { index, url ->
-                PrivateDownloadCoordinator(context).downloadHttps(
-                    url,
-                    "$itemId-$index",
-                    allowedHosts
-                )
+        val coordinator = PrivateDownloadCoordinator(context)
+        val saved = mutableListOf<Triple<String, String, String>>()
+        var firstFailure: Throwable? = null
+
+        urls.forEach { imageUrl ->
+            val itemId = UUID.randomUUID().toString()
+            runCatching {
+                val path = withContext(Dispatchers.IO) {
+                    coordinator.downloadHttps(imageUrl, itemId, allowedHosts)
+                }
+                saved += Triple(itemId, path, imageUrl)
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                if (firstFailure == null) firstFailure = error
             }
-            onDownloadStarted(
-                platform,
-                DownloadSource.Private(itemId, "vault:$itemId"),
-                DownloadLabelSpec.Images(urls.size),
-                buildDownloadPreview(media, DownloadFormat.IMAGE, urls.first()),
-                DownloadLabelSpec.Images(urls.size).technicalLabel()
-            )
-            true
-        }.getOrElse {
-            onError(it.message ?: context.getString(R.string.toast_download_start_failed))
-            false
         }
+
+        if (saved.isEmpty()) {
+            onError(firstFailure?.message ?: context.getString(R.string.toast_download_start_failed))
+            return false
+        }
+
+        saved.forEachIndexed { index, (itemId, path, imageUrl) ->
+            val spec = DownloadLabelSpec.Images(1)
+            val source = DownloadSource.Private(itemId, path)
+            val preview = buildDownloadPreview(media, DownloadFormat.IMAGE, imageUrl)
+            val label = spec.technicalLabel()
+            if (index == 0) {
+                onDownloadStarted(platform, source, spec, preview, label)
+            } else {
+                onAdditionalDownloadStarted(platform, source, spec, preview, label)
+            }
+        }
+
+        firstFailure?.let {
+            onError(it.message ?: context.getString(R.string.toast_download_start_failed))
+        }
+        return firstFailure == null
     }
 
     private fun enqueuePrivateSingle(
@@ -247,10 +267,11 @@ internal class QuickEnqueueUseCase(private val context: Context) {
         platformName: String,
         platformDisplayName: String,
         media: DownloadMedia,
+        imageUrls: List<String> = media.imageUrls.ifEmpty { listOfNotNull(media.posterUrl) },
         onDownloadStarted: (Platform, DownloadSource, DownloadLabelSpec, DownloadPreview, String) -> Unit,
         onError: (String) -> Unit = {}
     ): Boolean {
-        val urls = media.imageUrls.ifEmpty { listOfNotNull(media.posterUrl) }
+        val urls = imageUrls.distinct().filter { it.isNotBlank() }
         if (urls.isEmpty()) {
             onError(context.getString(R.string.toast_no_media))
             return false
@@ -268,7 +289,7 @@ internal class QuickEnqueueUseCase(private val context: Context) {
             DownloadLauncher.enqueue(
                 context,
                 imageUrl,
-                mediaFileName(platform, DownloadFormat.IMAGE, "jpg", timestamp, index + 1),
+                mediaFileName(platform, DownloadFormat.IMAGE, imageExtensionFromUrl(imageUrl), timestamp, index + 1),
                 context.getString(R.string.download_description_image, index + 1, urls.size),
                 allowedHosts
             ).onSuccess { ids += it }.onFailure { e ->

@@ -3,6 +3,7 @@ package io.github.ricker72.clipvault
 import io.github.ricker72.clipvault.data.DOWNLOAD_FOLDER
 import io.github.ricker72.clipvault.data.downloadRelativePath
 import io.github.ricker72.clipvault.data.mimeTypeFor
+import io.github.ricker72.clipvault.data.imageExtensionFromUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,6 +25,13 @@ class DownloadPathsTest {
     fun saneaElNombreParaNoCrearSubdirectorios() {
         assertEquals("clipvault/TikTok_1.jpg", downloadRelativePath("TikTok_1.jpg"))
         assertEquals("clipvault/a_b_c.mp4", downloadRelativePath("a/b\\c.mp4"))
+    }
+
+    @Test
+    fun conservaLaExtensionOriginalDeLaImagen() {
+        assertEquals("webp", imageExtensionFromUrl("https://cdn.example.test/photo.webp?size=full"))
+        assertEquals("png", imageExtensionFromUrl("https://cdn.example.test/photo.png"))
+        assertEquals("jpg", imageExtensionFromUrl("https://cdn.example.test/photo"))
     }
 
     @Test

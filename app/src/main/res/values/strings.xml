@@ -87,6 +87,12 @@
     <string name="options_video_row">Video %1$s</string>
     <string name="options_images_section">Images</string>
     <string name="options_images_section_description">%1$s · JPG</string>
+    <string name="slideshow_title">Slideshow images</string>
+    <string name="slideshow_description">Choose the original images you want to save.</string>
+    <string name="slideshow_select_all">Select all</string>
+    <string name="slideshow_select_none">Clear selection</string>
+    <string name="slideshow_selected_count">%1$d of %2$d selected</string>
+    <string name="slideshow_download_selected">Download selected (%1$d)</string>
     <string name="options_download_images">Download images</string>
     <string name="options_audio_section">Audio</string>
     <string name="options_audio_section_description">Extract the audio track</string>

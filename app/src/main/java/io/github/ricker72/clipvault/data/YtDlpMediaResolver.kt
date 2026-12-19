@@ -104,7 +104,7 @@ internal class YtDlpMediaResolver(
             Log.w(TAG, "No valid JSON payload found in yt-dlp output for: $url")
         }
 
-        return parseYtDlpJson(jsonPayload)
+        return parseYtDlpJson(jsonPayload, platform)
     }
 
     private fun selectJsonPayload(output: String): String {
@@ -114,7 +114,7 @@ internal class YtDlpMediaResolver(
         return candidate ?: output.trim()
     }
 
-    private fun parseYtDlpJson(json: String): DownloadMedia {
+    internal fun parseYtDlpJson(json: String, platform: Platform?): DownloadMedia {
         if (json.isBlank()) {
             Log.w(TAG, "parseYtDlpJson: Empty JSON, returning empty DownloadMedia")
             return DownloadMedia()
@@ -152,9 +152,12 @@ internal class YtDlpMediaResolver(
             val urlStr = jsonString(raw, "url") ?: continue
             val height = jsonInt(raw, "height")
             val width = jsonInt(raw, "width")
-            val filesize = jsonLong(raw, "filesize") ?: 0L
+            val filesize = jsonLong(raw, "filesize") ?: jsonLong(raw, "filesize_approx") ?: 0L
             val tbr = jsonLong(raw, "tbr") ?: 0L
             val formatId = jsonString(raw, "format_id") ?: ""
+            val formatNote = jsonString(raw, "format_note").orEmpty()
+            val preference = jsonInt(raw, "preference")
+            val quality = jsonInt(raw, "quality")
 
             val format = YtDlpFormat(
                 formatId = formatId,
@@ -166,7 +169,10 @@ internal class YtDlpMediaResolver(
                 width = width,
                 filesize = filesize,
                 tbr = tbr,
-                fps = jsonInt(raw, "fps")
+                fps = jsonInt(raw, "fps"),
+                formatNote = formatNote,
+                preference = preference,
+                quality = quality
             )
 
             Log.d(TAG, "Format: id=$formatId, ext=$ext, vcodec=$vcodec, acodec=$acodec, height=$height, width=$width, tbr=$tbr, hasUrl=${urlStr.isNotBlank()}")
@@ -183,13 +189,12 @@ internal class YtDlpMediaResolver(
 
         Log.d(TAG, "Video formats found: ${videoFormats.size}, Best audio: ${bestAudio?.formatId ?: "none"}")
 
-        if (videoFormats.isEmpty() && bestAudio == null) {
+        val uniqueVideo = selectYtDlpVideoFormats(videoFormats, platform)
+
+        if (uniqueVideo.isEmpty() && bestAudio == null) {
             Log.w(TAG, "No usable video formats or audio found")
             return DownloadMedia()
         }
-
-        videoFormats.sortByDescending { it.height }
-        val uniqueVideo = videoFormats.distinctBy { it.height }
 
         val qualities = mutableListOf<VideoQuality>()
         for (vf in uniqueVideo) {
@@ -260,6 +265,35 @@ internal class YtDlpMediaResolver(
     }
 }
 
+/**
+ * Selecciona una variante por resolución. TikTok filtra primero los formatos
+ * marcados/no reproducibles y desempata por preferencia de calidad y bitrate.
+ * Se mantiene como función pura para poder cubrir la política con tests JVM.
+ */
+internal fun selectYtDlpVideoFormats(
+    videoFormats: List<YtDlpFormat>,
+    platform: Platform?
+): List<YtDlpFormat> {
+    val selectable = if (platform == Platform.TIKTOK) {
+        videoFormats.filterNot { it.isWatermarkedOrUnplayableTikTok() }
+    } else {
+        videoFormats
+    }
+    val ordered = if (platform == Platform.TIKTOK) {
+        selectable.sortedWith(
+            compareByDescending<YtDlpFormat> { it.height }
+                .thenByDescending { it.quality }
+                .thenByDescending { tikTokCodecPreference(it.vcodec) }
+                .thenByDescending { it.preference }
+                .thenByDescending { it.tbr }
+                .thenByDescending { it.filesize }
+        )
+    } else {
+        selectable.sortedByDescending { it.height }
+    }
+    return ordered.distinctBy { it.height }
+}
+
 /** Formato extraído del JSON `--dump-json` de yt-dlp. */
 internal data class YtDlpFormat(
     val formatId: String,
@@ -271,5 +305,29 @@ internal data class YtDlpFormat(
     val width: Int,
     val filesize: Long,
     val tbr: Long,
-    val fps: Int
-)
+    val fps: Int,
+    val formatNote: String = "",
+    val preference: Int = 0,
+    val quality: Int = 0
+) {
+    fun isWatermarkedOrUnplayableTikTok(): Boolean {
+        val note = formatNote.lowercase()
+        val id = formatId.lowercase()
+        val codec = vcodec.lowercase()
+        return Regex("""\bwatermarked\b""").containsMatchIn(note) ||
+            note.contains("unplayable") ||
+            id == "download" ||
+            id == "download_addr" ||
+            codec.contains("bytevc2") ||
+            codec.contains("h266") ||
+            codec.contains("vvc")
+    }
+}
+
+private fun tikTokCodecPreference(codec: String): Int = when {
+    codec.contains("h264", ignoreCase = true) || codec.contains("avc", ignoreCase = true) -> 2
+    codec.contains("h265", ignoreCase = true) ||
+        codec.contains("hevc", ignoreCase = true) ||
+        codec.contains("bytevc1", ignoreCase = true) -> 1
+    else -> 0
+}

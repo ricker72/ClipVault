@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.ui.FallbackConsentDialog
 import io.github.ricker72.clipvault.ui.components.preview.DownloadOptionRow
+import io.github.ricker72.clipvault.ui.components.preview.SlideshowImageSelector
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
 /**
@@ -40,6 +41,12 @@ internal fun QuickDownloadSheet(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var requestInFlight by remember { mutableStateOf(false) }
     var showFallbackDialog by remember { mutableStateOf(false) }
+    val readyImages = (uiState as? ShareSheetUiState.Ready)?.media?.let {
+        it.imageUrls
+    }.orEmpty()
+    var selectedImageIndexes by remember(readyImages) {
+        mutableStateOf(readyImages.indices.toSet())
+    }
 
     when (uiState) {
         is ShareSheetUiState.NeedsExternalConsent -> showFallbackDialog = true
@@ -138,6 +145,35 @@ internal fun QuickDownloadSheet(
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                             )
+                        }
+
+                        if (readyImages.isNotEmpty() && state.platform == io.github.ricker72.clipvault.data.Platform.TIKTOK) {
+                            SlideshowImageSelector(
+                                imageUrls = readyImages,
+                                selectedIndexes = selectedImageIndexes,
+                                onSelectionChanged = { selectedImageIndexes = it },
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Button(
+                                onClick = {
+                                    if (requestInFlight) return@Button
+                                    requestInFlight = true
+                                    viewModel.onQuickDownloadImages(
+                                        readyImages.filterIndexed { index, _ ->
+                                            index in selectedImageIndexes
+                                        }
+                                    )
+                                },
+                                enabled = !requestInFlight && selectedImageIndexes.isNotEmpty(),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.slideshow_download_selected,
+                                        selectedImageIndexes.size
+                                    )
+                                )
+                            }
                         }
 
                         if (state.media.hasAudio) {

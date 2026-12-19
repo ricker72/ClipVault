@@ -24,8 +24,18 @@ private val API_DATA_PATTERN = Regex(
 private data class TikTokVariant(
     val url: String,
     val qualityHeight: Int,
-    val codec: String
+    val codec: String,
+    val bitrate: Long,
+    val sizeBytes: Long
 )
+
+private data class TikTokUrlKey(
+    val codec: String,
+    val height: Int,
+    val bitrate: Long
+)
+
+private val TIKTOK_URL_KEY_PATTERN = Regex("""v[^_]+_([^_]+)_(\d{3,4})p_(\d+)""")
 
 /**
  * Método propio de TikTok: lee la página pública y extrae los medios que la
@@ -67,24 +77,31 @@ internal fun parseTikTokNativePage(html: String): DownloadMedia {
     val video = item?.let { findJsonObject(it, "video") }
     val bitrateQualities = video?.let(::buildBitrateQualities).orEmpty()
 
-    val directDownload = trusted(video?.let { jsonString(it, "downloadAddr") })
     val directPlay = trusted(video?.let { jsonString(it, "playAddr") })
-    val fallback = directDownload ?: directPlay
-    val fallbackQuality = fallback?.let {
-        val height = shortestSide(video, "width", "height")
-        VideoQuality(label = qualityLabel(height), height = height, videoUrl = it)
-    }
+    val fallbackCodec = video?.let { jsonString(it, "CodecType") }.orEmpty().lowercase()
+    val fallbackIsUnsupported = fallbackCodec.isUnsupportedTikTokCodec() ||
+        video?.let { jsonBoolean(it, "isBytevc2") || jsonBoolean(it, "is_bytevc2") } == true
+    val fallbackQuality = directPlay
+        ?.takeUnless { fallbackIsUnsupported }
+        ?.let {
+            val height = shortestSide(video, "width", "height")
+            VideoQuality(label = qualityLabel(height), height = height, videoUrl = it)
+        }
 
     val qualities = (bitrateQualities + listOfNotNull(fallbackQuality))
         .distinctBy { it.videoUrl }
         .sortedByDescending { it.height }
+        .distinctBy { it.height }
 
     val imageUrls = parseHdImageUrls(html)
     val cover = trusted(video?.let { jsonString(it, "cover") })
     val poster = cover ?: imageUrls.firstOrNull()
 
     val music = item?.let { findJsonObject(it, "music") }
-    val audioUrl = trusted(music?.let { jsonString(it, "playUrl") })
+    // Si TikTok sólo expone downloadAddr para un vídeo, permite que yt-dlp busque
+    // una fuente limpia en lugar de devolver una descarga que sólo contiene audio.
+    val audioOnlyFallback = video != null && qualities.isEmpty() && imageUrls.isEmpty()
+    val audioUrl = if (audioOnlyFallback) null else trusted(music?.let { jsonString(it, "playUrl") })
 
     val author = item?.let { findJsonObject(it, "author") }
     val authorName = author?.let { jsonString(it, "uniqueId") }
@@ -94,7 +111,7 @@ internal fun parseTikTokNativePage(html: String): DownloadMedia {
     val height = video?.let { jsonInt(it, "height") } ?: 0
     return DownloadMedia(
         videoUrl = qualities.firstOrNull()?.videoUrl,
-        previewUrl = qualities.minByOrNull { it.height }?.videoUrl ?: fallback,
+        previewUrl = qualities.minByOrNull { it.height }?.videoUrl,
         posterUrl = poster,
         mp3Url = audioUrl,
         audioExtension = audioUrl?.let(::audioExtension) ?: "m4a",
@@ -126,28 +143,66 @@ private fun buildBitrateQualities(video: String): List<VideoQuality> {
             val url = jsonStringArray(play, "UrlList")
                 .firstOrNull { AllowedHosts.isAllowed(it, allowed) }
                 ?: return@mapNotNull null
+            val urlKey = parseTikTokUrlKey(jsonString(play, "UrlKey"))
             val geom = findJsonObject(entry, "Geom")
             val height = shortestSide(geom ?: entry, "Width", "Height")
                 .takeIf { it > 0 }
+                ?: urlKey?.height
                 ?: (jsonLong(play, "Height")?.toInt() ?: 0)
+            val codec = jsonString(entry, "CodecType")
+                ?.takeIf { it.isNotBlank() }
+                ?.lowercase()
+                ?: urlKey?.codec.orEmpty()
+            if (codec.isUnsupportedTikTokCodec()) return@mapNotNull null
+
             TikTokVariant(
                 url = url,
                 qualityHeight = height,
-                codec = jsonString(entry, "CodecType").orEmpty().lowercase()
+                codec = codec,
+                bitrate = jsonLong(entry, "Bitrate")
+                    ?: jsonLong(entry, "bit_rate")
+                    ?: jsonLong(entry, "bitrate")
+                    ?: urlKey?.bitrate
+                    ?: 0L,
+                sizeBytes = jsonLong(play, "DataSize")
+                    ?: jsonLong(entry, "DataSize")
+                    ?: 0L
             )
         }
-        .groupBy { it.qualityHeight }
-        .mapNotNull { (height, equal) ->
-            val best = equal.firstOrNull { it.codec == "h264" } ?: equal.firstOrNull()
-            best?.let {
-                VideoQuality(
-                    label = qualityLabel(height),
-                    height = height,
-                    videoUrl = it.url
-                )
-            }
+        .distinctBy { it.url }
+        .sortedWith(
+            compareByDescending<TikTokVariant> { it.qualityHeight }
+                .thenByDescending { it.codec.tikTokCodecPreference() }
+                .thenByDescending { it.bitrate }
+                .thenByDescending { it.sizeBytes }
+        )
+        .distinctBy { it.qualityHeight }
+        .map { variant ->
+            VideoQuality(
+                label = qualityLabel(variant.qualityHeight),
+                height = variant.qualityHeight,
+                videoUrl = variant.url,
+                sizeBytes = variant.sizeBytes
+            )
         }
-        .sortedByDescending { it.height }
+}
+
+private fun parseTikTokUrlKey(value: String?): TikTokUrlKey? {
+    val match = value?.let(TIKTOK_URL_KEY_PATTERN::find) ?: return null
+    return TikTokUrlKey(
+        codec = match.groupValues[1].lowercase(),
+        height = match.groupValues[2].toIntOrNull() ?: 0,
+        bitrate = match.groupValues[3].toLongOrNull() ?: 0L
+    )
+}
+
+private fun String.isUnsupportedTikTokCodec(): Boolean =
+    contains("bytevc2") || contains("h266") || contains("vvc")
+
+private fun String.tikTokCodecPreference(): Int = when {
+    contains("h264") || contains("avc") -> 2
+    contains("h265") || contains("hevc") || contains("bytevc1") -> 1
+    else -> 0
 }
 
 /** Para vídeos verticales la calidad útil es el lado corto (1080p, no 1920p). */
