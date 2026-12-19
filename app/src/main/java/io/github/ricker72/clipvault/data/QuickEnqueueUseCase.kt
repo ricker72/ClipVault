@@ -9,6 +9,7 @@ import io.github.ricker72.clipvault.data.imageExtensionFromUrl
 import io.github.ricker72.clipvault.service.HdDownloadRequest
 import io.github.ricker72.clipvault.service.HdDownloadService
 import io.github.ricker72.clipvault.ui.technicalLabel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -120,6 +121,7 @@ internal class QuickEnqueueUseCase(private val context: Context) {
                 }
                 saved += Triple(itemId, path, imageUrl)
             }.onFailure { error ->
+                if (error is CancellationException) throw error
                 if (firstFailure == null) firstFailure = error
             }
         }
