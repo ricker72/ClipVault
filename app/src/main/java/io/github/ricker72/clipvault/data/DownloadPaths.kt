@@ -42,7 +42,7 @@ internal fun mediaFileName(
 /** Preserve the original format returned by the image CDN instead of renaming it to JPG. */
 internal fun imageExtensionFromUrl(url: String): String {
     val extension = runCatching {
-        URI(url).path.substringAfterLast('.', "").lowercase()
+        URI(url).path.orEmpty().substringAfterLast('.', "").lowercase()
     }.getOrDefault("")
     return when (extension) {
         "jpg", "jpeg", "png", "webp", "avif", "gif" -> extension

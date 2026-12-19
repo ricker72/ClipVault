@@ -86,7 +86,7 @@ internal fun DownloadOptionsSheet(
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var destination by rememberSaveable { mutableStateOf(SaveDestination.PRIVATE_VAULT) }
-    val imageUrls = media.imageUrls.ifEmpty { listOfNotNull(media.posterUrl) }
+    val imageUrls = media.imageUrls
     var selectedImageIndexes by remember(imageUrls) {
         mutableStateOf(imageUrls.indices.toSet())
     }

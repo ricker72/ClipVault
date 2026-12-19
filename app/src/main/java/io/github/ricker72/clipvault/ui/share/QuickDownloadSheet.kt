@@ -42,7 +42,7 @@ internal fun QuickDownloadSheet(
     var requestInFlight by remember { mutableStateOf(false) }
     var showFallbackDialog by remember { mutableStateOf(false) }
     val readyImages = (uiState as? ShareSheetUiState.Ready)?.media?.let {
-        it.imageUrls.ifEmpty { listOfNotNull(it.posterUrl) }
+        it.imageUrls
     }.orEmpty()
     var selectedImageIndexes by remember(readyImages) {
         mutableStateOf(readyImages.indices.toSet())
