@@ -361,6 +361,27 @@ class NativeParsingTest {
     }
 
     @Test
+    fun tiktokPrefiereH264SobreH265EnLaMismaResolucion() {
+        val h265 = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-h265-high-bitrate.mp4"))
+        val h264 = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-h264.mp4"))
+        val page = """
+            <script type="application/json">
+            {"itemStruct":{"video":{"bitrateInfo":[
+              {"CodecType":"h265","Bitrate":8500000,"Geom":{"Width":1080,"Height":1920},
+               "PlayAddr":{"UrlList":["$h265"]}},
+              {"CodecType":"h264","Bitrate":1800000,"Geom":{"Width":1080,"Height":1920},
+               "PlayAddr":{"UrlList":["$h264"]}}
+            ]}}}
+            </script>
+        """.trimIndent()
+
+        val media = parseTikTokNativePage(page)
+
+        assertEquals(TestUrls.cdn("video/1080-h264.mp4"), media.videoUrl)
+        assertEquals(1, media.videoQualities.size)
+    }
+
+    @Test
     fun tiktokIncluyePlayAddrSiOfreceMayorResolucionQueBitrateInfo() {
         val direct = TestUrls.jsonEscaped(TestUrls.cdn("video/1440-direct.mp4"))
         val lower = TestUrls.jsonEscaped(TestUrls.cdn("video/1080-bitrate.mp4"))
