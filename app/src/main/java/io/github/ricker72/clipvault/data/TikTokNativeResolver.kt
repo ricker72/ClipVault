@@ -112,7 +112,7 @@ internal fun parseTikTokNativePage(html: String): DownloadMedia {
     val height = video?.let { jsonInt(it, "height") } ?: 0
     return DownloadMedia(
         videoUrl = qualities.firstOrNull()?.videoUrl,
-        previewUrl = qualities.minByOrNull { it.height }?.videoUrl ?: fallback,
+        previewUrl = qualities.minByOrNull { it.height }?.videoUrl,
         posterUrl = poster,
         mp3Url = audioUrl,
         audioExtension = audioUrl?.let(::audioExtension) ?: "m4a",
