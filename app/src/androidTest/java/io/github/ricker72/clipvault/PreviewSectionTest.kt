@@ -33,6 +33,7 @@ class PreviewSectionTest {
 
     private fun setPreview(
         media: DownloadMedia,
+        platform: Platform = Platform.YOUTUBE,
         onDownloadVideo: (VideoQuality, SaveDestination) -> Unit = { _, _ -> },
         onDownloadAudio: (SaveDestination) -> Unit = {},
         onDownloadImages: (List<String>, SaveDestination) -> Unit = { _, _ -> }
@@ -46,7 +47,7 @@ class PreviewSectionTest {
                 ) {
                     PreviewSection(
                         media = media,
-                        platform = Platform.YOUTUBE,
+                        platform = platform,
                         onDownloadVideo = onDownloadVideo,
                         onDownloadAudio = onDownloadAudio,
                         onDownloadImages = onDownloadImages
@@ -106,6 +107,7 @@ class PreviewSectionTest {
                 ),
                 title = "Slideshow"
             ),
+            platform = Platform.TIKTOK,
             onDownloadImages = { urls, _ -> selectedImages = urls }
         )
 
