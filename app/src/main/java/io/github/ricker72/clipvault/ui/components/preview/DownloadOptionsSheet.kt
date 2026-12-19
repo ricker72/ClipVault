@@ -17,20 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -66,10 +52,6 @@ import io.github.ricker72.clipvault.ui.components.StatusPill
 import io.github.ricker72.clipvault.ui.components.brandColor
 import io.github.ricker72.clipvault.ui.theme.LocalAppColors
 
-/**
- * Hoja de descargas: reune todas las calidades, el audio y las imagenes en un
- * unico lugar. Cada fila conserva el flujo de encolado existente.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DownloadOptionsSheet(
@@ -78,7 +60,7 @@ internal fun DownloadOptionsSheet(
     onDismiss: () -> Unit,
     onDownloadVideo: (VideoQuality, SaveDestination) -> Unit,
     onDownloadAudio: (SaveDestination) -> Unit,
-    onDownloadImages: (SaveDestination) -> Unit
+    onDownloadImages: (List<String>, SaveDestination) -> Unit
 ) {
     val colors = LocalAppColors.current
     val accent = platform.brandColor
@@ -158,28 +140,14 @@ internal fun DownloadOptionsSheet(
 
             if (media.hasImages) {
                 Spacer(modifier = Modifier.height(6.dp))
-                SectionHeader(
-                    title = stringResource(R.string.options_images_section),
-                    subtitle = pluralStringResource(
-                        R.plurals.download_label_images,
-                        media.imageUrls.size,
-                        media.imageUrls.size
-                    )
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                DownloadOptionRow(
-                    icon = null,
-                    title = stringResource(R.string.options_download_images),
-                    subtitle = stringResource(R.string.options_images_section_description, media.imageUrls.size),
-                    badge = null,
+                SlideshowImagePicker(
+                    imageUrls = media.imageUrls,
                     accent = colors.accent,
-                    onClick = {
+                    onDownload = { urls ->
                         onDismiss()
-                        onDownloadImages(destination)
-                    },
-                    modifier = Modifier.testTag("option_images")
+                        onDownloadImages(urls, destination)
+                    }
                 )
-                Spacer(modifier = Modifier.height(8.dp))
             }
 
             if (media.hasAudio) {
