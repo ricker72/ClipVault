@@ -90,7 +90,7 @@ class YtDlpMediaResolverTest {
           "url":"$url",
           "ext":"mp4",
           "vcodec":"$codec",
-          "acodec":"none",
+          "acodec":"aac",
           "height":$height,
           "width":${height * 9 / 16},
           "tbr":$bitrate,
