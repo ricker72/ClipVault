@@ -35,7 +35,7 @@ class PreviewSectionTest {
         media: DownloadMedia,
         onDownloadVideo: (VideoQuality, SaveDestination) -> Unit = { _, _ -> },
         onDownloadAudio: (SaveDestination) -> Unit = {},
-        onDownloadImages: (SaveDestination) -> Unit = {}
+        onDownloadImages: (List<String>, SaveDestination) -> Unit = { _, _ -> }
     ) {
         composeRule.setContent {
             ClipVaultTheme {
@@ -92,6 +92,33 @@ class PreviewSectionTest {
 
         composeRule.onNodeWithTag("quality_row_1080p").performClick()
         composeRule.runOnIdle { assertEquals("1080p", selected?.label) }
+    }
+
+    @Test
+    fun elModoSlideshowPermiteDescargarSoloLasImagenesSeleccionadas() {
+        var selectedImages: List<String> = emptyList()
+        setPreview(
+            media = DownloadMedia(
+                imageUrls = listOf(
+                    "https://example.com/1.jpg",
+                    "https://example.com/2.jpg",
+                    "https://example.com/3.jpg"
+                ),
+                title = "Slideshow"
+            ),
+            onDownloadImages = { urls, _ -> selectedImages = urls }
+        )
+
+        composeRule.onNodeWithTag("preview_download_cta").performScrollTo().performClick()
+        composeRule.onNodeWithTag("slideshow_image_1").performScrollTo().performClick()
+        composeRule.onNodeWithTag("option_download_selected_images").performScrollTo().performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf("https://example.com/1.jpg", "https://example.com/3.jpg"),
+                selectedImages
+            )
+        }
     }
 
     @Test

@@ -51,7 +51,7 @@ internal fun PreviewSection(
     platform: Platform,
     onDownloadVideo: (VideoQuality, SaveDestination) -> Unit,
     onDownloadAudio: (SaveDestination) -> Unit,
-    onDownloadImages: (SaveDestination) -> Unit,
+    onDownloadImages: (List<String>, SaveDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
