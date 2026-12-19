@@ -147,7 +147,7 @@ internal fun QuickDownloadSheet(
                             )
                         }
 
-                        if (readyImages.isNotEmpty()) {
+                        if (readyImages.isNotEmpty() && state.platform == io.github.ricker72.clipvault.data.Platform.TIKTOK) {
                             SlideshowImageSelector(
                                 imageUrls = readyImages,
                                 selectedIndexes = selectedImageIndexes,

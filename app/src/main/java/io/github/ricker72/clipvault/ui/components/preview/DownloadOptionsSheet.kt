@@ -173,30 +173,48 @@ internal fun DownloadOptionsSheet(
                     )
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                SlideshowImageSelector(
-                    imageUrls = imageUrls,
-                    selectedIndexes = selectedImageIndexes,
-                    onSelectionChanged = { selectedImageIndexes = it },
-                    modifier = Modifier.testTag("slideshow_selector")
-                )
-                Button(
-                    onClick = {
-                        val selectedUrls = imageUrls.filterIndexed { index, _ ->
-                            index in selectedImageIndexes
-                        }
-                        onDismiss()
-                        onDownloadImages(selectedUrls, destination)
-                    },
-                    enabled = selectedImageIndexes.isNotEmpty(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("option_download_selected_images")
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.slideshow_download_selected,
-                            selectedImageIndexes.size
+                if (platform == Platform.TIKTOK) {
+                    SlideshowImageSelector(
+                        imageUrls = imageUrls,
+                        selectedIndexes = selectedImageIndexes,
+                        onSelectionChanged = { selectedImageIndexes = it },
+                        modifier = Modifier.testTag("slideshow_selector")
+                    )
+                    Button(
+                        onClick = {
+                            val selectedUrls = imageUrls.filterIndexed { index, _ ->
+                                index in selectedImageIndexes
+                            }
+                            onDismiss()
+                            onDownloadImages(selectedUrls, destination)
+                        },
+                        enabled = selectedImageIndexes.isNotEmpty(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("option_download_selected_images")
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.slideshow_download_selected,
+                                selectedImageIndexes.size
+                            )
                         )
+                    }
+                } else {
+                    DownloadOptionRow(
+                        icon = null,
+                        title = stringResource(R.string.options_download_images),
+                        subtitle = stringResource(
+                            R.string.options_images_section_description,
+                            imageUrls.size
+                        ),
+                        badge = null,
+                        accent = colors.accent,
+                        onClick = {
+                            onDismiss()
+                            onDownloadImages(imageUrls, destination)
+                        },
+                        modifier = Modifier.testTag("option_images")
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
