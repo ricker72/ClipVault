@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_download_selected_images">Descargar seleccionadas</string>
+    <string name="options_download_selected_images_subtitle">%1$d seleccionadas · máxima calidad</string>
+    <string name="options_select_all_images">Seleccionar todas</string>
+    <string name="options_images_select_subtitle">%1$d de %2$d seleccionadas · HD</string>
+</resources>
