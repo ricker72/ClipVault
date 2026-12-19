@@ -76,6 +76,12 @@
     <string name="options_video_row">Vídeo %1$s</string>
     <string name="options_images_section">Imágenes</string>
     <string name="options_images_section_description">%1$s en JPG</string>
+    <string name="slideshow_title">Modo slideshow</string>
+    <string name="slideshow_description">Elige qué imágenes originales quieres guardar.</string>
+    <string name="slideshow_select_all">Seleccionar todas</string>
+    <string name="slideshow_select_none">Quitar selección</string>
+    <string name="slideshow_selected_count">%1$d de %2$d seleccionadas</string>
+    <string name="slideshow_download_selected">Descargar seleccionadas (%1$d)</string>
     <string name="options_download_images">Descargar imágenes</string>
     <string name="options_audio_section">Audio</string>
     <string name="options_audio_section_description">Extrae la pista de audio</string>
