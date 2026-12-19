@@ -37,12 +37,12 @@ internal fun extractTikTokUrl(text: String): String? {
 }
 
 private fun decodeHtml(value: String): String = value
-    .replace("&amp;", "&")
-    .replace("&quot;", "\"")
+    .replace("&", "&")
+    .replace(""", "\"")
     .replace("&#39;", "'")
-    .replace("&apos;", "'")
-    .replace("&lt;", "<")
-    .replace("&gt;", ">")
+    .replace("'", "'")
+    .replace("<", "<")
+    .replace(">", ">")
     .replace("&nbsp;", " ")
 
 private fun cleanUrl(value: String): String = decodeHtml(value).trimEnd(';', ',', '.')
@@ -88,12 +88,32 @@ private fun extractImagesArray(body: String): String? {
 private fun decodeJsonEscapes(value: String): String = value
     .replace("\\u002F", "/", ignoreCase = true)
     .replace("\\/", "/")
-    .replace("&amp;", "&")
+    .replace("&", "&")
+
+/**
+ * Puntuación heurística de calidad para una URL de imagen de TikTok.
+ * Prefiere originales / display sin parámetros de miniatura y resoluciones altas.
+ */
+private fun imageUrlQualityScore(url: String): Int {
+    val lower = url.lowercase()
+    var score = 0
+    if ("~tplv" !in lower && "resize" !in lower && "crop" !in lower) score += 50
+    if ("original" in lower || "origin" in lower) score += 40
+    if ("display" in lower) score += 20
+    if ("thumb" in lower || "cover" in lower || "300x" in lower || "405x" in lower) score -= 40
+    val dim = Regex("(\\d{3,4})x(\\d{3,4})").find(lower)
+    if (dim != null) {
+        val w = dim.groupValues[1].toIntOrNull() ?: 0
+        val h = dim.groupValues[2].toIntOrNull() ?: 0
+        score += minOf(w, h).coerceAtMost(2000) / 10
+    }
+    score += (url.length / 50).coerceAtMost(10)
+    return score
+}
 
 /**
  * Extrae las imágenes originales de un post de fotos de TikTok desde el HTML de la
- * página pública. Las miniaturas del servicio son de 300x605; aquí vienen en resolucion
- * completa. Es una petición HTTP normal, no abre navegador.
+ * página pública. Elige por slide la URL de mayor calidad (sin miniatura).
  */
 internal fun parseHdImageUrls(pageHtml: String): List<String> {
     val matcher = SCRIPT_PATTERN.matcher(pageHtml)
@@ -104,14 +124,16 @@ internal fun parseHdImageUrls(pageHtml: String): List<String> {
         val result = mutableListOf<String>()
         val lists = URL_LIST_PATTERN.matcher(imagesArray)
         while (lists.find()) {
+            val candidates = mutableListOf<String>()
             val urls = JSON_URL_PATTERN.matcher(lists.group(1).orEmpty())
             while (urls.find()) {
                 val url = decodeJsonEscapes(urls.group(1).orEmpty())
                 if (url.startsWith(HTTPS_PREFIX, ignoreCase = true) && isCdnUrl(url)) {
-                    if (url !in result) result += url
-                    break
+                    candidates += url
                 }
             }
+            val best = candidates.maxByOrNull(::imageUrlQualityScore)
+            if (best != null && best !in result) result += best
         }
         if (result.isNotEmpty()) return result
     }
