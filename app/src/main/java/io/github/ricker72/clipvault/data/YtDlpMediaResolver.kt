@@ -189,24 +189,7 @@ internal class YtDlpMediaResolver(
 
         Log.d(TAG, "Video formats found: ${videoFormats.size}, Best audio: ${bestAudio?.formatId ?: "none"}")
 
-        val selectableVideoFormats = if (platform == Platform.TIKTOK) {
-            videoFormats.filterNot { it.isWatermarkedOrUnplayableTikTok() }
-        } else {
-            videoFormats
-        }
-        val orderedVideoFormats = if (platform == Platform.TIKTOK) {
-            selectableVideoFormats.sortedWith(
-                compareByDescending<YtDlpFormat> { it.height }
-                    .thenByDescending { it.quality }
-                    .thenByDescending { tikTokCodecPreference(it.vcodec) }
-                    .thenByDescending { it.preference }
-                    .thenByDescending { it.tbr }
-                    .thenByDescending { it.filesize }
-            )
-        } else {
-            selectableVideoFormats.sortedByDescending { it.height }
-        }
-        val uniqueVideo = orderedVideoFormats.distinctBy { it.height }
+        val uniqueVideo = selectYtDlpVideoFormats(videoFormats, platform)
 
         if (uniqueVideo.isEmpty() && bestAudio == null) {
             Log.w(TAG, "No usable video formats or audio found")
@@ -280,6 +263,35 @@ internal class YtDlpMediaResolver(
             "$minutes:${remaining.toString().padStart(2, '0')}"
         }
     }
+}
+
+/**
+ * Selecciona una variante por resolución. TikTok filtra primero los formatos
+ * marcados/no reproducibles y desempata por preferencia de calidad y bitrate.
+ * Se mantiene como función pura para poder cubrir la política con tests JVM.
+ */
+internal fun selectYtDlpVideoFormats(
+    videoFormats: List<YtDlpFormat>,
+    platform: Platform?
+): List<YtDlpFormat> {
+    val selectable = if (platform == Platform.TIKTOK) {
+        videoFormats.filterNot { it.isWatermarkedOrUnplayableTikTok() }
+    } else {
+        videoFormats
+    }
+    val ordered = if (platform == Platform.TIKTOK) {
+        selectable.sortedWith(
+            compareByDescending<YtDlpFormat> { it.height }
+                .thenByDescending { it.quality }
+                .thenByDescending { tikTokCodecPreference(it.vcodec) }
+                .thenByDescending { it.preference }
+                .thenByDescending { it.tbr }
+                .thenByDescending { it.filesize }
+        )
+    } else {
+        selectable.sortedByDescending { it.height }
+    }
+    return ordered.distinctBy { it.height }
 }
 
 /** Formato extraído del JSON `--dump-json` de yt-dlp. */
