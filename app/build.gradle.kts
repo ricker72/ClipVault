@@ -92,6 +92,12 @@ android {
         compose = true
     }
 
+    // Android framework calls are stubbed in local JVM tests; return safe defaults
+    // so pure Kotlin logic tests can execute without a device or Robolectric.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
