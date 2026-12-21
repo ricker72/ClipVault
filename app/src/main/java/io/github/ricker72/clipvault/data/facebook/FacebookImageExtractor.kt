@@ -45,8 +45,9 @@ internal object FacebookImageExtractor {
         extractFromMetaTags(html, META_IMAGE_SECURE_PATTERN, urls, seen)
 
         // 2. img src attributes que apunten a CDN de Facebook
-        IMG_SRC_PATTERN.matcher(html).results().forEach { match ->
-            val raw = match.group(1)
+        val imageMatcher = IMG_SRC_PATTERN.matcher(html)
+        while (imageMatcher.find()) {
+            val raw = imageMatcher.group(1) ?: continue
             val decoded = decodeHtmlEntities(raw).trim()
             if (isValidFbCdnImage(decoded) && seen.add(decoded)) {
                 urls.add(decoded)
@@ -54,8 +55,9 @@ internal object FacebookImageExtractor {
         }
 
         // 3. Buscar cualquier URL de fbcdn.net en el HTML (fallback para JSON incrustado)
-        FB_CDN_PATTERN.matcher(html).results().forEach { match ->
-            val raw = match.group()
+        val cdnMatcher = FB_CDN_PATTERN.matcher(html)
+        while (cdnMatcher.find()) {
+            val raw = cdnMatcher.group()
             val decoded = decodeHtmlEntities(raw).trim()
             if (isValidFbCdnImage(decoded) && seen.add(decoded)) {
                 urls.add(decoded)
@@ -71,8 +73,9 @@ internal object FacebookImageExtractor {
         urls: MutableList<String>,
         seen: MutableSet<String>
     ) {
-        pattern.matcher(html).results().forEach { match ->
-            val raw = match.group(1)
+        val matcher = pattern.matcher(html)
+        while (matcher.find()) {
+            val raw = matcher.group(1) ?: continue
             val decoded = decodeHtmlEntities(raw).trim()
             if (isValidFbCdnImage(decoded) && seen.add(decoded)) {
                 urls.add(decoded)

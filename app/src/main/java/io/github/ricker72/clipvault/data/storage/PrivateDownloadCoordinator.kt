@@ -1,14 +1,17 @@
 package io.github.ricker72.clipvault.data.storage
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import io.github.ricker72.clipvault.MainActivity
 import io.github.ricker72.clipvault.R
 import io.github.ricker72.clipvault.data.MAX_DOWNLOAD_BYTES
@@ -86,6 +89,12 @@ internal class PrivateDownloadCoordinator(private val context: Context) {
     }
 
     private fun notify(itemId: String, notification: Notification) {
+        val canNotify = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        if (!canNotify) return
         NotificationManagerCompat.from(context).notify(itemId.hashCode() + NOTIFICATION_ID_BASE, notification)
     }
 
@@ -142,7 +151,7 @@ internal class PrivateDownloadCoordinator(private val context: Context) {
             }
             
             // Show completion notification
-            val doneTitle = context.getString(R.string.notification_download_complete, title)
+            val doneTitle = context.getString(R.string.notification_download_complete)
             val doneNotification = buildNotification(
                 itemId, doneTitle, 100, ongoing = false, error = false
             )
@@ -153,7 +162,7 @@ internal class PrivateDownloadCoordinator(private val context: Context) {
             storage.finalFile(itemId).absolutePath
         } catch (e: Exception) {
             // Show error notification
-            val errorTitle = context.getString(R.string.notification_download_failed, title)
+            val errorTitle = context.getString(R.string.notification_download_failed)
             val errorNotification = buildNotification(
                 itemId, errorTitle, 0, ongoing = false, error = true
             )
@@ -229,7 +238,7 @@ internal class PrivateDownloadCoordinator(private val context: Context) {
             }
             
             // Show completion notification
-            val doneTitle = context.getString(R.string.notification_download_complete, title)
+            val doneTitle = context.getString(R.string.notification_download_complete)
             val doneNotification = buildNotification(
                 itemId, doneTitle, 100, ongoing = false, error = false
             )
@@ -237,7 +246,7 @@ internal class PrivateDownloadCoordinator(private val context: Context) {
             
             storage.finalFile(itemId).absolutePath
         } catch (e: Exception) {
-            val errorTitle = context.getString(R.string.notification_download_failed, title)
+            val errorTitle = context.getString(R.string.notification_download_failed)
             val errorNotification = buildNotification(
                 itemId, errorTitle, 0, ongoing = false, error = true
             )
