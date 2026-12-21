@@ -1,8 +1,8 @@
-name: Smoke test de red real
+﻿name: Smoke test de red real
 
 on:
   schedule:
-    # Ejecución nocturna (02:00 hora de la Ciudad de México, America/Mexico_City).
+    # Ejecucion nocturna (02:00 hora de la Ciudad de Mexico, America/Mexico_City).
     - cron: "0 8 * * *"
   workflow_dispatch:
 
@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   smoke:
-    name: Resolución contra vídeos públicos reales
+    name: Resolucion contra videos publicos reales
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -28,6 +28,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Install Android SDK platform and build tools
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure required Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

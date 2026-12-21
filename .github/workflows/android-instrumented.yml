@@ -1,4 +1,4 @@
-name: Android instrumented tests
+﻿name: Android instrumented tests
 
 on:
   workflow_dispatch:
@@ -31,6 +31,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Install Android SDK platform and build tools
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure required Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
